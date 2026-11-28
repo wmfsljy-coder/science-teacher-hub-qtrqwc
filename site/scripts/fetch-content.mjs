@@ -19,8 +19,19 @@ import { fileURLToPath } from "node:url";
 import { buildResources } from "./resources.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OWNER = "wmfsljy-coder";
+/* 원본 허브 전용 값(lib/origin.json). 배포판(science-hub-open)은 owner 가 비고 open:true */
+const ORIGIN = JSON.parse(fs.readFileSync(path.join(ROOT, "lib", "origin.json"), "utf8"));
+const OWNER = ORIGIN.owner;
 const PAGES = `https://${OWNER}.github.io`;
+/* 배포판 모드(NEXT_PUBLIC_OPEN=1 또는 origin.json open:true): 과목 폴더가 같은 사이트 안 <basePath>/<과목>/ 에 있음.
+ * basePath 는 next.config.ts 와 같은 규칙(BASE_PATH, 빈칸 허용). 학생 QR 은 절대 주소가 필요하므로
+ * NEXT_PUBLIC_SITE_URL(Actions 의 configure-pages base_url) → 없으면 GITHUB_REPOSITORY 로 https://<계정>.github.io<basePath> 를 만듦. */
+const OPEN = process.env.NEXT_PUBLIC_OPEN === "1" || ORIGIN.open === true;
+const OPEN_BASE = (process.env.BASE_PATH ?? "").replace(/\/+$/, "");
+const OPEN_SITE = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.GITHUB_REPOSITORY ? `https://${process.env.GITHUB_REPOSITORY.split("/")[0].toLowerCase()}.github.io${OPEN_BASE}` : OPEN_BASE)
+).replace(/\/+$/, "");
 const HUB_DIR = path.resolve(ROOT, process.env.HUB_DIR || "..");
 /* 유튜브 「교실 너머 과학」(옛 와이랩) 영상 ↔ 소단원 연결(허브 data/videos.json). 단원 화면은 assets/video-links.js 가 같은 목록을 읽음 */
 const VIDEOS = (() => { try { return JSON.parse(fs.readFileSync(path.join(HUB_DIR, "data", "videos.json"), "utf8")).videos || []; } catch { return []; } })();
@@ -28,7 +39,8 @@ const VIDEOS = (() => { try { return JSON.parse(fs.readFileSync(path.join(HUB_DI
 const pg = (c) => c.pages || c.repo;
 const courses = JSON.parse(fs.readFileSync(path.join(ROOT, "lib", "courses.json"), "utf8"));
 
-const contentDir = path.resolve(ROOT, process.env.CONTENT_DIR || path.join("..", ".."));
+/* 배포판 저장소는 과목 폴더가 저장소 뿌리(site/ 의 바로 위)에 있음 */
+const contentDir = path.resolve(ROOT, process.env.CONTENT_DIR || (ORIGIN.open === true ? ".." : path.join("..", "..")));
 const doClone = process.argv.includes("--clone");
 
 if (doClone) {
@@ -219,7 +231,7 @@ for (const c of courses) {
     if (im) {
       thumbAlt = strip(im[2]);
       const src = path.join(ud, im[1]);
-      const liveSrc = `${PAGES}/${pg(c)}/${slug}/${im[1]}`;
+      const liveSrc = OPEN ? `/${c.repo}/${slug}/${im[1]}` : `${PAGES}/${pg(c)}/${slug}/${im[1]}`;
       thumb = liveSrc;
       if (sharp && fs.existsSync(src)) {
         const dest = path.join(thumbDir, `${id}.webp`);
@@ -242,8 +254,8 @@ for (const c of courses) {
       summary: card.summary || "",
       topics: card.topics || [],
       /* 정식 단원 주소: 학생 QR 은 절대 주소, 링크는 같은 사이트 안이라 /<저장소>/<단원>/ */
-      url: `${PAGES}/${pg(c)}/${slug}/`,
-      play: `/${pg(c)}/${slug}/`,
+      url: OPEN ? `${OPEN_SITE}/${c.repo}/${slug}/` : `${PAGES}/${pg(c)}/${slug}/`,
+      play: OPEN ? `${OPEN_BASE}/${c.repo}/${slug}/` : `/${pg(c)}/${slug}/`,
       thumb,
       thumbAlt,
       key,
@@ -258,7 +270,8 @@ for (const c of courses) {
   }
   unitTotal += units.length;
   /* 과목 주소(옛 과목 첫 화면)와 과목 전체 QR(?all=1: 학생은 그 과목 단원 목록만) */
-  out.courses.push({ ...c, description: desc, url: `${PAGES}/${pg(c)}/`, allUrl: `${PAGES}/${pg(c)}/?all=1`, units });
+  const courseUrl = OPEN ? `${OPEN_SITE}/${c.repo}/` : `${PAGES}/${pg(c)}/`;
+  out.courses.push({ ...c, description: desc, url: courseUrl, allUrl: `${courseUrl}?all=1`, units });
   console.log(`${c.name}: ${units.length}개 단원`);
 }
 
@@ -288,7 +301,8 @@ console.log(`완료: 과목 ${out.courses.length}개, 단원 ${unitTotal}개 →
 
 /* 단원 화면 옮겨 담기 */
 /* 자료실 목록 */
-buildResources({ root: ROOT, hubDir: HUB_DIR });
+buildResources(OPEN ? { root: ROOT, hubDir: HUB_DIR, base: OPEN_BASE } : { root: ROOT, hubDir: HUB_DIR });
+if (OPEN) console.log(`배포판 모드: basePath="${OPEN_BASE}", 학생 QR 주소 앞부분="${OPEN_SITE || "(상대 주소 — NEXT_PUBLIC_SITE_URL 을 주면 절대 주소)"}"`);
 
 /* 예전 빌드(science-hub-next 시절)가 남긴 복사본이 있으면 지움 — 이제 단원·엔진은 복사하지 않음 */
 for (const d of ["u", "engine", "hub-assets", "class", "records", "maps", "phet"]) fs.rmSync(path.join(ROOT, "public", d), { recursive: true, force: true });

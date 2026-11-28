@@ -6,7 +6,7 @@ import Counts from "@/components/Counts";
 import Markdown from "@/components/Markdown";
 import QrProjector from "@/components/QrProjector";
 import Thumb from "@/components/Thumb";
-import { assetUrl, getCourses, getUnit } from "@/lib/content";
+import { assetUrl, getCourses, getUnit, GITHUB, OPEN, OWNER } from "@/lib/content";
 import { btnPrimary, btnSecondary, card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -139,14 +139,17 @@ export default async function UnitPage({ params }: PageProps<"/u/[repo]/[unit]/p
               <h2 id="lesson-h" className="text-xl font-extrabold">
                 지도안
               </h2>
-              <a
-                href={`https://github.com/wmfsljy-coder/${course.pages ?? course.repo}/blob/main/${unit.slug}/LESSON.md`}
-                target="_blank"
-                rel="noopener"
-                className="no-print text-sm font-semibold text-slate-500 underline underline-offset-2 hover:text-teal-700 dark:text-slate-400"
-              >
-                원본 LESSON.md ↗
-              </a>
+              {/* 배포판: 같은 저장소 안 <과목>/<단원>/LESSON.md (저장소를 모르면 숨김) */}
+              {OPEN && !GITHUB ? null : (
+                <a
+                  href={OPEN ? `${GITHUB}/blob/main/${course.repo}/${unit.slug}/LESSON.md` : `https://github.com/${OWNER}/${course.pages ?? course.repo}/blob/main/${unit.slug}/LESSON.md`}
+                  target="_blank"
+                  rel="noopener"
+                  className="no-print text-sm font-semibold text-slate-500 underline underline-offset-2 hover:text-teal-700 dark:text-slate-400"
+                >
+                  원본 LESSON.md ↗
+                </a>
+              )}
             </div>
             {unit.lesson ? (
               <Markdown>{unit.lesson}</Markdown>

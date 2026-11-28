@@ -3,18 +3,20 @@ import Link from "next/link";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import FontSize from "@/components/FontSize";
-import { BASE, GITHUB } from "@/lib/content";
+import { BASE, GITHUB, OPEN } from "@/lib/content";
 
-/* 위쪽 메뉴(늘 보이는 큰 버튼 한 줄). class/·records/ 는 옛 화면을 옮겨 담은 정적 파일이라 일반 <a> */
-const NAV: { href: string; label: string; next?: boolean }[] = [
+/* 위쪽 메뉴(늘 보이는 큰 버튼 한 줄). class/·records/ 는 옛 화면을 옮겨 담은 정적 파일이라 일반 <a>
+ * 배포판(OPEN)에는 뒷단이 필요한 교사 화면(class/·records/)이 없으므로 메뉴에서도 뺍니다. */
+const NAV_ALL: { href: string; label: string; next?: boolean; backend?: boolean }[] = [
   { href: "/board/", label: "📺 칠판모드", next: true },
   { href: "/videos/", label: "▶️ 영상 모음", next: true },
   { href: "/resources/", label: "🔎 자료실", next: true },
   { href: "/qr/", label: "📱 QR 모음", next: true },
-  { href: `${BASE}/class/`, label: "📊 우리 반(교사)" },
-  { href: `${BASE}/records/`, label: "🗂 학생 기록" },
+  { href: `${BASE}/class/`, label: "📊 우리 반(교사)", backend: true },
+  { href: `${BASE}/records/`, label: "🗂 학생 기록", backend: true },
   { href: "/maps/", label: "🗺 판 구조 지도", next: true },
 ];
+const NAV = OPEN ? NAV_ALL.filter((n) => !n.backend) : NAV_ALL;
 const navCls =
   "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:border-teal-600 hover:text-teal-800 focus-visible:outline-4 focus-visible:outline-teal-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400";
 
@@ -81,15 +83,35 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <footer className="no-print border-t border-slate-200 py-8 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 sm:px-6">
-            <p>
-              44단원 수업 화면·자료실·QR 모음·교사 화면이 모두 이 사이트 안에 있습니다. 학생 진도는 옛 단원 주소와 이어집니다.
-            </p>
-            <p>
-              코드는 MIT, 학습 내용은 CC BY-NC-SA 4.0 ·{" "}
-              <a className="underline underline-offset-2 hover:text-teal-700 dark:hover:text-teal-300" href={GITHUB}>
-                GitHub 저장소
-              </a>{" "}
-            </p>
+            {OPEN ? (
+              <p>
+                44단원 수업 화면·칠판모드·자료실·QR 모음이 모두 이 사이트 안에 있습니다. 학생 기록은 학생 기기에만 남습니다(반 연결 없음).
+              </p>
+            ) : (
+              <p>
+                44단원 수업 화면·자료실·QR 모음·교사 화면이 모두 이 사이트 안에 있습니다. 학생 진도는 옛 단원 주소와 이어집니다.
+              </p>
+            )}
+            {OPEN ? (
+              <p>
+                코드는 MIT, 학습 내용은 CC BY-NC-SA 4.0 · 선생님 누구나 고쳐 쓸 수 있는 배포판
+                {GITHUB ? (
+                  <>
+                    {" · "}
+                    <a className="underline underline-offset-2 hover:text-teal-700 dark:hover:text-teal-300" href={GITHUB}>
+                      GitHub 저장소
+                    </a>
+                  </>
+                ) : null}
+              </p>
+            ) : (
+              <p>
+                코드는 MIT, 학습 내용은 CC BY-NC-SA 4.0 ·{" "}
+                <a className="underline underline-offset-2 hover:text-teal-700 dark:hover:text-teal-300" href={GITHUB}>
+                  GitHub 저장소
+                </a>{" "}
+              </p>
+            )}
           </div>
         </footer>
       </body>

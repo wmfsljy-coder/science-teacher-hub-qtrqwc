@@ -1,7 +1,7 @@
 import HomeBrowser, { type CourseCardData, type SearchItem } from "@/components/HomeBrowser";
 import { TeacherMark } from "@/components/DeviceMode";
 import { ProgressSummary } from "@/components/Progress";
-import { assetUrl, getCourses } from "@/lib/content";
+import { assetUrl, getCourses, OPEN } from "@/lib/content";
 
 export default function Home() {
   const courses = getCourses();
@@ -56,7 +56,7 @@ export default function Home() {
     })),
   );
 
-  return (
+  const main = (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
       <section className="mb-8">
         <p className="text-sm font-bold text-teal-700 dark:text-teal-300">2022 개정 교육과정 · 고등학교 과학</p>
@@ -73,5 +73,17 @@ export default function Home() {
       </div>
       <HomeBrowser courses={courseCards} items={items} />
     </div>
+  );
+  /* 배포판(OPEN): 맨 위에 한 줄 안내. 원본 허브는 main 그대로(빌드 결과가 바뀌지 않게) */
+  if (!OPEN) return main;
+  return (
+    <>
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+        <p role="note" className="rounded-2xl border-2 border-teal-300 bg-teal-50 px-4 py-3 text-base font-bold text-teal-900 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-100">
+          선생님 누구나 무료로 쓰는 수업 자료 배포판 · 각자 고쳐 써도 됩니다
+        </p>
+      </div>
+      {main}
+    </>
   );
 }

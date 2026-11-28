@@ -5,8 +5,18 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import ORIGIN from "./origin.json";
 
-export const GITHUB = "https://github.com/wmfsljy-coder/science-teacher-hub-qtrqwc";
+/** 배포판 모드(전국 선생님용, 반 연결·교사 화면 없음) — next.config.ts 가 NEXT_PUBLIC_OPEN=1 을 넣어 줌 */
+export const OPEN = process.env.NEXT_PUBLIC_OPEN === "1";
+/** 이 사이트 소스 저장소(배포판은 Actions 가 넣어 주는 NEXT_PUBLIC_GITHUB_REPO = <계정>/<저장소>, 없으면 링크 숨김) */
+export const GITHUB = OPEN
+  ? process.env.NEXT_PUBLIC_GITHUB_REPO
+    ? `https://github.com/${process.env.NEXT_PUBLIC_GITHUB_REPO}`
+    : ""
+  : ORIGIN.github;
+/** 원본 허브의 GitHub 계정(지도안 원본 링크용, 배포판은 빈칸) */
+export const OWNER = ORIGIN.owner;
 /** basePath (일반 <a> 링크·정적 파일 주소에 붙임) */
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 

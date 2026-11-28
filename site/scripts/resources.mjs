@@ -21,7 +21,8 @@ const strip = (h) =>
     .trim();
 const unent = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
-export function buildResources({ root, hubDir }) {
+/* base: 배포판 모드에서만 줌(과목 폴더가 같은 사이트 안 <basePath>/<과목>/ 에 있음). 원본 허브는 undefined */
+export function buildResources({ root, hubDir, base }) {
   const src = path.join(hubDir, "resources", "index.html");
   const rows = [];
   const html = fs.existsSync(src) ? fs.readFileSync(src, "utf8") : "";
@@ -35,7 +36,7 @@ export function buildResources({ root, hubDir }) {
       g: unent(m[2]),
       repo: ua ? ua[1] : "",
       unit: ua ? ua[2] : "",
-      play: ua ? `/${ua[1]}/${ua[2]}/` : "",
+      play: ua ? `${base ?? ""}/${ua[1]}/${ua[2]}/` : "",
       unitLabel: ua ? strip(ua[3]) : strip(cells[1]),
       tab: strip((cells[1].match(/<div class="sub">([\s\S]*?)<\/div>/) || [])[1] || ""),
       kind: strip(cells[2]),

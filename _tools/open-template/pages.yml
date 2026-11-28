@@ -1,0 +1,79 @@
+# 사이트 빌드와 배포(GitHub Pages)
+# 저장소에 올릴(push) 때마다 허브 화면(site/, Next.js)을 빌드하고, 과목 폴더를 그대로 더해 GitHub Pages 에 올립니다.
+# 처음 한 번: Settings → Pages → Source 를 'GitHub Actions' 로 바꿔 주세요(README.md 5분 시작).
+# 사이트 주소의 앞부분(basePath)은 저장소 이름에서 저절로 정해집니다:
+#   https://<계정>.github.io/<저장소 이름>/  → basePath = /<저장소 이름>
+#   저장소 이름이 <계정>.github.io 이면     → basePath = (빈칸)
+# 템플릿으로 복사한 어느 저장소에서도 고치지 않고 그대로 돌아갑니다(절대 경로 없음).
+name: 사이트 빌드와 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: 사이트 주소 정하기(저장소 이름으로)
+        id: site
+        env:
+          REPO_FULL: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          REPO="${REPO_FULL#*/}"
+          OWNER_LC="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          REPO_LC="$(echo "$REPO" | tr '[:upper:]' '[:lower:]')"
+          if [ "$REPO_LC" = "$OWNER_LC.github.io" ]; then BASE=""; else BASE="/$REPO"; fi
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "url=https://$OWNER_LC.github.io$BASE" >> "$GITHUB_OUTPUT"
+          echo "basePath='$BASE'  사이트 주소: https://$OWNER_LC.github.io$BASE/"
+
+      - run: npm ci
+
+      - name: 허브 화면 빌드(배포판 모드)
+        env:
+          NEXT_PUBLIC_OPEN: "1"
+          BASE_PATH: ${{ steps.site.outputs.base }}
+          NEXT_PUBLIC_SITE_URL: ${{ steps.site.outputs.url }}
+          NEXT_PUBLIC_GITHUB_REPO: ${{ github.repository }}
+        run: npm run build
+
+      - name: 과목 폴더 더하기
+        run: node scripts/assemble-open.mjs
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

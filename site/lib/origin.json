@@ -1,0 +1,7 @@
+{
+  "_": "원본 허브 전용 값. 배포판(science-hub-open)은 _tools/build_open.mjs 가 이 파일을 빈 값 + open:true 로 바꿔 넣습니다.",
+  "open": false,
+  "owner": "wmfsljy-coder",
+  "basePath": "/science-teacher-hub-qtrqwc",
+  "github": "https://github.com/wmfsljy-coder/science-teacher-hub-qtrqwc"
+}
