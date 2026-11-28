@@ -1,0 +1,53 @@
+{
+  "_": "배포판(science-hub-open) 전용 지역 일반화 규칙. build_open.mjs 가 원본 주소 바꾸기가 끝난 뒤 위에서부터 차례로 적용합니다(원본 저장소 파일은 그대로). files = 배포판 경로에 맞출 정규식(없으면 모든 글 파일), find = 그대로 찾을 글, re = 정규식(flags 기본 g), to = 바꿀 글. 한 번도 안 맞은 규칙은 빌드 끝에 경고로 나옵니다(원본 문장이 바뀌었다는 뜻). 원칙: '우리 동네·우리 학교'로 읽히는 이야기는 지역이 드러나지 않게, 관측소·좌표 같은 출처는 사실 그대로 두되 '예시 자료'로 읽히게. data/ 의 숫자·좌표는 건드리지 않음.",
+  "rules": [
+    { "id": "card-class", "find": "info-card jinhae", "to": "info-card local" },
+    { "id": "card-head", "re": "📍 <b>우리 동네 진해에서는 — ([^<]*)</b><br>", "to": "📍 <b>지역 사례(예시) — $1</b> <small style=\"color:var(--mist)\">예시로 고른 실제 사례예요. 우리 지역 이야기로 바꿔 써도 좋아요.</small><br>" },
+    { "id": "board-head", "find": "<h3>📍 우리 동네 진해</h3>", "to": "<h3>📍 지역 사례(예시)</h3>" },
+
+    { "id": "es2-maemi", "files": "^earth-science-2/1-1/index\\.html$", "find": "진해만 북쪽 마산만에서는", "to": "남해안의 마산만에서는" },
+    { "id": "es2-geo-dong1", "files": "^earth-science-2/2-2/index\\.html$", "find": "진해만 연안의 태백동·경화동·석동·자은동·풍호동 낮은 땅은", "to": "만 연안의 낮은 땅은" },
+    { "id": "es2-geo-dong2", "files": "^earth-science-2/2-2/index\\.html$", "find": "자은동 시루봉~장천동·북부동·제덕동에는", "to": "그 뒤쪽 산지에는" },
+    { "id": "es2-geo-dong3", "files": "^earth-science-2/2-2/index\\.html$", "find": "안민·여좌 화산쇄설암", "to": "화산쇄설암" },
+    { "id": "es2-scale-granite", "files": "^earth-science-2/2-2/scale-items\\.js$", "find": "\"near\":\"진해만 연안의 태백동·경화동·석동\",\"title\":\"“진해 화강암이", "to": "\"near\":\"바닷가 낮은 땅의 화강암\",\"title\":\"“바닷가 화강암이" },
+    { "id": "es2-scale-dist", "files": "^earth-science-2/2-2/scale-items\\.js$", "find": "창원에서 서울까지 직선 거리의 3분의 1쯤", "to": "남해안에서 서울까지 직선 거리(약 300 km)의 3분의 1쯤" },
+    { "id": "es2-inq-ex", "files": "^earth-science-2/1-1/inquiry-items\\.js$", "find": "(예: 창원과 서울)", "to": "(예: 우리 지역과 서울)" },
+    { "id": "is2-scale-dist", "files": "^integrated-science-2/1-1/scale-items\\.js$", "find": "창원에서 서울까지 직선 거리(약 300 km)", "to": "남해안의 한 도시에서 서울까지 직선 거리(약 300 km)" },
+    { "id": "is2-sardine-board", "files": "^integrated-science-2/2-1/board-02\\.html$", "find": "가까운 마산만에서는", "to": "남해안의 마산만에서는" },
+    { "id": "is2-sardine-card", "files": "^integrated-science-2/2-1/index\\.html$", "find": "진해만 북쪽의 마산만에서", "to": "남해안의 마산만에서" },
+
+    { "id": "esys2-kicker", "files": "^earth-system-2/2-1/board-03\\.html$", "find": "우리 동네 진해 옆 마산만", "to": "남해안 마산만 사례" },
+    { "id": "esys2-school", "files": "^earth-system-2/2-1/(board-03|index)\\.html$", "find": "진해에서도 학교 급식 시설이 물에 잠겼", "to": "이웃 도시의 학교 급식 시설까지 물에 잠겼" },
+    { "id": "esys2-bay", "files": "^earth-system-2/2-1/(board-03|index)\\.html$", "find": "진해만 북쪽으로 이어진 마산만", "to": "남해안 마산만" },
+    { "id": "esys2-card-ref", "files": "^earth-system-2/2-1/board-03\\.html$", "find": "단원 화면의 진해 카드에", "to": "단원 화면의 지역 사례 카드에" },
+    { "id": "esys2-card-ref2", "files": "^earth-system-2/2-1/index\\.html$", "find": "‘우리 동네 진해’ 칸의", "to": "‘지역 사례’ 칸의" },
+    { "id": "esys2-port", "files": "^earth-system-2/2-1/real-cases\\.js$", "find": "우리 학교와 가까운 항구(예: 진해·부산)", "to": "우리 학교와 가까운 항구(예: 부산·인천·목포)" },
+
+    { "id": "climate-life-place", "files": "/assets/climate-life\\.js$", "find": "{ k: \"jinhae\", ico: \"🌸\", name: \"진해 바닷가\", ex: \"우리 학교가 있는 창원 진해구 해안\", as: \"coast\" }", "to": "{ k: \"local\", ico: \"🌸\", name: \"우리 지역 바닷가\", ex: \"남해안의 한 바닷가 도시(예시)\", as: \"coast\" }" },
+    { "id": "climate-life-default", "files": "/assets/climate-life\\.js$", "find": "st.pl || \"jinhae\"", "to": "st.pl || \"local\"" },
+    { "id": "climate-life-comment", "files": "/assets/climate-life\\.js$", "find": "/* 진해 = 해안으로 셈 */", "to": "/* 우리 지역 바닷가 = 해안으로 셈 */" },
+    { "id": "life-kit-town", "files": "/assets/life-kit\\.js$", "find": "진해의 한 동네", "to": "바닷가 도시의 한 동네" },
+    { "id": "life-kit-note", "files": "/assets/life-kit\\.js$", "find": "진해의 실제 유행 자료가 아닙니다", "to": "어느 실제 지역의 유행 자료도 아닙니다" },
+
+    { "id": "kma-near-1", "find": "진해에서 가까운 기상청 관측소 가운데 1985년부터 기록이 쌓인 곳이 마산합포구 가포동의 <b>창원기상대</b>예요", "to": "예시로 고른 관측소는 1985년부터 기록이 쌓인 <b>창원기상대</b>(기상청 155)예요" },
+    { "id": "kma-near-2", "re": "진해와 가까운 <b>창원기상대</b>(?:\\(마산합포구 가포동\\))?", "to": "예시로 고른 <b>창원기상대</b>(기상청 155)" },
+    { "id": "kma-near-3", "find": "진해와 가까운 <b>창원기상대의", "to": "예시로 고른 <b>창원기상대(기상청 155)의" },
+    { "id": "tag-local", "find": "실제 자료 · 우리 동네 ", "to": "실제 자료 · 예시 지역 " },
+    { "id": "tag-local-ps1", "find": "태양 활동과 우리 동네", "to": "태양 활동과 지역 기온(예시)" },
+    { "id": "comment-local", "re": "(r\\d )우리 동네 ", "to": "$1예시 지역 " },
+
+    { "id": "kma-src", "re": "<small>출처: 기상청 날씨누리 과거 관측 일별 자료(,| —) 창원\\(155", "to": "<small>예시로 쓴 관측소: 기상청 창원(155). 우리 지역 관측소로 바꿔 써 보세요(날씨누리에서 지점만 바꾸면 됩니다). 출처: 기상청 날씨누리 과거 관측 일별 자료$1 창원(155" },
+    { "id": "kma-src-bloom", "find": "<small>출처: 기온 — 기상청 날씨누리 과거 관측 일별 자료, 창원(155)·서울(108).", "to": "<small>예시로 쓴 관측소: 기상청 창원(155)·서울(108). 우리 지역 자료로 바꿔 써 보세요. 출처: 기온 — 기상청 날씨누리 과거 관측 일별 자료, 창원(155)·서울(108)." },
+    { "id": "kma-src-ps1", "files": "^planet-space-1/1-1/real-cases\\.js$", "find": "창원(155) 연평균 기온(1986 ~ 2025). 사본은", "to": "창원(155, 예시로 쓴 관측소 — 우리 지역 관측소로 바꿔 써 보세요) 연평균 기온(1986 ~ 2025). 사본은" },
+    { "id": "kma-footer", "files": "\\.html$", "re": "(날씨누리 과거 관측 일별 자료(?:,| —)? ?)창원\\(155\\)", "to": "$1창원(155, 예시 관측소)" },
+    { "id": "kma-footer-shc", "files": "\\.html$", "find": "날씨누리 과거 관측 일별 자료(창원)", "to": "날씨누리 과거 관측 일별 자료(예시 관측소: 창원)" },
+    { "id": "kma-footer-si14", "files": "^science-inquiry-1/1-4/index\\.html$", "find": "실제 자료 카드의 창원 여름·겨울 기온으로", "to": "실제 자료 카드의 예시 관측소(창원) 여름·겨울 기온으로" },
+    { "id": "kma-link-title", "find": "\\\"title\\\":\\\"창원 ", "to": "\\\"title\\\":\\\"(예시 지점) 창원 " },
+
+    { "id": "grid-place", "re": "(?:창원 )?진해 부근\\(북위 35\\.13°, 동경 128\\.70°", "to": "예시 지점(남해안, 북위 35.13°, 동경 128.70°" },
+    { "id": "grid-swap", "files": "^(?!.*/data/)", "re": "예시 지점\\(남해안, 북위 35\\.13°, 동경 128\\.70°\\)", "to": "예시 지점(남해안, 북위 35.13°, 동경 128.70° — 우리 지역 위도·경도로 바꿔 받아 보세요)" },
+    { "id": "grid-card", "find": "\"창원 진해 · 2024년\"", "to": "\"예시 지점 · 2024년\"" },
+    { "id": "grid-map", "find": "\\\"name\\\":\\\"창원 진해 일대\\\"", "to": "\\\"name\\\":\\\"예시 지점(남해안) 일대\\\"" },
+    { "id": "grid-comment", "find": "창원 진해 부근 2015~2024", "to": "예시 지점 2015~2024" }
+  ]
+}

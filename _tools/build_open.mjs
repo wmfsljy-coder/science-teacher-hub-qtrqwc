@@ -16,6 +16,8 @@
  *      HTML·CSS·MD 는 파일 위치 기준 상대 주소, JS 는 그 JS 파일 위치로 계산한 window.STH_ROOT(사이트 뿌리) + 경로.
  *   4) share-config.js 는 공유·로그인 끈 배포판 파일로, 원본 학교 흔적(학교 이름·반 이름·열쇠·웹 앱 주소)을 지움.
  *   5) 허브 화면 소스(site/)를 복사하고 lib/origin.json 을 배포판 값(open:true)으로, courses.json 의 원본 Pages 이름을 뺌.
+ *   4-2) 지역 일반화: _tools/open-template/region-rules.json 의 규칙(차례대로)으로 '우리 동네 진해' 같은 이야기를 지역이 드러나지 않게,
+ *        관측소·좌표 출처는 사실대로 두되 '예시 자료'로 읽히게 바꿈. 끝에 남은 지역 언급을 갈래별로 셈(배포판에만 적용).
  *   6) README.md·CLAUDE.md·LICENSE·.github/workflows/pages.yml 을 씀.
  *   7) 마지막에 금지 문자열(원본 웹 앱 id·지도 키·학교 이름·원본 주소 등)을 다시 찾아 하나라도 있으면 실패(종료 코드 1).
  * 커밋·푸시는 하지 않습니다(.git 폴더가 있으면 그대로 둠).
@@ -113,7 +115,7 @@ const HUB_KEEP = (f) =>
 
 /* ---------- 바꾸기 ---------- */
 const log = { links: 0, js: 0, local: [], ungcheon: [], roman: 0, classes: 0, warn: [] };
-const outName = (rel) => rel.replace(/ungcheon/gi, "jinhae");
+const outName = (rel) => rel.replace(/ungcheon/gi, "local");
 const mapPages = (name) => (PAGES.has(name) ? PAGES.get(name) : FOLDERS.includes(name) ? name : null);
 const posix = path.posix;
 function relFrom(file, target) {
@@ -249,7 +251,7 @@ function transform(file, text, kind) {
     .replace(/\\"lat\\":35\.1125,\\"lng\\":128\.7495,\\"zoom\\":15/g, '\\"lat\\":35.13,\\"lng\\":128.70,\\"zoom\\":14')
     .replace(/학교 근처\(북위 35\.13°, 동경 128\.70°\)/g, "진해 부근(북위 35.13°, 동경 128.70°)");
   /* 로마자 지명(파일 이름 power-ungcheon-*.js 등) → jinhae (파일 이름도 같이 바꿈) */
-  text = text.replace(/ungcheon/gi, (a) => { log.roman++; return a[0] === "U" ? "Jinhae" : "jinhae"; });
+  text = text.replace(/ungcheon/gi, (a) => { log.roman++; return a[0] === "U" ? "Local" : "local"; });
   text = text.replace(/2-(행성우주|지구과학|지구시스템|과학사|융합탐구|기후환경)(A|B|20[17])/g, (a, s, k) => { log.classes++; return `2-${k === "201" || k === "207" ? "A" : k}`; });
 
   /* JS 에 사이트 뿌리 계산을 넣음(그 JS 파일 위치 기준) */
@@ -267,8 +269,36 @@ function transform(file, text, kind) {
   return text;
 }
 
-/* 지역 언급(그대로 두고 보고만) */
-const LOCAL_RE = /진해|창원|마산|경남|경상남도|Changwon|Jinhae/g;
+/* ---------- 지역 일반화(배포판 전용 규칙 파일) ---------- */
+const REGION = JSON.parse(fs.readFileSync(path.join(HUB, "_tools", "open-template", "region-rules.json"), "utf8")).rules.map((r) => ({
+  ...r,
+  fileRe: r.files ? new RegExp(r.files) : null,
+  rx: r.re ? new RegExp(r.re, r.flags || "g") : null,
+  hits: 0,
+  fileHits: new Set(),
+}));
+function applyRegion(file, text) {
+  const before = text;
+  for (const r of REGION) {
+    if (r.fileRe && !r.fileRe.test(file)) continue;
+    let n = 0;
+    if (r.rx) { r.rx.lastIndex = 0; text = text.replace(r.rx, (...a) => { n++; return r.to.replace(/\$(\d)/g, (_, k) => a[+k] ?? ""); }); }
+    else if (text.includes(r.find)) { n = text.split(r.find).length - 1; text = text.split(r.find).join(r.to); }
+    if (n) { r.hits += n; r.fileHits.add(file); }
+  }
+  if (text !== before && /\.(m?js|cjs)$/.test(file)) {
+    try { new vm.Script(before, { filename: file }); try { new vm.Script(text, { filename: file }); } catch (e) { throw new Error(`지역 규칙 적용 뒤 JS 문법 오류: ${file}: ${e.message}`); } }
+    catch (e) { if (/지역 규칙/.test(e.message)) throw e; }
+  }
+  return text;
+}
+
+/* 남은 지역 언급(세기만). '지진해일'·'진해진다/진해야'(색이 진하다) 같은 낱말은 지명이 아니므로 뺌 */
+const LOCAL_RE = /(?<!지)진해(?![진야지져])|창원|마산|경남|경상남도|Changwon|Jinhae|jinhae/g;
+/* 남은 것의 갈래: data/ 자료 파일 · 출처/관측소 이름(예시 자료 — 실제 자료 카드의 '창원' 은 기상청 창원(155) 관측소 이름) · 실제 사례 본문 */
+const SRC_HINT = /창원\(155|창원기상대|기상청|날씨누리|출처|사본은|NASA|POWER|WMM|예시|data-link|자료:|\.js\b|보도|논문|보고서|src|stn|place/;
+const localKinds = { data: 0, src: 0, fact: 0 };
+const localFacts = [];
 
 /* ---------- 배포판 share-config.js ---------- */
 const SHARE_CONFIG = `/* 우리 반 공유·학생 로그인 설정 — 배포판은 모두 꺼 둡니다(개인정보를 모으지 않음).
@@ -303,8 +333,14 @@ for (const [src, { buf, kind }] of files) {
     continue;
   }
   if (!textExt.test(rel)) { write(rel, buf); continue; }
-  const t = transform(rel, buf.toString("utf8"), kind);
-  for (const m of t.matchAll(LOCAL_RE)) (localHits[rel] = localHits[rel] || {})[m[0]] = ((localHits[rel] || {})[m[0]] || 0) + 1;
+  const t = applyRegion(rel, transform(rel, buf.toString("utf8"), kind));
+  for (const m of t.matchAll(LOCAL_RE)) {
+    (localHits[rel] = localHits[rel] || {})[m[0]] = ((localHits[rel] || {})[m[0]] || 0) + 1;
+    const win = t.slice(Math.max(0, m.index - 60), m.index + 60);
+    if (/(^|\/)data\//.test(rel)) localKinds.data++;
+    else if (SRC_HINT.test(win) || (m[0] === "창원" && /(real-cases|obs-cases|inquiry-items)\.js$|LESSON\.md$/.test(rel))) localKinds.src++;
+    else { localKinds.fact++; localFacts.push(`${rel}: …${win.replace(/\s+/g, " ").replace(/<[^>]*>/g, "").trim()}…`); }
+  }
   write(rel, t);
 }
 
@@ -382,7 +418,10 @@ write("_tools/check_ids.mjs", fs.readFileSync(path.join(HUB, "_tools", "open-tem
 write(".gitignore", "node_modules/\nsite/.next/\nsite/out/\nsite/content/generated.json\nsite/content/resources.json\nsite/public/thumbs/\n.DS_Store\n");
 write("LICENSE", fs.readFileSync(path.join(HUB, "LICENSE"), "utf8")
   .replace('- 저작자표시: 다른 곳에 쓸 때 "wmfsljy-coder" 과 이 저장소 주소를 밝혀 주세요.', '- 저작자표시: 다른 곳에 쓸 때 원저작자 "wmfsljy-coder" 와 원본 저장소(github.com/wmfsljy-coder/science-hub-open)를 밝혀 주세요. 고친 사본이면 고친 사람도 함께 적어 주세요.')
-  .replace("(*.js, *.css, *.html 의 구조, _tools/ 안의 스크립트)", "(*.js, *.css, *.html 의 구조, site/ 의 소스)"));
+  .replace("(*.js, *.css, *.html 의 구조, _tools/ 안의 스크립트)", "(*.js, *.css, *.html 의 구조, site/ 의 소스)")
+  + "\n────────────────────────────────────────\n3. 바깥 자료 (각 단원 data/ 폴더의 관측·목록 자료, 인물 카드 사진, PhET·지도 등)\n────────────────────────────────────────\n\n위 두 라이선스의 대상이 아닙니다. 자료마다 원래 기관의 이용 조건을 따릅니다(일부는 비영리 조건: ESA 가이아·히파르코스 CC BY-NC 3.0 IGO, SILSO CC BY-NC 4.0 등).\n자료별 출처와 조건은 SOURCES.md 에 있습니다. 고쳐서 다시 배포할 때도 SOURCES.md 를 함께 두세요.\n※ 단원 그림 가운데 사진처럼 보이는 삽화(img/*.webp)는 AI로 만든 그림입니다.\n");
+/* 자료 출처 모음(SOURCES.md) — open-sources.mjs */
+{ const { writeSources } = await import("./open-sources.mjs"); const sr = writeSources(OUT); console.log("  SOURCES.md:", sr && (sr.units || sr.count || "") , "확인 필요", sr && sr.todo ? sr.todo.length : ""); }
 
 /* ---------- 마지막 확인: 금지 문자열 ---------- */
 const FORBID = [/AKfycbzhH/, /AIzaSy/, /웅천/, /35\.1125/, /128\.7495/, /35\.11, ?(Longitude )?128\.75/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/, new RegExp(`\\b(${[...PAGES.keys()].filter((k) => /-[a-z0-9]{6}$/.test(k)).map((s) => s.replace(/-/g, "\\-")).join("|")})\\b`), /이정용/, /2-(행성우주|지구과학|지구시스템|과학사|융합탐구|기후환경)/, /script\.google\.com\/macros\/s\/AKfy/];
@@ -404,13 +443,21 @@ let total = 0;
 console.log(`배포판 → ${OUT}  (과목 파일: ${FROM === "work" ? "작업 중 파일" : "마지막 커밋 HEAD"})`);
 for (const [k, v] of Object.entries(counts)) console.log(`  ${k}: ${v}개`);
 console.log(`  단원 ${UNIT_TOTAL}개, 파일 모두 ${total}개 · 상대 주소로 바꾼 곳 HTML/CSS/MD ${log.links} · JS ${log.js} · 원본 반 이름 ${log.classes}`);
-console.log(`  '웅천' 지명 바꿈 ${log.ungcheon.length}곳(+ 로마자 ungcheon→jinhae ${log.roman}곳, 파일 이름 포함):`);
+console.log(`  '웅천' 지명 바꿈 ${log.ungcheon.length}곳(+ 로마자 ungcheon→local ${log.roman}곳, 파일 이름 포함):`);
 for (const l of log.ungcheon) console.log("    - " + l);
 const localFiles = Object.entries(localHits);
 const localTotal = localFiles.reduce((n, [, o]) => n + Object.values(o).reduce((a, b) => a + b, 0), 0);
-console.log(`  지역 언급(그대로 둠) ${localTotal}번, ${localFiles.length}개 파일:`);
+console.log(`  지역 언급(일반화 뒤 남은 것) ${localTotal}번, ${localFiles.length}개 파일:`);
 for (const [f, o] of localFiles) console.log(`    - ${f}: ${Object.entries(o).map(([k, v]) => `${k} ${v}`).join(", ")}`);
 for (const w of log.warn) console.log("  ! " + w);
+/* 지역 일반화 결과(끝에 모아 보여 줌) */
+{
+  const used = REGION.filter((r) => r.hits), unused = REGION.filter((r) => !r.hits);
+  console.log(`  지역 일반화 규칙 ${REGION.length}개(_tools/open-template/region-rules.json) — 맞은 규칙 ${used.length}개, 바꾼 곳 ${used.reduce((n, r) => n + r.hits, 0)}곳, 파일 ${new Set(used.flatMap((r) => [...r.fileHits])).size}개`);
+  for (const r of unused) console.log(`  ! 지역 규칙 '${r.id}' 이 한 곳도 맞지 않음(원본 문장이 바뀌었는지 확인)`);
+  console.log(`  남은 지역 언급 ${localTotal}번 = data/ 자료 파일 ${localKinds.data} · 출처·관측소 이름(예시 자료로 표시) ${localKinds.src} · 실제 사례 본문 ${localKinds.fact}`);
+  for (const l of localFacts) console.log("    · " + l);
+}
 if (bad.length) {
   console.error(`✗ 금지 문자열 ${bad.length}곳:`);
   for (const b of bad.slice(0, 40)) console.error("    " + b);

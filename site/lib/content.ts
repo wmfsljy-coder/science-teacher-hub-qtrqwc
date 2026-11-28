@@ -19,6 +19,8 @@ export const GITHUB = OPEN
 export const OWNER = ORIGIN.owner;
 /** basePath (일반 <a> 링크·정적 파일 주소에 붙임) */
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+/** 배포판 자료 출처(저장소 뿌리 SOURCES.md) — 저장소를 알면 GitHub 화면, 모르면 사이트 안 사본(assemble-open 이 뿌리 파일을 out/ 에 더함). 원본 허브는 빈칸 */
+export const SOURCES_URL = OPEN ? (GITHUB ? `${GITHUB}/blob/HEAD/SOURCES.md` : `${BASE}/SOURCES.md`) : "";
 
 export type FlowStep = { label: string; kind: "intro" | "story" | "step" };
 /** 칠판모드 한 소단원: 번호(01…), 소단원 이름, 단원 폴더 안 파일 이름(칠판 강의 화면 · 같은 번호의 개념정리 학습지 · 형성평가) */

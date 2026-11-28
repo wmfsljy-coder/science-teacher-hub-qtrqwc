@@ -3,7 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import FontSize from "@/components/FontSize";
-import { BASE, GITHUB, OPEN } from "@/lib/content";
+import { BASE, GITHUB, OPEN, SOURCES_URL } from "@/lib/content";
 
 /* 위쪽 메뉴(늘 보이는 큰 버튼 한 줄). class/·records/ 는 옛 화면을 옮겨 담은 정적 파일이라 일반 <a>
  * 배포판(OPEN)에는 뒷단이 필요한 교사 화면(class/·records/)이 없으므로 메뉴에서도 뺍니다. */
@@ -95,6 +95,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {OPEN ? (
               <p>
                 코드는 MIT, 학습 내용은 CC BY-NC-SA 4.0 · 선생님 누구나 고쳐 쓸 수 있는 배포판
+                {" · "}
+                <a className="underline underline-offset-2 hover:text-teal-700 dark:hover:text-teal-300" href={SOURCES_URL}>
+                  자료 출처(SOURCES.md)
+                </a>
                 {GITHUB ? (
                   <>
                     {" · "}
