@@ -2,6 +2,8 @@
  * 목록은 허브 data/videos.json (targets: pages·unit·n). 단원 index.html 끝에서 이 파일을 한 번 부릅니다.
  * 소단원 n 의 이야기 탭(data-panel = n-1) 마지막 장면 끝과, 칠판모드 탭(#board-wrap)의 n 번째 줄에 단추를 더합니다.
  * 같은 영상 주소가 이미 있으면 건너뜁니다. 목록을 못 읽으면 아무것도 하지 않습니다. */
+/* 사이트 뿌리 주소를 모르는 화면(칠판 강의 등)은 이 파일 주소에서 찾는다(배포판의 깃허브 하위 주소에서도 맞게) */
+window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../", s.src).href; } catch (e) { return ""; } })(document.currentScript || {});
 (function () {
   var HUB = "https://wmfsljy-coder.github.io/science-teacher-hub-qtrqwc/";
   var seg = location.pathname.split("/").filter(Boolean);
