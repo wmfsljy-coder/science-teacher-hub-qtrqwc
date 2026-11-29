@@ -101,8 +101,68 @@
     if (/^#videos?$/.test(location.hash)) openVid();
   }
 
+  /* 칠판 강의 화면(board-0N.html): 왼쪽 아래 '▶ 관련 영상' 단추 → 화면 위에 세로 플레이어로 틀기(칠판을 떠나지 않음).
+     열려 있는 동안에는 칠판 넘기기 자판(→ Space 등)을 막고, Esc · ✕ 로 닫는다. 학교 망에서 유튜브가 막히면 '유튜브에서 열기'로. */
+  function boardVideos(list) {
+    if (!list.length || document.querySelector(".bv-btn")) return;
+    var st = document.createElement("style");
+    st.textContent =
+      ".bv-btn{position:fixed;left:22px;bottom:22px;z-index:60;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;border:0;border-radius:999px;background:#dc2626;color:#fff;font:800 18px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}" +
+      ".bv-btn:hover{background:#b91c1c}.bv-btn:focus-visible{outline:4px solid #fde68a;outline-offset:3px}" +
+      ".bv-ov{position:fixed;inset:0;z-index:80;background:rgba(2,6,23,.88);display:flex;align-items:center;justify-content:center;gap:24px;padding:24px}" +
+      ".bv-ov[hidden]{display:none}.bv-player{height:min(86vh,900px);aspect-ratio:9/16;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5)}" +
+      ".bv-player iframe{width:100%;height:100%;border:0}" +
+      ".bv-side{display:flex;flex-direction:column;gap:10px;max-width:340px;color:#e2e8f0}" +
+      ".bv-t{font-size:22px;font-weight:800;line-height:1.35;word-break:keep-all}.bv-n{font-size:15px;line-height:1.5;color:#cbd5e1;word-break:keep-all}" +
+      ".bv-pick{display:flex;gap:10px;align-items:center;padding:8px;border:2px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font:700 15px/1.35 inherit;font-family:inherit;text-align:left;cursor:pointer}" +
+      ".bv-pick[aria-current=true]{border-color:#f87171}.bv-pick img{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none}" +
+      ".bv-a{color:#fca5a5;font-weight:700;font-size:15px}.bv-x{position:absolute;top:18px;right:22px;width:52px;height:52px;border:0;border-radius:50%;background:#1e293b;color:#fff;font-size:26px;cursor:pointer}" +
+      "@media print{.bv-btn,.bv-ov{display:none!important}}";
+    document.head.appendChild(st);
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "bv-btn";
+    btn.textContent = "\u25B6 \uAD00\uB828 \uC601\uC0C1" + (list.length > 1 ? " " + list.length : "");
+    btn.title = "\uC774 \uC18C\uB2E8\uC6D0 \uC720\uD29C\uBE0C \uC601\uC0C1(\uAD50\uC2E4 \uB108\uBA38 \uACFC\uD559)";
+    var ov = document.createElement("div");
+    ov.className = "bv-ov"; ov.hidden = true; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "\uAD00\uB828 \uC601\uC0C1");
+    ov.innerHTML = '<div class="bv-player"></div><div class="bv-side"></div><button type="button" class="bv-x" aria-label="\uB2EB\uAE30">\u2715</button>';
+    document.body.appendChild(btn); document.body.appendChild(ov);
+    var player = ov.querySelector(".bv-player"), side = ov.querySelector(".bv-side");
+    function show(i) {
+      var it = list[i];
+      player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + it.id + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + esc(it.v.title) + '"></iframe>';
+      var h = '<div class="bv-t">' + esc(it.v.title) + '</div><div class="bv-n">' + esc(it.v.note || "") + (it.v.dur ? " (" + esc(it.v.dur) + ")" : "") + "</div>";
+      if (list.length > 1) list.forEach(function (o, j) { h += '<button type="button" class="bv-pick" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><img alt="" src="https://i.ytimg.com/vi/' + o.id + '/hqdefault.jpg">' + esc(o.v.label || o.v.title) + "</button>"; });
+      h += '<a class="bv-a" href="' + esc(it.v.url) + '" target="_blank" rel="noopener">\uC720\uD29C\uBE0C\uC5D0\uC11C \uC5F4\uAE30 \u2197</a>';
+      side.innerHTML = h;
+    }
+    function open() { ov.hidden = false; show(0); ov.querySelector(".bv-x").focus(); }
+    function close() { ov.hidden = true; player.innerHTML = ""; btn.focus(); }
+    btn.addEventListener("click", open);
+    ov.addEventListener("click", function (e) {
+      var p = e.target.closest(".bv-pick"); if (p) { show(+p.getAttribute("data-i")); return; }
+      if (e.target.closest(".bv-x") || e.target === ov) close();
+    });
+    /* 열려 있을 때 칠판 자판 조작을 막는다(캡처 단계에서 먼저 받음) */
+    window.addEventListener("keydown", function (e) {
+      if (ov.hidden) return;
+      if (e.key === "Escape") close();
+      if (e.key !== "Tab") { e.stopImmediatePropagation(); if (e.key !== "Enter" && e.key !== " ") e.preventDefault(); }
+    }, true);
+  }
+
   function run(d) {
     if (!d || !d.videos) return;
+    var bm = location.pathname.match(/board-(\d\d)\.html$/);
+    if (bm) {
+      var bl = [];
+      d.videos.slice().reverse().forEach(function (v) {
+        var id = vid(v); if (!id) return;
+        (v.targets || []).forEach(function (tg) { if (tg.pages === pages && tg.unit === unit && String(tg.n) === bm[1]) bl.push({ v: v, id: id }); });
+      });
+      boardVideos(bl);
+      return;
+    }
     var mine = [];
     d.videos.slice().reverse().forEach(function (v) {
       var id = vid(v); if (!id) return;

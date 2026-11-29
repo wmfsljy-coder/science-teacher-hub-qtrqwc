@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-28",
+ "updated": "2026-11-29",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다.",
  "videos": [
   {
@@ -33,6 +33,12 @@
      "pages": "integrated-science-1-m5s9xt",
      "unit": "3-1",
      "n": "02"
+    },
+    {
+     "repo": "planet-space-2",
+     "pages": "planet-space-2-v7c45w",
+     "unit": "2-1",
+     "n": "01"
     }
    ]
   },
@@ -106,6 +112,12 @@
      "repo": "earth-science-2",
      "pages": "earth-science-2-vm2vds",
      "unit": "1-1",
+     "n": "02"
+    },
+    {
+     "repo": "climate-change-ecology",
+     "pages": "climate-change-ecology-ux3gtk",
+     "unit": "1",
      "n": "02"
     }
    ]
@@ -181,6 +193,18 @@
      "pages": "integrated-science-1-m5s9xt",
      "unit": "3-1",
      "n": "02"
+    },
+    {
+     "repo": "climate-change-ecology",
+     "pages": "climate-change-ecology-ux3gtk",
+     "unit": "2",
+     "n": "01"
+    },
+    {
+     "repo": "climate-change-ecology",
+     "pages": "climate-change-ecology-ux3gtk",
+     "unit": "1",
+     "n": "02"
     }
    ]
   },
@@ -225,6 +249,12 @@
      "pages": "earth-science-2-vm2vds",
      "unit": "3-2",
      "n": "04"
+    },
+    {
+     "repo": "planet-space-2",
+     "pages": "planet-space-2-v7c45w",
+     "unit": "2-2",
+     "n": "04"
     }
    ]
   },
@@ -259,6 +289,12 @@
      "pages": "earth-system-2-yd8mc7",
      "unit": "2-1",
      "n": "03"
+    },
+    {
+     "repo": "climate-change-ecology",
+     "pages": "climate-change-ecology-ux3gtk",
+     "unit": "2",
+     "n": "02"
     }
    ]
   },
@@ -303,6 +339,12 @@
      "pages": "earth-system-2-yd8mc7",
      "unit": "2-2",
      "n": "02"
+    },
+    {
+     "repo": "earth-science-2",
+     "pages": "earth-science-2-vm2vds",
+     "unit": "1-1",
+     "n": "03"
     }
    ]
   },
@@ -337,6 +379,18 @@
      "pages": "integrated-science-1-m5s9xt",
      "unit": "3-1",
      "n": "01"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-1",
+     "n": "03"
+    },
+    {
+     "repo": "science-history-culture",
+     "pages": "science-history-culture-unsp9m",
+     "unit": "2",
+     "n": "02"
     }
    ]
   },
@@ -449,6 +503,12 @@
      "pages": "earth-system-1-n87d3q",
      "unit": "1-1",
      "n": "01"
+    },
+    {
+     "repo": "earth-system-1",
+     "pages": "earth-system-1-n87d3q",
+     "unit": "1-2",
+     "n": "04"
     }
    ]
   },
@@ -499,6 +559,12 @@
      "pages": "science-history-culture-unsp9m",
      "unit": "1",
      "n": "03"
+    },
+    {
+     "repo": "science-inquiry-1",
+     "pages": "science-inquiry-1-ha7iz5",
+     "unit": "1-3",
+     "n": "02"
     }
    ]
   },
@@ -611,6 +677,12 @@
      "pages": "earth-system-2-yd8mc7",
      "unit": "2-2",
      "n": "01"
+    },
+    {
+     "repo": "climate-change-ecology",
+     "pages": "climate-change-ecology-ux3gtk",
+     "unit": "1",
+     "n": "02"
     }
    ]
   },
@@ -832,6 +904,40 @@
      "repo": "integrated-science-2",
      "pages": "integrated-science-2-yt735f",
      "unit": "1-1",
+     "n": "01"
+    }
+   ]
+  },
+  {
+   "id": "8gIZWGssRbo",
+   "url": "https://youtube.com/shorts/8gIZWGssRbo",
+   "title": "똑같이 담근 김치 두 통, 하나만 사흘 만에 시어 버린 이유",
+   "label": "김치와 젖산균 영상",
+   "dur": "1분 16초",
+   "note": "기상청 김장 적기(하루 평균 4℃ 이하)와 젖산균의 속도: 온도가 높을수록 빨라지는 발효, 시큼한 맛(산)과 이산화 탄소, 바다가 늦게 식어 지역마다 다른 첫추위를 영상으로 정리합니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-3",
+     "n": "01"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-3",
+     "n": "02"
+    },
+    {
+     "repo": "integrated-science-2",
+     "pages": "integrated-science-2-yt735f",
+     "unit": "1-2",
+     "n": "02"
+    },
+    {
+     "repo": "climate-change-ecology",
+     "pages": "climate-change-ecology-ux3gtk",
+     "unit": "1",
      "n": "01"
     }
    ]
