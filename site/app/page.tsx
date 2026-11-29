@@ -97,8 +97,12 @@ export default function Home() {
               우리 반 연결하기(선택)
             </a>
           </span>
-          <details className="mt-2 text-sm font-semibold text-teal-900 dark:text-teal-100">
-            <summary className="cursor-pointer select-none font-extrabold">⚠️ 쓰기 전에 알아 둘 점 (7가지)</summary>
+          <details className="group mt-2 text-sm font-semibold text-teal-900 dark:text-teal-100">
+            <summary className="inline-flex min-h-10 cursor-pointer select-none items-center gap-2 rounded-xl border-2 border-teal-300 bg-white px-3 font-extrabold hover:border-teal-600 dark:border-teal-700 dark:bg-teal-950 [&::-webkit-details-marker]:hidden">
+              ⚠️ 쓰기 전에 알아 둘 점 (7가지)
+              <span className="text-xs font-bold text-teal-700 group-open:hidden dark:text-teal-300">펼치기 ▾</span>
+              <span className="hidden text-xs font-bold text-teal-700 group-open:inline dark:text-teal-300">접기 ▴</span>
+            </summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5 font-medium leading-relaxed">
               <li><b>보조 자료입니다.</b> 교과서를 대신하지 않아요. 화면의 ‘📘 ○○쪽’ 탐구 쪽수는 비상교육 교과서 기준이에요.</li>
               <li><b>수업 전에 한 번 확인해 주세요.</b> 과학 내용은 교사와 AI가 검토했지만 오류가 남아 있을 수 있어요. 찾으면 GitHub Issues로 알려 주세요.</li>
