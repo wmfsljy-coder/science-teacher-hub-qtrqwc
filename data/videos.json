@@ -941,6 +941,34 @@
      "n": "01"
     }
    ]
+  },
+  {
+   "id": "BOZRIMbUuB0",
+   "url": "https://youtube.com/shorts/BOZRIMbUuB0",
+   "title": "눈 한 송이 안 왔는데 스키장이 문을 연 이유는?",
+   "label": "인공눈(증발 냉각과 습구 온도) 영상",
+   "dur": "1분 11초",
+   "note": "기온이 영상 1도인데도 스키장이 눈을 만든 까닭을, 물방울이 증발하며 열을 빼앗는 증발 냉각(흡열)과 습구 온도, 압축 공기가 팽창하며 식어 얼음 씨앗이 생기는 과정(단열 팽창)으로 정리합니다. 같은 기온이라도 습도가 낮아야 눈이 된다는 점을 다룹니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-2",
+     "pages": "integrated-science-2-yt735f",
+     "unit": "1-2",
+     "n": "03"
+    },
+    {
+     "repo": "earth-system-2",
+     "pages": "earth-system-2-yd8mc7",
+     "unit": "2-2",
+     "n": "01"
+    },
+    {
+     "repo": "earth-system-2",
+     "pages": "earth-system-2-yd8mc7",
+     "unit": "2-2",
+     "n": "02"
+    }
+   ]
   }
  ]
 }
