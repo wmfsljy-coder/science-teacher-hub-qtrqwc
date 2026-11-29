@@ -1,0 +1,152 @@
+# 원본이 바뀌면 배포판 업데이트 승인 요청(PR) 만들기
+# 매일 21:00(한국 시각) 원본 저장소들을 받아 배포판을 다시 만들고, main 과 다르면 'update/날짜' 가지에 올려 승인 요청을 엽니다.
+#   - 승인(Merge pull request → Confirm merge)하기 전에는 사이트가 바뀌지 않습니다. 승인하면 main 에 들어가 pages.yml 이 배포합니다.
+#   - Cloudflare Pages(Git 연결)는 요청 가지마다 미리 보기 주소(Preview)를 요청 아래에 남깁니다.
+#   - 요청 본문·CHANGELOG.md(앱의 '바뀐 점 보기') 설명은 원본 커밋 메시지로 쉬운 말로 만듭니다(_tools/open-sync-summary.mjs, 허브 저장소).
+#   - 이미 열린 업데이트 요청이 있으면 새로 만들지 않고 그 요청을 고칩니다. 같은 내용으로 닫은(거절한) 요청이 마지막이면 다시 만들지 않습니다.
+# ※ 원본 배포판 저장소에서만 돕니다. 템플릿으로 복사한 저장소에서는 아래 'if:' 줄 때문에 저절로 건너뜁니다(회색 '건너뜀'). 복사본에서는 이 파일을 지워도 됩니다.
+# 처음 한 번(관리자): Settings → Actions → General → Workflow permissions → 'Allow GitHub Actions to create and approve pull requests' 켜기.
+name: 원본 업데이트 승인 요청
+
+on:
+  schedule:
+    - cron: "0 12 * * *" # 매일 12:00 UTC = 21:00 한국 시각
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "바뀐 것이 없어도 요청 만들기(시험용)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'wmfsljy-coder/science-hub-open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OWNER: ${{ github.repository_owner }}
+      GH_TOKEN: ${{ github.token }}
+      FORCE: ${{ inputs.force && 'true' || 'false' }}
+    steps:
+      - name: 배포판 받기(main)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: open
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 원본 저장소 받기(허브 + 과목 12 + 묶음 첫 화면 4)
+        run: |
+          set -euo pipefail
+          mkdir -p src
+          # 허브 저장소 이름은 'science-teacher-hub-xxxxxx' 꼴 — 배포판에 원본 주소를 적지 않으려고 계정의 공개 저장소 목록에서 찾음
+          HUB_REPO="$(gh api "users/$OWNER/repos?per_page=100" --paginate --jq '.[].name' | grep -E '^science-teacher-hub-[a-z0-9]{6}$' | head -n1 || true)"
+          if [ -z "$HUB_REPO" ]; then echo "::error::허브 저장소를 찾지 못했습니다"; exit 1; fi
+          git clone --quiet "https://github.com/$OWNER/$HUB_REPO.git" src/science-teacher-hub
+          # 과목·묶음 첫 화면 목록은 허브의 site/lib/courses.json 에서(로컬과 같은 폴더 이름으로 나란히 받음)
+          node src/science-teacher-hub/_tools/open-sync-summary.mjs --list-repos > "$RUNNER_TEMP/repos.tsv"
+          while IFS=$'\t' read -r folder repo; do
+            git clone --quiet "https://github.com/$OWNER/$repo.git" "src/$folder"
+            echo "  받음: $folder"
+          done < "$RUNNER_TEMP/repos.tsv"
+          echo "원본 저장소 $(( $(wc -l < "$RUNNER_TEMP/repos.tsv") + 1 ))개를 받았습니다."
+
+      - name: 배포판 다시 만들기(금지 문자열이 있으면 여기서 실패 — 요청을 만들지 않음)
+        run: |
+          set -euo pipefail
+          # 버전은 main 의 것을 그대로 씀(내용이 같으면 파일도 같게). 실제 배포 때 pages.yml·Cloudflare 가 커밋으로 새 버전을 찍음
+          OLD="$(node -p "require('./open/version.json').version" 2>/dev/null || true)"
+          node src/science-teacher-hub/_tools/build_open.mjs --home src --out open ${OLD:+--version "$OLD"} | tee "$RUNNER_TEMP/build.log"
+
+      - name: main 과 비교
+        id: diff
+        working-directory: open
+        run: |
+          set -euo pipefail
+          # 작업 흐름 파일(.github/workflows)은 GITHUB_TOKEN 으로 올릴 수 없으므로 main 그대로 둠(바뀌었으면 요청 본문에 안내)
+          WF=false
+          if [ -n "$(git status --porcelain -- .github/workflows)" ]; then
+            WF=true
+            git reset -q -- .github/workflows
+            git checkout -- .github/workflows 2>/dev/null || true
+            git clean -fdq -- .github/workflows
+          fi
+          git add -A
+          if git diff --cached --quiet -- . ':(exclude)version.json'; then CHANGED=false; else CHANGED=true; fi
+          # 내용 지문: 같은 내용으로 요청을 또 만들지 않으려고(요청 본문 끝 주석에 남김)
+          FP="$(git diff --cached --binary -- . ':(exclude)version.json' | sha256sum | cut -c1-16)"
+          git diff --cached --stat -- . ':(exclude)version.json' | tail -n 3 || true
+          echo "바뀜=$CHANGED · 작업 흐름 파일 바뀜=$WF · 지문=$FP · 시험(force)=$FORCE"
+          echo "changed=$CHANGED" >> "$GITHUB_OUTPUT"
+          echo "FP=$FP" >> "$GITHUB_ENV"
+          echo "WF=$WF" >> "$GITHUB_ENV"
+
+      - name: 열린 요청·지난 요청 확인
+        id: pr
+        if: steps.diff.outputs.changed == 'true' || env.FORCE == 'true'
+        run: |
+          set -euo pipefail
+          PRS="$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 30 --json number,state,headRefName,body \
+            --jq '[.[] | select(.headRefName | startswith("update/"))]')"
+          OPEN_NUM="$(echo "$PRS" | jq -r '[.[] | select(.state == "OPEN")][0].number // empty')"
+          OPEN_BR="$(echo "$PRS" | jq -r '[.[] | select(.state == "OPEN")][0].headRefName // empty')"
+          MARK="sync-fingerprint: $FP"
+          SAME_OPEN="$(echo "$PRS" | jq -r --arg m "$MARK" '[.[] | select(.state == "OPEN") | select((.body // "") | contains($m))] | length')"
+          DECLINED="$(echo "$PRS" | jq -r --arg m "$MARK" '([.[] | select(.state != "OPEN")][0]) as $p | if $p == null then "false" else (($p.state == "CLOSED") and (($p.body // "") | contains($m))) end')"
+          SKIP=false
+          if [ "$FORCE" != "true" ]; then
+            if [ "$SAME_OPEN" != "0" ]; then SKIP=true; echo "같은 내용의 요청 #$OPEN_NUM 이 이미 열려 있어 그대로 둡니다."; fi
+            if [ "$DECLINED" = "true" ]; then SKIP=true; echo "같은 내용의 마지막 요청을 닫았으므로(승인 안 함) 다시 만들지 않습니다. 원본이 더 바뀌면 다시 요청합니다."; fi
+          fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          echo "OPEN_NUM=$OPEN_NUM" >> "$GITHUB_ENV"
+          echo "OPEN_BR=$OPEN_BR" >> "$GITHUB_ENV"
+
+      - name: 쉬운 설명 만들기 + 바뀐 점(CHANGELOG.md)·upstream.json 쓰기
+        if: steps.pr.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          EXTRA=""
+          if [ "$WF" = "true" ]; then EXTRA="$EXTRA --workflows-changed"; fi
+          if [ "$FORCE" = "true" ]; then EXTRA="$EXTRA --force"; fi
+          node src/science-teacher-hub/_tools/open-sync-summary.mjs --home src --open open --write \
+            --body "$RUNNER_TEMP/pr-body.md" --title "$RUNNER_TEMP/pr-title.txt" \
+            --build-log "$RUNNER_TEMP/build.log" --fingerprint "$FP" $EXTRA
+          cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 금지 문자열 다시 검사(바뀐 점·요청 본문까지)
+        if: steps.pr.outputs.skip == 'false'
+        run: node src/science-teacher-hub/_tools/build_open.mjs --check-only --out open --also "$RUNNER_TEMP/pr-body.md" --also "$RUNNER_TEMP/pr-title.txt"
+
+      - name: 가지에 올리고 승인 요청 열기(열린 요청이 있으면 그것을 고침)
+        if: steps.pr.outputs.skip == 'false'
+        working-directory: open
+        run: |
+          set -euo pipefail
+          TODAY="$(TZ=Asia/Seoul date +%F)"
+          TITLE="$(cat "$RUNNER_TEMP/pr-title.txt")"
+          BR="${OPEN_BR:-update/$TODAY}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "$BR"
+          git add -A
+          git commit -q -m "$TITLE" -m "원본 저장소 변경을 반영한 배포판(자동). 승인(병합)하기 전에는 사이트가 바뀌지 않습니다."
+          git push --force -q origin "HEAD:refs/heads/$BR"
+          if [ -n "$OPEN_NUM" ]; then
+            gh pr edit "$OPEN_NUM" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-body.md"
+            echo "열린 요청 #$OPEN_NUM 을 새 내용으로 고쳤습니다($BR)."
+          else
+            gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BR" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-body.md"
+          fi

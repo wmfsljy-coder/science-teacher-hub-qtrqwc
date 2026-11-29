@@ -26,7 +26,15 @@ resources/index.html        자료실 원본 표(화면은 허브가 만듦)
 maps/plates.kml             판 경계 지도
 site/                       허브 화면(Next.js) 소스 — Actions 가 빌드. site/README.md
 .github/workflows/pages.yml 빌드·배포(고칠 일 거의 없음)
+.github/workflows/sync-upstream.yml  원본 업데이트 승인 요청(PR) — 원본 배포판 저장소에서만 돎(아래 '원본 업데이트')
+upstream.json               마지막으로 반영한 원본 저장소 커밋(sync-upstream.yml 이 씀)
 ```
+
+## 원본 업데이트(sync-upstream.yml)
+
+- 원저작자 저장소에서 매일 21:00(한국 시각) 원본 수업 저장소들을 받아 배포판을 다시 만들고, main 과 다르면 `update/날짜` 가지로 승인 요청(PR)을 엽니다(승인 전에는 사이트 그대로).
+- 작업의 `if: github.repository == '…'` 줄 때문에 **템플릿으로 복사한 저장소에서는 돌지 않습니다**(회색 '건너뜀'). 복사본에서 이 줄을 내 저장소 이름으로 바꾸지 마세요 — 내가 고친 내용을 원본으로 덮는 요청이 생깁니다. 필요 없으면 파일을 지워도 됩니다.
+- `upstream.json` 과 `CHANGELOG.md` 의 '… 원본 업데이트' 항목은 작업 흐름이 씁니다. 손으로 고치지 않습니다.
 
 ## 주소 규칙
 

@@ -6,6 +6,11 @@
  *   node _tools/build_open.mjs                 → ../science-hub-open/ (과학허브 폴더 아래)
  *   node _tools/build_open.mjs --out <폴더>    → 다른 곳에
  *   node _tools/build_open.mjs --from work     → 과목 저장소의 '작업 중 파일'로(기본은 마지막 커밋 HEAD)
+ *   node _tools/build_open.mjs --home <폴더>   → 과목·묶음 저장소들이 나란히 있는 폴더(기본: 이 허브 저장소의 부모 폴더).
+ *        GitHub Actions(sync-upstream.yml)는 원본 저장소를 src/<폴더 이름>/ 으로 받아 --home src --out open 으로 부름(리눅스 경로).
+ *   node _tools/build_open.mjs --check-only --out <폴더> [--also <파일>]
+ *        → 빌드하지 않고 금지 문자열 검사만(배포판 폴더 + --also 로 준 파일, 예: 업데이트 요청 본문). 하나라도 있으면 종료 코드 1.
+ *   배포판 폴더에 이미 있던 upstream.json(마지막으로 반영한 원본 커밋)은 그대로 두고, CHANGELOG.md 는 틀과 합침(자동 업데이트 항목을 남김, open-changelog.mjs).
  *
  * 하는 일
  *   1) 12과목 저장소(site/lib/courses.json)와 묶음 첫 화면(통합과학·과학탐구실험·지구시스템과학·행성우주과학)을
@@ -21,7 +26,7 @@
  *   5) 허브 화면 소스(site/)를 복사하고 lib/origin.json 을 배포판 값(open:true)으로, courses.json 의 원본 Pages 이름을 뺌.
  *   4-2) 지역 일반화: _tools/open-template/region-rules.json 의 규칙(차례대로)으로 '우리 동네 진해' 같은 이야기를 지역이 드러나지 않게,
  *        관측소·좌표 출처는 사실대로 두되 '예시 자료'로 읽히게 바꿈. 끝에 남은 지역 언급을 갈래별로 셈(배포판에만 적용).
- *   6) README.md·CLAUDE.md·LICENSE·.github/workflows/pages.yml 을 씀.
+ *   6) README.md·CLAUDE.md·LICENSE·.github/workflows/pages.yml·sync-upstream.yml(원본 업데이트 승인 요청, 원본 배포판 저장소에서만 돎) 을 씀.
  *   6-2) 앱으로 쓰기(PWA): 뿌리 pwa.js(설치 단추·새 버전 알림·인터넷 없이 쓰기·?c= 연결 확인 창)를 모든 화면(.html)이 부르고(<script defer> 삽입),
  *        sw.js(서비스 워커, 캐시 이름에 버전) · version.json(시각 + 허브 git 짧은 sha) · offline-manifest.json(shell + 과목별 파일 목록·크기)
  *        · connect/(우리 반 연결하기) · changelog/(CHANGELOG.md 를 화면으로) · CHANGELOG.md 를 씀. 원본은 open-template/pwa/ 와 open-template/CHANGELOG.md.
@@ -36,11 +41,13 @@ import path from "node:path";
 import vm from "node:vm";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { changelogPage, mergeChangelog } from "./open-changelog.mjs";
 
 const HUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HOME = path.resolve(HUB, "..");
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
+const HOME = path.resolve(opt("--home", path.resolve(HUB, "..")));
+const CHECK_ONLY = args.includes("--check-only");
 const OUT = path.resolve(opt("--out", path.join(HOME, "science-hub-open")));
 const FROM = opt("--from", "head"); /* head | work */
 const OWNER_HOST = "wmfsljy-coder.github.io";
@@ -89,8 +96,45 @@ for (const c of courses) PAGES.set(c.pages || c.repo, c.repo);
 PAGES.set("science-teacher-hub-qtrqwc", "");
 const SUFFIXED = new RegExp(`\\b(${FOLDERS.map((f) => f.replace(/-/g, "\\-")).join("|")}|science-teacher-hub)-([a-z0-9]{6})\\b`, "g");
 
-/* ---------- 모으기 ---------- */
 const textExt = /\.(html?|js|mjs|cjs|css|json|md|txt|svg|kml|csv|tsv|xml|webmanifest)$/i;
+
+/* ---------- 금지 문자열(마지막 확인·--check-only 가 함께 씀) ---------- */
+function forbiddenScan(dir, extra = []) {
+  const FORBID = [/AKfycbzhH/, /AIzaSy/, /웅천/, /35\.1125/, /128\.7495/, /35\.11, ?(Longitude )?128\.75/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/, new RegExp(`\\b(${[...PAGES.keys()].filter((k) => /-[a-z0-9]{6}$/.test(k)).map((s) => s.replace(/-/g, "\\-")).join("|")})\\b`), /이정용/, /2-(행성우주|지구과학|지구시스템|과학사|융합탐구|기후환경)/, /script\.google\.com\/macros\/s\/AKfy/];
+  const bad = [];
+  let total = 0;
+  const check = (p, r, n) => {
+    total++;
+    let s = fs.readFileSync(p).toString(textExt.test(n) || /\.(tsx?|ya?ml)$/.test(n) ? "utf8" : "latin1");
+    /* 예외 하나: 업데이트 작업 흐름의 지킴 조건(원본 배포판 저장소 이름 — LICENSE 에도 있는 공개 주소). 그 밖의 원본 계정·저장소 이름은 그대로 금지 */
+    if (r === ".github/workflows/sync-upstream.yml") s = s.split("'wmfsljy-coder/science-hub-open'").join("''");
+    for (const re of FORBID) { const m = s.match(re); if (m && !(r === "LICENSE" && /wmfsljy/.test(m[0]))) bad.push(`${r}: ${m[0]}`); }
+    if (/wmfsljy-coder/.test(s) && r !== "LICENSE") bad.push(`${r}: wmfsljy-coder`);
+  };
+  (function walk(d, rel = "") {
+    for (const n of fs.readdirSync(d)) {
+      if (n === ".git") continue;
+      const p = path.join(d, n), r = rel ? `${rel}/${n}` : n;
+      if (fs.statSync(p).isDirectory()) { walk(p, r); continue; }
+      check(p, r, n);
+    }
+  })(dir);
+  for (const f of extra) check(path.resolve(f), `(따로 검사) ${path.basename(f)}`, path.basename(f));
+  return { bad, total };
+}
+if (CHECK_ONLY) {
+  const also = args.flatMap((a, i) => (a === "--also" && args[i + 1] ? [args[i + 1]] : []));
+  const { bad, total } = forbiddenScan(OUT, also);
+  if (bad.length) {
+    console.error(`✗ 금지 문자열 ${bad.length}곳(파일 ${total}개 검사):`);
+    for (const b of bad.slice(0, 40)) console.error("    " + b);
+    process.exit(1);
+  }
+  console.log(`✓ 금지 문자열 0곳(파일 ${total}개 검사: ${OUT}${also.length ? " + " + also.join(", ") : ""})`);
+  process.exit(0);
+}
+
+/* ---------- 모으기 ---------- */
 const isSkipped = (f) =>
   /(^|\/)(\.git|\.github|\.claude|_tools|graphify-out|node_modules)(\/|$)/.test(f) ||
   /(^|\/)(CLAUDE(\.local)?\.md|AGENTS\.md|LICENSE|\.gitignore|\.gitattributes)$/.test(f) ||
@@ -411,9 +455,13 @@ function teacherPage(file, text) {
 }
 
 /* ---------- 쓰기 ---------- */
+/* 지우지 않고 둘 것: .git, upstream.json(자동 업데이트가 마지막으로 반영한 원본 커밋 기록) */
+const KEEP_IN_OUT = new Set([".git", "upstream.json"]);
+/* 배포판에 이미 있던 바뀐 점(자동 업데이트 항목 포함) — 지우기 전에 읽어 두고 틀과 합침 */
+const PREV_CHANGELOG = (() => { try { return fs.readFileSync(path.join(OUT, "CHANGELOG.md"), "utf8"); } catch { return null; } })();
 function cleanOut() {
   fs.mkdirSync(OUT, { recursive: true });
-  for (const n of fs.readdirSync(OUT)) if (n !== ".git") fs.rmSync(path.join(OUT, n), { recursive: true, force: true });
+  for (const n of fs.readdirSync(OUT)) if (!KEEP_IN_OUT.has(n)) fs.rmSync(path.join(OUT, n), { recursive: true, force: true });
 }
 function write(rel, data) {
   const p = path.join(OUT, rel);
@@ -530,6 +578,8 @@ const SUBJECT_TABLE = courses.map((c) => {
 }).join("\n");
 
 write(".github/workflows/pages.yml", fs.readFileSync(path.join(HUB, "_tools", "open-template", "pages.yml"), "utf8"));
+/* 원본이 바뀌면 배포판 업데이트 승인 요청(PR)을 만드는 작업 흐름 — 원본 배포판 저장소에서만 돎(복사본에서는 건너뜀) */
+write(".github/workflows/sync-upstream.yml", fs.readFileSync(path.join(HUB, "_tools", "open-template", "sync-upstream.yml"), "utf8"));
 write("README.md", fs.readFileSync(path.join(HUB, "_tools", "open-template", "README.md"), "utf8").replace("{{SUBJECT_TABLE}}", SUBJECT_TABLE).replace(/\{\{UNIT_TOTAL\}\}/g, String(UNIT_TOTAL)).replace(/\{\{SUBJECT_TOTAL\}\}/g, String(SUBJECTS.length)));
 write("CLAUDE.md", fs.readFileSync(path.join(HUB, "_tools", "open-template", "CLAUDE.md"), "utf8"));
 /* 우리 학교 연결 키트: 설정 파일 · 안내 · 뒷단 코드(K1 의 share-backend-open/ 에서 시험·.clasp.json 빼고) */
@@ -595,20 +645,7 @@ const gsBundle = { parts: [], bytes: 0, dup: [] };
 }
 
 /* ---------- 앱으로 쓰기(PWA): pwa.js · sw.js · version.json · connect/ · changelog/ · CHANGELOG.md · offline-manifest.json ---------- */
-function mdToHtml(md) {
-  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (a, t, u) => `<a href="${/^(https?:|\.|\/|#)/.test(u) ? u : "../" + u}">${t}</a>`);
-  let html = "", list = false;
-  for (const line of md.split(/\r?\n/)) {
-    const h = /^(#{1,3})\s+(.*)$/.exec(line), li = /^\s*[-*]\s+(.*)$/.exec(line);
-    if (!li && list) { html += "</ul>\n"; list = false; }
-    if (h) html += `<h${h[1].length + 0}>${inline(h[2])}</h${h[1].length}>\n`;
-    else if (li) { if (!list) { html += "<ul>\n"; list = true; } html += `<li>${inline(li[1])}</li>\n`; }
-    else if (line.trim()) html += `<p>${inline(line)}</p>\n`;
-  }
-  if (list) html += "</ul>\n";
-  return html;
-}
+/* CHANGELOG.md → 화면(changelog/index.html)은 open-changelog.mjs 의 changelogPage */
 const pwa = { shell: 0, shellBytes: 0, subjects: 0 };
 {
   const tpl = (n) => fs.readFileSync(path.join(PWA_DIR, n), "utf8");
@@ -618,34 +655,10 @@ const pwa = { shell: 0, shellBytes: 0, subjects: 0 };
   write("sw.js", sw.replace(/const VERSION = "[^"]*";/, `const VERSION = ${JSON.stringify(VERSION)};`));
   write("version.json", JSON.stringify({ version: VERSION, built: BUILT.toISOString(), sha: HUB_SHA, by: "build_open" }, null, 2) + "\n");
   write("connect/index.html", tpl("connect.html"));
-  const cl = fs.readFileSync(path.join(HUB, "_tools", "open-template", "CHANGELOG.md"), "utf8");
+  /* 틀(open-template/CHANGELOG.md) + 배포판에 이미 있던 자동 업데이트 항목(open-sync-summary.mjs 가 넣은 것) */
+  const cl = mergeChangelog(fs.readFileSync(path.join(HUB, "_tools", "open-template", "CHANGELOG.md"), "utf8"), PREV_CHANGELOG);
   write("CHANGELOG.md", cl);
-  write("changelog/index.html", `<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>바뀐 점 · 과학 수업 허브</title>
-<link rel="icon" href="../icon.svg" type="image/svg+xml">
-<script>try{var t=localStorage.getItem('shn-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
-<style>
-body{margin:0;background:#f8fafc;color:#0f172a;font:17px/1.7 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
-.dark body{background:#020617;color:#f1f5f9}
-main{max-width:760px;margin:0 auto;padding:20px 18px 60px}
-a{color:#0f766e;font-weight:700}.dark a{color:#5eead4}
-h1{font-size:28px;margin:12px 0}h2{font-size:21px;margin:28px 0 8px;padding-top:12px;border-top:2px solid #e2e8f0}.dark h2{border-color:#334155}
-li{margin:6px 0}code{background:rgba(20,184,166,.12);padding:1px 5px;border-radius:6px;font-size:.92em}
-</style>
-<script src="../pwa.js" defer></script>
-</head>
-<body>
-<main>
-<p><a href="../">← 과학 수업 허브 첫 화면</a></p>
-${mdToHtml(cl)}<p style="color:#64748b;font-size:14px">버전 ${VERSION}</p>
-</main>
-</body>
-</html>
-`);
+  write("changelog/index.html", changelogPage(cl, VERSION));
 
   /* 목록: 쓴 파일을 그대로 훑어 크기까지(경로는 사이트 뿌리 기준, 앞에 / 없음 — 어느 basePath 에서도 같음) */
   const walk = (rel) => {
@@ -677,20 +690,7 @@ ${mdToHtml(cl)}<p style="color:#64748b;font-size:14px">버전 ${VERSION}</p>
 }
 
 /* ---------- 마지막 확인: 금지 문자열 ---------- */
-const FORBID = [/AKfycbzhH/, /AIzaSy/, /웅천/, /35\.1125/, /128\.7495/, /35\.11, ?(Longitude )?128\.75/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/, new RegExp(`\\b(${[...PAGES.keys()].filter((k) => /-[a-z0-9]{6}$/.test(k)).map((s) => s.replace(/-/g, "\\-")).join("|")})\\b`), /이정용/, /2-(행성우주|지구과학|지구시스템|과학사|융합탐구|기후환경)/, /script\.google\.com\/macros\/s\/AKfy/];
-const bad = [];
-let total = 0;
-(function walk(d, rel = "") {
-  for (const n of fs.readdirSync(d)) {
-    if (n === ".git") continue;
-    const p = path.join(d, n), r = rel ? `${rel}/${n}` : n;
-    if (fs.statSync(p).isDirectory()) { walk(p, r); continue; }
-    total++;
-    const s = fs.readFileSync(p).toString(textExt.test(n) || /\.(tsx?|ya?ml)$/.test(n) ? "utf8" : "latin1");
-    for (const re of FORBID) { const m = s.match(re); if (m && !(r === "LICENSE" && /wmfsljy/.test(m[0]))) bad.push(`${r}: ${m[0]}`); }
-    if (/wmfsljy-coder/.test(s) && r !== "LICENSE") bad.push(`${r}: wmfsljy-coder`);
-  }
-})(OUT);
+const { bad, total } = forbiddenScan(OUT);
 
 /* ---------- 보고 ---------- */
 console.log(`배포판 → ${OUT}  (과목 파일: ${FROM === "work" ? "작업 중 파일" : "마지막 커밋 HEAD"})`);
