@@ -82,8 +82,7 @@ export default function Home() {
     <>
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
         <p role="note" className="rounded-2xl border-2 border-teal-300 bg-teal-50 px-4 py-3 text-base font-bold text-teal-900 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-100">
-          선생님 누구나 무료로 쓰는 수업 자료 배포판 · 각자 고쳐 써도 됩니다
-          <span className="mt-1 block text-sm font-semibold text-teal-800 dark:text-teal-200">
+          <span className="block text-sm font-semibold text-teal-800 dark:text-teal-200">
             2022 개정 교육과정 기반 보조 자료(교과서를 대신하지 않습니다) · 그림 일부는 AI로 만들었습니다 · 자료 출처는{" "}
             <a className="underline underline-offset-2 hover:text-teal-950 dark:hover:text-white" href={SOURCES_URL}>
               SOURCES.md
