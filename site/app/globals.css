@@ -177,6 +177,19 @@ input[type="search"]::-webkit-search-cancel-button {
   .qr-card svg {
     width: 52mm !important;
   }
+  /* 갈래 색: 학생 초록 · 교사 남색(점선 테두리와 꼬리표 색이 갈래와 같게 인쇄) */
+  .qr-card.qk-s {
+    border: 2px dashed #16a34a !important;
+  }
+  .qr-card.qk-t {
+    border: 2px dashed #1e3a8a !important;
+  }
+  .qr-tag,
+  .qr-card,
+  .qr-print-head {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 /* 과목 전체 QR(?all=1)로 들어온 학생 기기: 교사용 단추 숨김 */

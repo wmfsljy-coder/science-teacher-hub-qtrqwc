@@ -26,14 +26,25 @@ resources/index.html        자료실 원본 표(화면은 허브가 만듦)
 maps/plates.kml             판 경계 지도
 site/                       허브 화면(Next.js) 소스 — Actions 가 빌드. site/README.md
 .github/workflows/pages.yml 빌드·배포(고칠 일 거의 없음)
-.github/workflows/sync-upstream.yml  원본 업데이트 승인 요청(PR) — 원본 배포판 저장소에서만 돎(아래 '원본 업데이트')
-upstream.json               마지막으로 반영한 원본 저장소 커밋(sync-upstream.yml 이 씀)
+.github/workflows/update-from-original.yml  복사본에 원본 업데이트 승인 요청(PR) — 복사본에서만 돎(아래 '업데이트')
+_tools/original-update.mjs  위 작업 흐름의 실제 일(바뀐 파일 고르기·선생님 파일 지키기·요청 본문)
+.original-sync.json         복사본에 마지막으로 넣은 원본 배포판 커밋(위 작업 흐름이 씀, 고치지 않음)
+.github/workflows/sync-upstream.yml  원본 수업 저장소 → 배포판 승인 요청 — 원본 배포판 저장소에서만 돎
+upstream.json               배포판에 마지막으로 반영한 원본 수업 저장소 커밋(sync-upstream.yml 이 씀)
 ```
 
-## 원본 업데이트(sync-upstream.yml)
+## 업데이트(update-from-original.yml — 복사본)
+
+- 원본에 새 내용이 생기면 내 저장소에 '원본 업데이트 승인 요청'이 저절로 와요(메일 알림). 초록 단추 두 번(Merge pull request → Confirm merge)이면 끝, 몇 분 뒤 pages.yml 이 사이트에 반영(학생 기록은 그대로).
+- 매일 07:00(한국 시각) 원본 배포판 main 을 받아 `.original-sync.json` 의 원본 커밋(없으면 내 첫 커밋과 파일이 같은 원본 커밋) 뒤로 바뀐 파일만 3갈래 비교로 넣습니다. 선생님도 같은 곳을 고친 파일은 내 것을 그대로 두고 요청 본문에 목록으로 알립니다.
+- `class-config.js`·`.original-sync.json`·`.github/workflows/*` 는 바꾸지 않습니다. 작업의 `if: github.repository != '…'` 줄은 원본 배포판 저장소에서 건너뛰게 하는 것이니 고치지 마세요.
+- 처음 한 번: Settings → Actions → General → Workflow permissions → 'Allow GitHub Actions to create and approve pull requests' 켜기(기본은 꺼짐). 그만 받으려면 Actions → 원본 업데이트 받기 → Disable workflow.
+- AI 로 고칠 때: 바뀐 내용을 시험하려면 `node _tools/original-update.mjs --original-ref <원본 커밋> --dry-run`(아무것도 쓰지 않고 셈만).
+
+## 원본 쪽 업데이트(sync-upstream.yml — 원본 배포판 저장소 전용)
 
 - 원저작자 저장소에서 매일 21:00(한국 시각) 원본 수업 저장소들을 받아 배포판을 다시 만들고, main 과 다르면 `update/날짜` 가지로 승인 요청(PR)을 엽니다(승인 전에는 사이트 그대로).
-- 작업의 `if: github.repository == '…'` 줄 때문에 **템플릿으로 복사한 저장소에서는 돌지 않습니다**(회색 '건너뜀'). 복사본에서 이 줄을 내 저장소 이름으로 바꾸지 마세요 — 내가 고친 내용을 원본으로 덮는 요청이 생깁니다. 필요 없으면 파일을 지워도 됩니다.
+- 작업의 `if: github.repository == '…'` 줄 때문에 **템플릿으로 복사한 저장소에서는 돌지 않습니다**(회색 '건너뜀'). 복사본에서 이 줄을 내 저장소 이름으로 바꾸지 마세요 — 내가 고친 내용을 원본으로 덮는 요청이 생깁니다. 필요 없으면 파일을 지워도 됩니다(복사본의 업데이트는 위 update-from-original.yml 이 맡음).
 - `upstream.json` 과 `CHANGELOG.md` 의 '… 원본 업데이트' 항목은 작업 흐름이 씁니다. 손으로 고치지 않습니다.
 
 ## 주소 규칙

@@ -982,14 +982,23 @@
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   })();
-  /* ---------- 학생 입장 QR (교사 기기에서만) ----------
-     window.sthQR(주소, 제목, 작은 제목) — 화면 가득 QR 을 띄운다. 학생은 휴대폰 카메라로 찍어 그 단원에 바로 들어간다.
+  /* ---------- 입장 QR: 🎒 학생 QR 과 🧑‍🏫 교사 QR (버튼은 교사 기기에서만) ----------
+     두 갈래를 색·꼬리표·말로 확실히 나눈다. 화면 가득 띄우는 창 맨 위에 늘 [갈래 꼬리표 · 과목 · 단원 · 소단원].
+     · 🎒 학생 QR(초록): 단원 = 단원 주소 · 소단원 = 단원 주소?sec=02 · 과목 = 과목 첫 화면?all=1.
+       교사용 꼬리(open·mode·key·show·teacher …)는 늘 뺀다 — 주소를 처음부터 다시 만들고 sec·all 만 남긴다.
+       배포판에서 반 연결(class-config.js 또는 이 기기의 sth-class-conn)이 있으면 pwa.js 규칙대로 ?c=(연결)·&cls=(반)을 붙인다.
+       학생 QR 창에는 교사용 정보(교사 안내·답·열쇠 주소)를 보이지 않는다.
+     · 🧑‍🏫 교사 QR(남색·주황): 단원 = 단원 주소?open=1(교사 미리 보기) · 허브 지도안(u/<과목>/<단원>/plan/)
+       과목 = 허브 과목 화면(c/<과목>/) · 과목 첫 화면?open=1. 교사 휴대폰으로 열 때만 — 학생 기기에서는 만들지 않는다.
      QR 도구(qrcode.js)는 이 파일과 같은 폴더에서 처음 누를 때만 불러온다.
-     · 단원 페이지: 왼쪽 메뉴에 ‘📱 학생 입장 QR’ 버튼(precheck.js 는 00 들어가기 탭에도 하나 둔다)
-     · 소단원: 이야기 탭 머리에 ‘📱 이 소단원 QR’ 버튼(scope.js) — 주소 끝이 ?sec=02
-     · 과목 첫 화면: 단원 카드마다 ‘📱 QR’ 버튼 */
+     · 단원 페이지: 왼쪽 메뉴에 ‘🎒 학생 QR’·‘🧑‍🏫 교사 QR’(precheck.js 는 00 들어가기 탭에도 같은 두 개)
+     · 소단원: 이야기 탭 머리에 ‘🎒 이 소단원 학생 QR’·‘🧑‍🏫 교사 QR’(scope.js)
+     · 과목 첫 화면: 단원 카드마다 두 버튼, 머리에 과목 전체 학생 QR 과 교사 QR 버튼
+     window.sthQR(주소, 제목, 작은 제목) — 예전 꼴(늘 학생 QR) · window.sthQRSet({ kind, subj, unit, sec, student:{url}, teacher:[{label,url,hint}] })
+     window.sthUnitQR("teacher"?) · window.sthSecQR(소단원, 이름, "teacher"?) · window.sthStudentUrl(주소) */
   (function () {
     var SELF = (document.currentScript && document.currentScript.src) || "";
+    var HUB = "https://wmfsljy-coder.github.io/science-teacher-hub-qtrqwc/";
     function load(cb) {
       if (window.qrcode) { cb(); return; }
       var s = document.createElement("script");
@@ -997,62 +1006,153 @@
       s.onload = cb; s.onerror = function () { window.alert("QR 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요."); };
       document.head.appendChild(s);
     }
-    function clean(u) { var a = document.createElement("a"); a.href = u; var m = /[?&]sec=([0-9,]+)/.exec(a.search); return a.protocol + "//" + a.host + a.pathname.replace(/index\.html$/, "") + (m ? "?sec=" + m[1] : (/[?&]all=1/.test(a.search) ? "?all=1" : "")); }
-    function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-    window.sthQR = function (url, title, sub) {
-      url = clean(url || location.href);
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function parse(u) { var a = document.createElement("a"); a.href = u || location.href; return a; }
+    function baseOf(a) { return a.protocol + "//" + a.host + a.pathname.replace(/index\.html$/, ""); }
+    /* 주소 첫 칸 = 과목 폴더(원본 Pages 이름은 끝에 -xxxxxx 가 붙음) */
+    function repoOf(name) { return String(name || "").replace(/-(?=[a-z]*\d)[a-z0-9]{6}$/, ""); }
+    function here() {
+      var p = location.pathname.split("/");
+      return { repo: repoOf(p[1]), slug: p[2] && !/\.html?$/.test(p[2]) ? p[2] : "" };
+    }
+    /* 배포판의 반 연결(share-config.js 가 STH_CONN_FROM 을 "config"·"device" 로 정함). 원본은 늘 없음 */
+    function conn() {
+      if (typeof window.STH_CONN_FROM !== "string" || !window.STH_CONN_FROM) return null;
+      var m = /^https:\/\/script\.google\.com\/macros\/s\/(AKfy[0-9A-Za-z_-]{20,200})\/exec$/.exec(String(window.STH_SHARE_URL || "").trim());
+      if (!m) return null;
+      return { id: m[1], from: window.STH_CONN_FROM, classes: (window.STH_CLASSES || []).map(function (c) { return typeof c === "string" ? { v: c, t: c } : { v: String(c.v || ""), t: String(c.t || c.v || "") }; }).filter(function (c) { return c.v; }) };
+    }
+    /* 학생 주소: 단원(또는 과목) 주소 + sec·all 만, 그리고 반 연결 꼬리 */
+    function studentUrl(u, cls) {
+      var a = parse(u), q = [], m = /[?&]sec=([0-9,]+)/.exec(a.search), c = conn();
+      if (m) q.push("sec=" + m[1]); else if (/[?&]all=1(&|$)/.test(a.search)) q.push("all=1");
+      if (c && (c.from === "device" || cls)) { q.push("c=" + encodeURIComponent(c.id)); if (cls) q.push("cls=" + encodeURIComponent(cls)); }
+      return baseOf(a) + (q.length ? "?" + q.join("&") : "");
+    }
+    window.sthStudentUrl = function (u) { return studentUrl(u, ""); };
+    var TEACH_HINT = "교사 미리 보기(교사 안내·시연 모드)가 열립니다. 교사 휴대폰으로만 찍으세요.";
+    function teacherUnit(base, repo, slug, sec) {
+      var t = [{ label: sec ? "소단원 교사 미리 보기" : "단원 교사 미리 보기", url: base + (sec ? "?sec=" + sec + "&open=1" : "?open=1"), hint: TEACH_HINT }];
+      if (repo && slug) t.push({ label: "지도안·QR (허브)", url: HUB + "u/" + repo + "/" + slug + "/plan/", hint: "허브의 이 단원 지도안·QR 화면이 열립니다. 교사 휴대폰으로만 찍으세요." });
+      return t;
+    }
+    function teacherSubject(front, repo) {
+      var t = [];
+      if (repo) t.push({ label: "허브 과목 화면", url: HUB + "c/" + repo + "/", hint: "허브의 이 과목 화면(단원별 지도안·QR)이 열립니다. 교사 휴대폰으로만 찍으세요." });
+      t.push({ label: "과목 첫 화면(교사 보기)", url: front + "?open=1", hint: "과목 첫 화면이 교사 보기로 열립니다(단원 QR 버튼이 보임). 교사 휴대폰으로만 찍으세요." });
+      return t;
+    }
+    function studentHint(url) {
+      return /[?&]all=1/.test(url) ? "휴대폰 카메라로 찍으면 이 과목의 단원 목록이 열립니다. 학생은 목록에서 단원을 골라 들어가고, 단원 안의 ‘← 과목’으로 목록에 돌아옵니다."
+        : /[?&]sec=/.test(url) ? "휴대폰 카메라로 찍으면 이 소단원이 바로 열립니다. 다른 소단원으로도 옮겨 갈 수 있습니다."
+        : "휴대폰 카메라로 찍으면 이 단원으로 바로 들어갑니다. 학생 화면에는 이 단원만 보입니다.";
+    }
+    var pickCls = "";   /* 학생 QR 에 넣을 반(이 화면을 닫을 때까지 기억) */
+    /* 화면 가득 QR 창 — set.kind 가 "teacher" 라도 교사 기기가 아니면 학생 QR 만 */
+    window.sthQRSet = function (set) {
+      var canT = !!(TEACHER && set.teacher && set.teacher.length);
+      var kind = set.kind === "teacher" && canT ? "teacher" : "student", ti = 0;
       load(function () {
-        var qr = window.qrcode(0, "M"); qr.addData(url); qr.make();
-        var o = document.createElement("div"); o.className = "qr-full"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "학생 입장 QR");
-        o.innerHTML = "<div class='qf-box'><div class='qf-sub'>" + esc(sub) + "</div><div class='qf-title'>" + esc(title) + "</div>"
-          + "<div class='qf-code'>" + qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true, alt: "학생 입장 QR" }) + "</div>"
-          + "<div class='qf-url'>" + esc(url.replace(/^https?:\/\//, "")) + "</div>"
-          + "<p class='qf-hint'>" + (/[?&]all=1/.test(url) ? "휴대폰 카메라로 찍으면 이 과목의 단원 목록이 열립니다. 학생은 목록에서 단원을 골라 들어가고, 단원 안의 ‘← 과목’으로 목록에 돌아옵니다." : /[?&]sec=/.test(url) ? "휴대폰 카메라로 찍으면 이 소단원이 바로 열립니다. 다른 소단원으로도 옮겨 갈 수 있습니다." : "휴대폰 카메라로 찍으면 이 단원으로 바로 들어갑니다. 학생 화면에는 이 단원만 보입니다.") + "</p>"
-          + "<button type='button' class='btn qf-close'>닫기 (Esc)</button></div>";
+        var o = document.createElement("div"); o.className = "qr-full"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
+        function render(focusSel) {
+          var stu = kind === "student", t = stu ? null : set.teacher[ti], c = stu ? conn() : null;
+          var url = stu ? studentUrl(set.student.url, pickCls) : t.url;
+          var qr = window.qrcode(0, "M"); qr.addData(url); qr.make();
+          var label = stu ? "학생 입장 QR" : "교사용 QR";
+          o.setAttribute("aria-label", label); o.setAttribute("data-kind", kind);
+          var h = "<div class='qf-box " + (stu ? "qk-student" : "qk-teacher") + "' data-url='" + esc(url) + "'>";
+          if (canT) h += "<div class='qf-tabs' role='tablist' aria-label='QR 갈래'>"
+            + "<button type='button' role='tab' class='qf-tab qf-tab-s' aria-selected='" + stu + "'>🎒 학생 QR</button>"
+            + "<button type='button' role='tab' class='qf-tab qf-tab-t' aria-selected='" + !stu + "'>🧑‍🏫 교사 QR</button></div>";
+          h += "<div class='qf-kind'>" + (stu ? "🎒 학생용" : "🧑‍🏫 교사용 · 학생에게 보여 주지 마세요") + "</div>"
+            + "<div class='qf-sub'>" + esc(set.subj) + "</div><div class='qf-title'>" + esc(set.unit) + "</div>"
+            + (set.sec ? "<div class='qf-sec'>" + esc(set.sec) + "</div>" : "");
+          if (!stu && set.teacher.length > 1) h += "<div class='qf-targets' role='group' aria-label='교사 QR 고르기'>" + set.teacher.map(function (x, i) { return "<button type='button' class='qf-target' data-i='" + i + "' aria-pressed='" + (i === ti) + "'>" + esc(x.label) + "</button>"; }).join("") + "</div>";
+          if (!stu && set.teacher.length === 1) h += "<div class='qf-what'>" + esc(t.label) + "</div>";
+          h += "<div class='qf-code'>" + qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true, alt: label }) + "</div>"
+            + "<div class='qf-url'>" + esc(url.replace(/^https?:\/\//, "")) + "</div>"
+            + "<p class='qf-hint'>" + esc(stu ? studentHint(url) : t.hint) + "</p>";
+          if (c) h += "<label class='qf-cls'>반 연결 <select>"
+            + "<option value=''>" + (c.from === "device" ? "연결만 (반은 학생이 고름)" : "넣지 않음") + "</option>"
+            + c.classes.map(function (k) { return "<option value='" + esc(k.v) + "'" + (k.v === pickCls ? " selected" : "") + ">" + esc(k.t) + "</option>"; }).join("") + "</select></label>";
+          h += "<button type='button' class='btn qf-close'>닫기 (Esc)</button></div>";
+          o.innerHTML = h;
+          var f = focusSel && o.querySelector(focusSel); (f || o.querySelector(".qf-close")).focus();
+        }
         function close() { o.remove(); document.removeEventListener("keydown", key); }
         function key(e) { if (e.key === "Escape") close(); }
-        o.addEventListener("click", function (e) { if (e.target === o || e.target.classList.contains("qf-close")) close(); });
+        o.addEventListener("click", function (e) {
+          var el = e.target.closest ? e.target.closest("button") : null;
+          if (e.target === o || (el && el.classList.contains("qf-close"))) { close(); return; }
+          if (!el) return;
+          if (el.classList.contains("qf-tab-s") && kind !== "student") { kind = "student"; render(".qf-tab-s"); }
+          else if (el.classList.contains("qf-tab-t") && kind !== "teacher") { kind = "teacher"; ti = 0; render(".qf-tab-t"); }
+          else if (el.classList.contains("qf-target")) { ti = +el.getAttribute("data-i") || 0; render(".qf-target[data-i='" + ti + "']"); }
+        });
+        o.addEventListener("change", function (e) { if (e.target.tagName === "SELECT") { pickCls = e.target.value; render(".qf-cls select"); } });
         document.addEventListener("keydown", key);
         document.body.appendChild(o);
-        o.querySelector(".qf-close").focus();
+        render();
       });
     };
+    window.sthQR = function (url, title, sub) {
+      window.sthQRSet({ kind: "student", subj: sub, unit: title, student: { url: url || location.href } });
+    };
     function unitTitle() {
-      var b = document.querySelector(".rail .brand"); if (!b) return ["", document.title];
+      var b = document.querySelector(".rail .brand"); if (!b) return { subj: "", unit: document.title };
       var h = b.querySelector("h1"), ey = b.querySelector(".eyebrow"), home = b.querySelector("a.home:not(.hub)");
-      var subj = home ? home.textContent.replace(/^←\s*/, "") : "";
-      return [subj + (ey ? " · " + ey.textContent.trim() : ""), h ? (h.innerText || h.textContent).replace(/\s+/g, " ").trim() : document.title];
+      var t = h ? (h.innerText || h.textContent).replace(/\s+/g, " ").trim() : document.title;
+      return { subj: home ? home.textContent.replace(/^←\s*/, "").trim() : "", unit: (ey ? ey.textContent.trim() + " · " : "") + t };
     }
-    window.sthUnitQR = function () { var t = unitTitle(); window.sthQR(location.href, t[1], t[0]); };
+    function unitBase() { return location.protocol + "//" + location.host + location.pathname.replace(/index\.html$/, ""); }
+    /* 단원 QR — 지금 주소(?open=1·?mode=demo·?sec= …)와 상관없이 단원 주소에서 새로 만든다 */
+    window.sthUnitQR = function (kind) {
+      var t = unitTitle(), w = here(), base = unitBase();
+      window.sthQRSet({ kind: kind === "teacher" ? "teacher" : "student", subj: t.subj, unit: t.unit, sec: "단원 전체 · 00 들어가기부터", student: { url: base }, teacher: teacherUnit(base, w.repo, w.slug, "") });
+    };
     /* 소단원 QR — sec 은 "02" 또는 "01,03", 이름은 큰 제목. 찍으면 scope.js 가 그 소단원을 바로 연다 */
-    window.sthSecQR = function (sec, name) { var t = unitTitle(); window.sthQR(location.origin + location.pathname + "?sec=" + sec, name, (t[0] ? t[0] + " · " : "") + t[1]); };
+    window.sthSecQR = function (sec, name, kind) {
+      var t = unitTitle(), w = here(), base = unitBase();
+      window.sthQRSet({ kind: kind === "teacher" ? "teacher" : "student", subj: t.subj, unit: t.unit, sec: "소단원 " + name, student: { url: base + "?sec=" + sec }, teacher: teacherUnit(base, w.repo, w.slug, sec) });
+    };
+    function pair(stuText, tchText, onStu, onTch) {
+      var g = document.createElement("span"); g.className = "qr-pair";
+      [[stuText, "qr-stu", onStu], [tchText, "qr-tch", onTch]].forEach(function (x) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "qr-btn " + x[1]; b.textContent = x[0];
+        b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); x[2](); });
+        g.appendChild(b);
+      });
+      return g;
+    }
+    window.sthQRPair = pair;
     function start() {
       if (!TEACHER) return;
       var brand = document.querySelector(".rail .brand");
-      if (brand && !brand.querySelector(".qr-btn")) {
-        var b = document.createElement("button"); b.type = "button"; b.className = "qr-btn"; b.textContent = "📱 학생 입장 QR";
-        b.addEventListener("click", window.sthUnitQR); brand.appendChild(b);
-      }
+      if (brand && !brand.querySelector(".qr-btn")) brand.appendChild(pair("🎒 학생 QR", "🧑‍🏫 교사 QR", function () { window.sthUnitQR("student"); }, function () { window.sthUnitQR("teacher"); }));
+      var subj = document.title.split("—")[0].trim(), w = here();
       Array.prototype.forEach.call(document.querySelectorAll("a.unit-card"), function (c) {
         if (c.querySelector(".qr-btn")) return;
-        var b = document.createElement("button"); b.type = "button"; b.className = "qr-btn"; b.textContent = "📱 QR";
-        var h = c.querySelector("h3");
-        b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); window.sthQR(c.href, h ? h.textContent.trim() : c.textContent.trim().slice(0, 40), document.title.split("—")[0].trim()); });
-        c.appendChild(b);
+        var h = c.querySelector("h3"), a = parse(c.href), base = baseOf(a), slug = (a.pathname.split("/").filter(Boolean).pop() || "").replace(/\.html?$/, "");
+        var ey = c.querySelector(".chapter, .eyebrow");
+        var set = function (k) { return { kind: k, subj: subj, unit: (ey ? ey.textContent.trim() + " · " : "") + (h ? h.textContent.trim() : c.textContent.trim().slice(0, 40)), sec: "단원 전체 · 00 들어가기부터", student: { url: base }, teacher: teacherUnit(base, w.repo, slug, "") }; };
+        c.appendChild(pair("🎒 학생 QR", "🧑‍🏫 교사", function () { window.sthQRSet(set("student")); }, function () { window.sthQRSet(set("teacher")); }));
       });
-      /* 과목 첫 화면: 과목 전체 QR 을 머리에 늘 보이게 둔다(교사 기기) */
+      /* 과목 첫 화면: 과목 전체 학생 QR 을 머리에 늘 보이게 두고, 교사 QR 은 버튼으로(교사 기기) */
       var hero = document.querySelector(".hero");
       if (hero && document.querySelector("a.unit-card") && !hero.querySelector(".subj-qr")) {
-        var subj = document.title.split("—")[0].trim(), surl = location.protocol + "//" + location.host + SUBJ + "?all=1";
+        var front = location.protocol + "//" + location.host + SUBJ, surl = studentUrl(front + "?all=1", "");
+        var sset = function (k) { return { kind: k, subj: subj, unit: "과목 전체 · 단원 목록", student: { url: front + "?all=1" }, teacher: teacherSubject(front, w.repo) }; };
         var box = document.createElement("div"); box.className = "subj-qr";
-        box.innerHTML = "<div class='sq-code'></div><div class='sq-txt'><b>📱 " + esc(subj) + " 전체 QR</b>"
-          + "<span>학생이 찍으면 " + esc(subj) + "의 모든 단원 목록이 열리고, 골라서 들어갑니다. 한 단원만 열려면 단원 카드의 ‘📱 QR’을 쓰세요.</span>"
-          + "<div class='sq-row'><button type='button' class='btn primary sq-big'>크게 띄우기</button>"
+        box.innerHTML = "<div class='sq-code'></div><div class='sq-txt'><span class='sq-kind'>🎒 학생용</span><b>" + esc(subj) + " 전체 QR</b>"
+          + "<span>학생이 찍으면 " + esc(subj) + "의 모든 단원 목록이 열리고, 골라서 들어갑니다. 한 단원만 열려면 단원 카드의 ‘🎒 학생 QR’을 쓰세요.</span>"
+          + "<div class='sq-row'><button type='button' class='btn primary sq-big'>🎒 학생 QR 크게 띄우기</button>"
+          + "<button type='button' class='btn sq-teacher'>🧑‍🏫 교사 QR</button>"
           + "<a class='btn' href='https://wmfsljy-coder.github.io/science-teacher-hub-qtrqwc/qr/?s=" + encodeURIComponent(subj) + "'>🖨 과목 QR 모음·인쇄</a></div>"
           + "<div class='sq-url'>" + esc(surl.replace(/^https?:\/\//, "")) + "</div></div>";
         hero.appendChild(box);
-        box.querySelector(".sq-big").addEventListener("click", function () { window.sthQR(surl, subj + " 전체", "과목 전체 · 단원 목록"); });
-        load(function () { var q = window.qrcode(0, "M"); q.addData(surl); q.make(); box.querySelector(".sq-code").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: subj + " 전체 QR" }); });
+        box.querySelector(".sq-big").addEventListener("click", function () { window.sthQRSet(sset("student")); });
+        box.querySelector(".sq-teacher").addEventListener("click", function () { window.sthQRSet(sset("teacher")); });
+        load(function () { var q = window.qrcode(0, "M"); q.addData(surl); q.make(); box.querySelector(".sq-code").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: subj + " 전체 학생 QR" }); });
       }
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

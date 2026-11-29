@@ -454,7 +454,7 @@ html:not(.sth-teacher) a.unit-card { visibility: hidden; }
 .gate-card p { color: var(--mist); font-size: 15px; line-height: 1.8; margin: 0; }
 .gate-card .eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--teal-700); font-weight: 800; }
 
-/* ---------- 학생 입장 QR (교사 기기에서만 버튼이 생긴다) ---------- */
+/* ---------- 입장 QR: 학생 QR·교사 QR (교사 기기에서만 버튼이 생긴다) ---------- */
 .qr-btn { display: inline-block; margin-top: 10px; border: 2px solid var(--brand); background: var(--brand-100); color: var(--brand-700);
   padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; }
 .qr-btn:hover { background: var(--brand); color: #fff; }
@@ -467,7 +467,40 @@ html:not(.sth-teacher) a.unit-card { visibility: hidden; }
 .qf-code svg { width: 100%; height: 100%; display: block; }
 .qf-url { font-family: ui-monospace, Menlo, monospace; font-size: clamp(13px, 2vw, 18px); margin: 12px 0 4px; word-break: break-all; color: #10202e; }
 .qf-hint { font-size: 13.5px; color: #5b6b7b; margin: 4px 0 14px; }
-@media print { .qr-btn, .cv-big-row, .hero-zoom { display: none !important; } }
+/* 학생 QR(초록)·교사 QR(남색·주황) — 색·꼬리표로 확실히 나눈다 */
+.qr-pair { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.qr-pair .qr-btn, .unit-card .qr-pair .qr-btn { margin-top: 0; }
+.unit-card .qr-pair { margin-top: 6px; }
+.qr-btn.qr-stu { border-color: #15803d; background: #dcfce7; color: #14532d; }
+.qr-btn.qr-stu:hover { background: #15803d; color: #fff; }
+.qr-btn.qr-tch { border-color: #1e3a8a; background: #fff7ed; color: #1e3a8a; }
+.qr-btn.qr-tch:hover { background: #1e3a8a; color: #fff; }
+.qf-box.qk-student { border: 8px solid #16a34a; }
+.qf-box.qk-teacher { border: 8px solid #1e3a8a; outline: 4px solid #f97316; outline-offset: -12px; }
+.qf-tabs { display: flex; gap: 6px; justify-content: center; margin: 0 0 12px; }
+.qf-tab { font: inherit; font-size: 15px; font-weight: 800; padding: 8px 16px; border-radius: 999px; cursor: pointer; border: 2px solid #cbd5e1; background: #fff; color: #334155; }
+.qf-tab-s[aria-selected="true"] { background: #16a34a; border-color: #16a34a; color: #fff; }
+.qf-tab-t[aria-selected="true"] { background: #1e3a8a; border-color: #1e3a8a; color: #fff; }
+.qf-kind { display: inline-block; font-size: clamp(18px, 3.2vw, 28px); font-weight: 900; padding: 6px 18px; border-radius: 999px; margin-bottom: 8px; }
+.qk-student .qf-kind { background: #16a34a; color: #fff; }
+.qk-teacher .qf-kind { background: #f97316; color: #fff; }
+.qk-student .qf-sub { color: #15803d; }
+.qk-teacher .qf-sub { color: #1e3a8a; }
+.qf-sec { font-size: clamp(15px, 2.4vw, 21px); font-weight: 800; margin: -8px 0 12px; color: #334155; }
+.qf-targets { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 8px; }
+.qf-target { font: inherit; font-size: 13.5px; font-weight: 800; padding: 6px 12px; border-radius: 10px; cursor: pointer; border: 2px solid #1e3a8a; background: #fff; color: #1e3a8a; }
+.qf-target[aria-pressed="true"] { background: #1e3a8a; color: #fff; }
+.qf-what { font-size: 14px; font-weight: 800; color: #c2410c; margin: 0 0 6px; }
+.qf-box .qf-code { width: min(48vh, 76vw); height: min(48vh, 76vw); }
+.qk-student .qf-title, .qk-teacher .qf-title { font-size: clamp(20px, 3.4vw, 32px); margin: 4px 0 10px; }
+.qf-cls { display: block; font-size: 13.5px; font-weight: 700; color: #334155; margin: 0 0 12px; }
+.qf-cls select { font: inherit; margin-left: 6px; padding: 4px 8px; border-radius: 8px; }
+.subj-qr .sq-kind { display: inline-block; background: #16a34a; color: #fff; font-size: 12px; font-weight: 900; padding: 2px 10px; border-radius: 999px; margin-bottom: 4px; }
+.hero .subj-qr { border-color: #16a34a; }
+.btn.qr-stu-big { background: #16a34a; border-color: #16a34a; color: #fff; }
+.btn.qr-tch-big { background: #fff7ed; border-color: #1e3a8a; color: #1e3a8a; }
+.subj-qr .sq-teacher { border-color: #1e3a8a; color: #1e3a8a; }
+@media print { .qr-btn, .qr-pair, .cv-big-row, .hero-zoom { display: none !important; } }
 /* 과목 전체 QR(?all=1) — 과목 첫 화면 머리(교사 기기)와, 그 QR 로 들어온 학생 화면 */
 .subj-qr { display: flex; gap: 16px; align-items: center; margin-top: 22px; background: var(--card, #fff); border: 2px solid var(--brand); border-radius: 18px; padding: 14px 16px; max-width: 660px; }
 .subj-qr .sq-code { flex: 0 0 132px; width: 132px; height: 132px; background: #fff; border-radius: 10px; padding: 6px; box-sizing: border-box; }

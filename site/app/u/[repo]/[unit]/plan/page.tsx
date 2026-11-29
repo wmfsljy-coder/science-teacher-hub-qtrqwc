@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import QRCode from "qrcode";
 import Counts from "@/components/Counts";
 import Markdown from "@/components/Markdown";
 import QrProjector from "@/components/QrProjector";
 import Thumb from "@/components/Thumb";
-import { assetUrl, getCourses, getUnit, GITHUB, OPEN, OWNER } from "@/lib/content";
+import { assetUrl, BASE, getCourses, getUnit, GITHUB, OPEN, OWNER, teacherUnitTargets } from "@/lib/content";
 import { btnPrimary, btnSecondary, card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -36,7 +35,7 @@ export default async function UnitPage({ params }: PageProps<"/u/[repo]/[unit]/p
   if (!hit) notFound();
   const { course, unit } = hit;
   const t = tone(course.color);
-  const qrSvg = await QRCode.toString(unit.url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0f172a", light: "#ffffff" } });
+  const qrHead = { subj: course.name, unit: `${unit.chapter} ${unit.title}`, sec: "단원 전체 · 00 들어가기부터" };
 
   const idx = course.units.findIndex((u) => u.slug === unit.slug);
   const prev = course.units[idx - 1];
@@ -161,11 +160,33 @@ export default async function UnitPage({ params }: PageProps<"/u/[repo]/[unit]/p
 
         {/* 옆 칸: QR · 성취기준 · 링크 */}
         <aside className="order-first space-y-6 lg:sticky lg:top-24 lg:order-none lg:self-start">
-          <section className={`${card} no-print p-5`} aria-labelledby="qr-h">
-            <h2 id="qr-h" className="mb-3 text-lg font-extrabold">
-              학생 입장 QR
+          {/* 🎒 학생 QR 과 🧑‍🏫 교사 QR 은 칸을 따로 — 학생 칸에는 교사용 주소를 두지 않음 */}
+          <section className={`${card} no-print border-green-600 p-5 dark:border-green-700`} aria-labelledby="qr-h" data-qr-section="s">
+            <h2 id="qr-h" className="mb-3 text-lg font-extrabold text-green-800 dark:text-green-300">
+              🎒 학생 QR
             </h2>
-            <QrProjector svg={qrSvg} url={unit.url} title={`${course.name} ${unit.chapter} ${unit.title}`} />
+            <QrProjector kind="s" head={qrHead} targets={[{ label: "단원 전체", url: unit.url, note: "" }]} open={OPEN} base={BASE} />
+            {unit.sections.length > 0 && (
+              <a
+                href={`${BASE}/qr/?u=${encodeURIComponent(`${course.repo}/${unit.slug}`)}`}
+                className="mt-2 flex min-h-11 items-center justify-center rounded-xl border-2 border-green-600 px-3 text-sm font-bold text-green-800 hover:bg-green-50 dark:text-green-300"
+              >
+                🎒 소단원 학생 QR 모음·인쇄
+              </a>
+            )}
+          </section>
+          <section className={`${card} no-print border-blue-900 p-5 dark:border-blue-700`} aria-labelledby="qr-t-h" data-qr-section="t">
+            <h2 id="qr-t-h" className="mb-1 text-lg font-extrabold text-blue-900 dark:text-blue-200">
+              🧑‍🏫 교사 QR
+            </h2>
+            <p className="mb-3 text-xs font-semibold text-slate-500 dark:text-slate-400">교사 휴대폰으로만 찍으세요. 학생에게 보여 주지 마세요.</p>
+            <QrProjector kind="t" head={{ ...qrHead, sec: "단원 전체" }} targets={teacherUnitTargets(course, unit)} />
+            <a
+              href={`${BASE}/qr/?k=t&u=${encodeURIComponent(`${course.repo}/${unit.slug}`)}`}
+              className="mt-2 flex min-h-11 items-center justify-center rounded-xl border-2 border-blue-900 px-3 text-sm font-bold text-blue-900 hover:bg-orange-50 dark:text-blue-200"
+            >
+              🧑‍🏫 교사 QR 모음·인쇄
+            </a>
           </section>
 
           {unit.standards.length > 0 && (

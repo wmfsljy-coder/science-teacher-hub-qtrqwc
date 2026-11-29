@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Counts from "@/components/Counts";
+import QrProjector from "@/components/QrProjector";
 import Thumb from "@/components/Thumb";
 import UnitVideos, { type UnitVideo } from "@/components/UnitVideos";
-import { assetUrl, BASE, getCourse, getCourses, getVideos, OPEN, type Unit } from "@/lib/content";
+import { assetUrl, BASE, getCourse, getCourses, getVideos, OPEN, teacherCourseTargets, type Unit } from "@/lib/content";
 import { btnPrimary, btnSecondary, card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -48,8 +49,11 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
 
   const actions = (
         <div className="flex flex-wrap gap-2 border-t border-slate-200 px-5 py-4 dark:border-slate-700 sm:px-7" data-teacher>
-          <a href={`${BASE}/qr/?s=${encodeURIComponent(course.name)}`} className="inline-flex min-h-11 items-center rounded-xl border-2 border-slate-300 px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600">
-            📱 이 과목 QR 모음·인쇄
+          <a href={`${BASE}/qr/?s=${encodeURIComponent(course.name)}`} className="inline-flex min-h-11 items-center rounded-xl border-2 border-green-600 px-3 text-sm font-bold text-green-800 hover:bg-green-50 dark:text-green-300">
+            🎒 학생 QR 모음·인쇄
+          </a>
+          <a href={`${BASE}/qr/?k=t&s=${encodeURIComponent(course.name)}`} className="inline-flex min-h-11 items-center rounded-xl border-2 border-blue-900 px-3 text-sm font-bold text-blue-900 hover:bg-orange-50 dark:border-blue-500 dark:text-blue-200">
+            🧑‍🏫 교사 QR 모음·인쇄
           </a>
           <a href={course.url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl border-2 border-slate-300 px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600">
             과목 첫 화면(학생용 단원 목록) ↗
@@ -96,6 +100,23 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
           actions
         )}
       </header>
+
+      {/* 과목 입장 QR — 🎒 학생 QR(과목 전체 단원 목록)과 🧑‍🏫 교사 QR(허브 과목 화면 · 과목 첫 화면 교사 보기)을 칸으로 나눔 */}
+      <div className="no-print mt-6 grid items-start gap-5 md:grid-cols-2" data-teacher>
+        <section className={`${card} border-green-600 p-5 dark:border-green-700`} aria-labelledby="cqr-s" data-qr-section="s">
+          <h2 id="cqr-s" className="mb-3 text-lg font-extrabold text-green-800 dark:text-green-300">
+            🎒 학생 QR
+          </h2>
+          <QrProjector kind="s" head={{ subj: course.name, unit: "과목 전체 · 단원 목록" }} targets={[{ label: "과목 전체", url: course.allUrl, note: "" }]} open={OPEN} base={BASE} />
+        </section>
+        <section className={`${card} border-blue-900 p-5 dark:border-blue-700`} aria-labelledby="cqr-t" data-qr-section="t">
+          <h2 id="cqr-t" className="mb-1 text-lg font-extrabold text-blue-900 dark:text-blue-200">
+            🧑‍🏫 교사 QR
+          </h2>
+          <p className="mb-3 text-xs font-semibold text-slate-500 dark:text-slate-400">교사 휴대폰으로만 찍으세요. 학생에게 보여 주지 마세요.</p>
+          <QrProjector kind="t" head={{ subj: course.name, unit: "과목 전체" }} targets={teacherCourseTargets(course)} />
+        </section>
+      </div>
 
       {groups.map((g) => (
         <section key={g.part || "all"} className="mt-10" aria-labelledby={`p-${g.units[0].slug}`}>

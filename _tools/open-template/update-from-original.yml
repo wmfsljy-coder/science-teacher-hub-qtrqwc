@@ -1,0 +1,118 @@
+# 원본 업데이트 받기 — 원본 배포판에 새 내용이 생기면 내 저장소에 '원본 업데이트 승인 요청'(Pull request)을 저절로 엽니다.
+# 매일 07:00(한국 시각) 원본을 받아, 지난번에 넣은 원본 커밋(.original-sync.json) 뒤로 바뀐 파일만 골라 'original-update/날짜' 가지에 올립니다.
+#   - 선생님이 고친 파일: 원본도 같은 곳을 고쳤으면 내 파일 그대로 두고 요청 본문에 목록으로 알립니다(겹치지 않으면 둘 다 담아 합침).
+#   - class-config.js · .original-sync.json · .github/workflows/* 는 절대 바꾸지 않습니다(작업 흐름 파일이 바뀌었으면 손으로 바꾸는 법을 본문에 안내).
+#   - 승인(Merge pull request → Confirm merge)하면 main 에 들어가고, pages.yml(사이트 빌드와 배포)이 저절로 돌아 몇 분 뒤 사이트에 반영됩니다.
+#   - 이미 열린 요청이 있으면 그 요청을 고칩니다. 같은 원본 내용으로 닫은(거절한) 요청이 있으면 원본이 더 바뀔 때까지 다시 묻지 않습니다.
+#   - 실제 일은 _tools/original-update.mjs 가 합니다(원본에 있는 최신 것을 먼저 씀 — 이 파일은 저절로 바뀌지 않으므로).
+# ※ 'Use this template' 으로 복사한 저장소에서만 돕니다. 원본 배포판 저장소에서는 아래 'if:' 줄 때문에 건너뜁니다.
+# 처음 한 번: Settings → Actions → General → Workflow permissions → 'Allow GitHub Actions to create and approve pull requests' 켜기 → Save.
+#   (꺼져 있으면 요청 대신 '설정 하나만 켜 주세요' 이슈를 엽니다.)
+# 그만 받으려면: Actions → '원본 업데이트 받기' → 오른쪽 … → Disable workflow.
+name: 원본 업데이트 받기
+
+on:
+  schedule:
+    - cron: "0 22 * * *" # 매일 22:00 UTC = 다음 날 07:00 한국 시각
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: update-from-original
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository != 'wmfsljy-coder/science-hub-open'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ORIGINAL_REPO: 'wmfsljy-coder/science-hub-open'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 내 저장소 받기(main, 기록 모두)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 원본 받기
+        run: |
+          set -euo pipefail
+          git remote add original "https://github.com/$ORIGINAL_REPO.git"
+          git fetch --no-tags --quiet original +refs/heads/main:refs/remotes/original/main
+          echo "원본 main: $(git rev-parse --short refs/remotes/original/main)"
+          # 원본에 있는 최신 스크립트를 먼저(작업 흐름 파일은 저절로 안 바뀌어도 고친 내용을 받게), 없으면 내 저장소 것
+          if ! git show refs/remotes/original/main:_tools/original-update.mjs > "$RUNNER_TEMP/original-update.mjs" 2>/dev/null; then
+            cp _tools/original-update.mjs "$RUNNER_TEMP/original-update.mjs"
+          fi
+
+      - name: 바뀐 파일 고르기(선생님이 고친 파일은 지킴)
+        id: apply
+        run: |
+          set -euo pipefail
+          node "$RUNNER_TEMP/original-update.mjs" --repo . --original-ref refs/remotes/original/main --original-repo "$ORIGINAL_REPO" \
+            --body "$RUNNER_TEMP/body.md" --title "$RUNNER_TEMP/title.txt" --json "$RUNNER_TEMP/result.json" --github-output "$GITHUB_OUTPUT"
+
+      - name: 열린 요청·닫은 요청 확인
+        id: pr
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          ORIG_SHA: ${{ steps.apply.outputs.original }}
+          FP: ${{ steps.apply.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          PRS="$(gh pr list --repo "$GITHUB_REPOSITORY" --state all --limit 50 --json number,state,headRefName,body \
+            --jq '[.[] | select(.headRefName | startswith("original-update/"))]')"
+          OPEN_NUM="$(echo "$PRS" | jq -r '[.[] | select(.state == "OPEN")][0].number // empty')"
+          OPEN_BR="$(echo "$PRS" | jq -r '[.[] | select(.state == "OPEN")][0].headRefName // empty')"
+          SAME_OPEN="$(echo "$PRS" | jq -r --arg s "original-sha: $ORIG_SHA" --arg f "update-fingerprint: $FP" \
+            '[.[] | select(.state == "OPEN") | select((.body // "") | contains($s) and contains($f))] | length')"
+          DECLINED="$(echo "$PRS" | jq -r --arg s "original-sha: $ORIG_SHA" '[.[] | select(.state == "CLOSED") | select((.body // "") | contains($s))] | length')"
+          SKIP=false
+          if [ "$SAME_OPEN" != "0" ]; then SKIP=true; echo "같은 내용의 요청 #$OPEN_NUM 이 이미 열려 있어 그대로 둡니다."; fi
+          if [ "$DECLINED" != "0" ]; then SKIP=true; echo "같은 원본 내용의 요청을 닫았으므로(승인 안 함) 다시 묻지 않습니다. 원본이 더 바뀌면 다시 요청합니다."; fi
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          echo "OPEN_NUM=$OPEN_NUM" >> "$GITHUB_ENV"
+          echo "OPEN_BR=$OPEN_BR" >> "$GITHUB_ENV"
+
+      - name: 가지에 올리고 승인 요청 열기(열린 요청이 있으면 그것을 고침)
+        if: steps.apply.outputs.changed == 'true' && steps.pr.outputs.skip == 'false'
+        run: |
+          set -euo pipefail
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+          TODAY="$(TZ=Asia/Seoul date +%F)"
+          TITLE="$(cat "$RUNNER_TEMP/title.txt")"
+          BR="${OPEN_BR:-original-update/$TODAY}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -B "$BR"
+          git commit -q -m "$TITLE" -m "원본 배포판의 새 내용(자동). 승인(병합)하기 전에는 사이트가 바뀌지 않습니다."
+          git push --force -q origin "HEAD:refs/heads/$BR"
+          if [ -n "$OPEN_NUM" ]; then
+            gh pr edit "$OPEN_NUM" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+            echo "열린 요청 #$OPEN_NUM 을 새 내용으로 고쳤습니다($BR)."
+          elif gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BR" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"; then
+            echo "승인 요청을 열었습니다($BR)."
+          else
+            # 'Allow GitHub Actions to create and approve pull requests' 가 꺼져 있으면 여기로 옴 → 안내 이슈(한 번만)
+            ITITLE="원본 업데이트가 있어요 — 설정 하나만 켜 주세요"
+            URL="https://github.com/$GITHUB_REPOSITORY/compare/main...$BR?expand=1"
+            printf '%s\n' \
+              "원본 배포판에 새 내용이 있어 승인 요청을 만들려 했는데, 저장소 설정 때문에 만들지 못했어요." "" \
+              "**한 번만 켜 주세요:** Settings → Actions → General → 아래쪽 Workflow permissions → **Allow GitHub Actions to create and approve pull requests** 체크 → **Save**." \
+              "다음 날 아침부터 승인 요청이 저절로 와요(바로 받으려면 Actions → '원본 업데이트 받기' → Run workflow)." "" \
+              "지금 바로 넣고 싶으면: [이 주소]($URL) 에서 **Create pull request** → **Merge pull request** → **Confirm merge**." > "$RUNNER_TEMP/issue.md"
+            if [ -z "$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title 설정 하나만 켜 주세요" --json number --jq '.[0].number // empty' 2>/dev/null || true)" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$ITITLE" --body-file "$RUNNER_TEMP/issue.md" || true
+            fi
+            echo "::warning::승인 요청을 만들지 못했습니다. Settings → Actions → General → 'Allow GitHub Actions to create and approve pull requests' 를 켜 주세요. 가지 $BR 은 올려 두었습니다."
+          fi

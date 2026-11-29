@@ -259,7 +259,8 @@ for (const c of courses) {
       thumb,
       thumbAlt,
       key,
-      sections: SECTIONS[`${pg(c)}/${slug}`] || [],
+      /* 소단원(QR 모음·지도안 QR): sections.js 열쇠는 폴더 이름(과목/단원) — 2026-11-09 주소 변경 뒤 Pages 이름으로만 찾아 늘 비던 것을 폴더 이름으로도 찾음 */
+      sections: SECTIONS[`${pg(c)}/${slug}`] || SECTIONS[`${c.repo}/${slug}`] || [],
       counts: { ...lesson.counts, precheck: (pre.match(/\{\s*id:\s*"p/g) || []).length || null },
       standards: lesson.standards,
       periods: lesson.periods,
@@ -287,7 +288,8 @@ out.videos = VIDEOS.slice()
       const u = c && c.units.find((x) => x.slug === tg.unit);
       if (!c || !u) continue;
       const same = (a) => Number(a) === Number(tg.n);
-      const sec = (u.sections.find((s) => same(s[0])) || [])[1] || (u.boards.find((b) => same(b.n)) || {}).name || "";
+      /* 영상 모음의 소단원 이름은 예전과 똑같이(Pages 이름 열쇠) — 영상 화면 결과가 바뀌지 않게 */
+      const sec = ((SECTIONS[`${pg(c)}/${u.slug}`] || []).find((s) => same(s[0])) || [])[1] || (u.boards.find((b) => same(b.n)) || {}).name || "";
       units.push({ course: c.name, color: c.color, chapter: tg.unit, n: tg.n, section: sec, title: u.title, play: u.play });
     }
     return { id, url: v.url || `https://youtube.com/shorts/${id}`, title: v.title || "", label: v.label || "", dur: v.dur || "", note: v.note || "", units };

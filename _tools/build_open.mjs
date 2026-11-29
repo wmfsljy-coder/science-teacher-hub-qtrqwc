@@ -27,6 +27,7 @@
  *   4-2) 지역 일반화: _tools/open-template/region-rules.json 의 규칙(차례대로)으로 '우리 동네 진해' 같은 이야기를 지역이 드러나지 않게,
  *        관측소·좌표 출처는 사실대로 두되 '예시 자료'로 읽히게 바꿈. 끝에 남은 지역 언급을 갈래별로 셈(배포판에만 적용).
  *   6) README.md·CLAUDE.md·LICENSE·.github/workflows/pages.yml·sync-upstream.yml(원본 업데이트 승인 요청, 원본 배포판 저장소에서만 돎) 을 씀.
+ *      + update-from-original.yml·_tools/original-update.mjs(복사본에 원본 업데이트 승인 요청, 복사본에서만 돎).
  *   6-2) 앱으로 쓰기(PWA): 뿌리 pwa.js(설치 단추·새 버전 알림·인터넷 없이 쓰기·?c= 연결 확인 창)를 모든 화면(.html)이 부르고(<script defer> 삽입),
  *        sw.js(서비스 워커, 캐시 이름에 버전) · version.json(시각 + 허브 git 짧은 sha) · offline-manifest.json(shell + 과목별 파일 목록·크기)
  *        · connect/(우리 반 연결하기) · changelog/(CHANGELOG.md 를 화면으로) · CHANGELOG.md 를 씀. 원본은 open-template/pwa/ 와 open-template/CHANGELOG.md.
@@ -107,7 +108,8 @@ function forbiddenScan(dir, extra = []) {
     total++;
     let s = fs.readFileSync(p).toString(textExt.test(n) || /\.(tsx?|ya?ml)$/.test(n) ? "utf8" : "latin1");
     /* 예외 하나: 업데이트 작업 흐름의 지킴 조건(원본 배포판 저장소 이름 — LICENSE 에도 있는 공개 주소). 그 밖의 원본 계정·저장소 이름은 그대로 금지 */
-    if (r === ".github/workflows/sync-upstream.yml") s = s.split("'wmfsljy-coder/science-hub-open'").join("''");
+    /* (복사본용 update-from-original.yml 도 같은 이름을 지킴 조건·원본 받을 곳으로 씀 — 따옴표 안 그 이름만 예외) */
+    if (r === ".github/workflows/sync-upstream.yml" || r === ".github/workflows/update-from-original.yml") s = s.split("'wmfsljy-coder/science-hub-open'").join("''");
     for (const re of FORBID) { const m = s.match(re); if (m && !(r === "LICENSE" && /wmfsljy/.test(m[0]))) bad.push(`${r}: ${m[0]}`); }
     if (/wmfsljy-coder/.test(s) && r !== "LICENSE") bad.push(`${r}: wmfsljy-coder`);
   };
@@ -580,6 +582,9 @@ const SUBJECT_TABLE = courses.map((c) => {
 write(".github/workflows/pages.yml", fs.readFileSync(path.join(HUB, "_tools", "open-template", "pages.yml"), "utf8"));
 /* 원본이 바뀌면 배포판 업데이트 승인 요청(PR)을 만드는 작업 흐름 — 원본 배포판 저장소에서만 돎(복사본에서는 건너뜀) */
 write(".github/workflows/sync-upstream.yml", fs.readFileSync(path.join(HUB, "_tools", "open-template", "sync-upstream.yml"), "utf8"));
+/* 복사본이 원본 배포판의 새 내용을 받는 작업 흐름(원본 업데이트 승인 요청) — 복사본에서만 돎(원본 배포판 저장소에서는 건너뜀). 실제 일은 _tools/original-update.mjs */
+write(".github/workflows/update-from-original.yml", fs.readFileSync(path.join(HUB, "_tools", "open-template", "update-from-original.yml"), "utf8"));
+write("_tools/original-update.mjs", fs.readFileSync(path.join(HUB, "_tools", "open-template", "original-update.mjs"), "utf8"));
 write("README.md", fs.readFileSync(path.join(HUB, "_tools", "open-template", "README.md"), "utf8").replace("{{SUBJECT_TABLE}}", SUBJECT_TABLE).replace(/\{\{UNIT_TOTAL\}\}/g, String(UNIT_TOTAL)).replace(/\{\{SUBJECT_TOTAL\}\}/g, String(SUBJECTS.length)));
 write("CLAUDE.md", fs.readFileSync(path.join(HUB, "_tools", "open-template", "CLAUDE.md"), "utf8"));
 /* 우리 학교 연결 키트: 설정 파일 · 안내 · 뒷단 코드(K1 의 share-backend-open/ 에서 시험·.clasp.json 빼고) */

@@ -155,3 +155,24 @@ export function getResources(): { intro: string; rows: ResourceRow[] } {
   if (!fs.existsSync(file)) return { intro: "", rows: [] };
   return JSON.parse(fs.readFileSync(file, "utf8"));
 }
+/* 교사 QR 용 허브 절대 주소(교사 휴대폰으로 찍어 여는 곳). 원본: https://<계정>.github.io<basePath>/ ·
+ * 배포판: 과목 주소(<사이트>/<과목>/)에서 과목 칸을 뺀 사이트 뿌리(학생 QR 과 같은 앞부분 — NEXT_PUBLIC_SITE_URL 이 없으면 상대 주소) */
+export function hubUrl(course: Course, p: string): string {
+  const root = OPEN ? course.url.slice(0, course.url.length - `${course.repo}/`.length) : `https://${OWNER}.github.io${BASE}/`;
+  return root + p.replace(/^\//, "");
+}
+/* 교사 QR 목록(단원·소단원·과목) — 학생 QR 과 섞이지 않게 따로 만듦 */
+export type QrTarget = { label: string; url: string; note: string };
+export const TEACH_NOTE = "교사 미리 보기(교사 안내·시연 모드)가 열립니다";
+export function teacherUnitTargets(course: Course, unit: Unit, sec?: string): QrTarget[] {
+  return [
+    { label: sec ? "소단원 교사 미리 보기" : "단원 교사 미리 보기", url: `${unit.url}${sec ? `?sec=${sec}&open=1` : "?open=1"}`, note: TEACH_NOTE },
+    ...(sec ? [] : [{ label: "지도안·QR (허브)", url: hubUrl(course, `u/${course.repo}/${unit.slug}/plan/`), note: "허브의 이 단원 지도안·QR 화면이 열립니다" }]),
+  ];
+}
+export function teacherCourseTargets(course: Course): QrTarget[] {
+  return [
+    { label: "허브 과목 화면", url: hubUrl(course, `c/${course.repo}/`), note: "허브의 이 과목 화면(단원별 지도안·QR)이 열립니다" },
+    { label: "과목 첫 화면(교사 보기)", url: `${course.url}?open=1`, note: "과목 첫 화면이 교사 보기로 열립니다(단원 QR 버튼이 보임)" },
+  ];
+}
