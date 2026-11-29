@@ -3,10 +3,11 @@ import Link from "next/link";
 import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import FontSize from "@/components/FontSize";
-import { BASE, GITHUB, OPEN, SOURCES_URL } from "@/lib/content";
+import { ClassOnly, ClassStatus } from "@/components/ClassConnect";
+import { BASE, GITHUB, KIT_URL, OPEN, SOURCES_URL } from "@/lib/content";
 
 /* 위쪽 메뉴(늘 보이는 큰 버튼 한 줄). class/·records/ 는 옛 화면을 옮겨 담은 정적 파일이라 일반 <a>
- * 배포판(OPEN)에는 뒷단이 필요한 교사 화면(class/·records/)이 없으므로 메뉴에서도 뺍니다. */
+ * 배포판(OPEN)은 뒷단이 필요한 교사 화면(class/·records/) 메뉴를, 브라우저에서 class-config.js 에 웹 앱 주소가 있을 때만 보여 줍니다(ClassOnly). */
 const NAV_ALL: { href: string; label: string; next?: boolean; backend?: boolean }[] = [
   { href: "/board/", label: "📺 칠판모드", next: true },
   { href: "/videos/", label: "▶️ 영상 모음", next: true },
@@ -16,7 +17,7 @@ const NAV_ALL: { href: string; label: string; next?: boolean; backend?: boolean 
   { href: `${BASE}/records/`, label: "🗂 학생 기록", backend: true },
   { href: "/maps/", label: "🗺 판 구조 지도", next: true },
 ];
-const NAV = OPEN ? NAV_ALL.filter((n) => !n.backend) : NAV_ALL;
+const NAV = NAV_ALL;
 const navCls =
   "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:border-teal-600 hover:text-teal-800 focus-visible:outline-4 focus-visible:outline-teal-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400";
 
@@ -70,6 +71,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link key={n.href} href={n.href} className={navCls}>
                   {n.label}
                 </Link>
+              ) : OPEN && n.backend ? (
+                <ClassOnly key={n.href} base={BASE}>
+                  <a href={n.href} className={navCls}>
+                    {n.label}
+                  </a>
+                </ClassOnly>
               ) : (
                 <a key={n.href} href={n.href} className={navCls}>
                   {n.label}
@@ -85,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 sm:px-6">
             {OPEN ? (
               <p>
-                44단원 수업 화면·칠판모드·자료실·QR 모음이 모두 이 사이트 안에 있습니다. 학생 기록은 학생 기기에만 남습니다(반 연결 없음).
+                44단원 수업 화면·칠판모드·자료실·QR 모음이 모두 이 사이트 안에 있습니다. 학생 기록은 학생 기기에 남습니다(우리 학교 연결 키트를 켜면 선생님 구글 시트에도).
               </p>
             ) : (
               <p>
@@ -93,6 +100,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </p>
             )}
             {OPEN ? (
+              <>
               <p>
                 코드는 MIT, 학습 내용은 CC BY-NC-SA 4.0 · 선생님 누구나 고쳐 쓸 수 있는 배포판
                 {" · "}
@@ -108,6 +116,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   </>
                 ) : null}
               </p>
+              <ClassStatus base={BASE} kitUrl={KIT_URL} />
+              </>
             ) : (
               <p>
                 코드는 MIT, 학습 내용은 CC BY-NC-SA 4.0 ·{" "}

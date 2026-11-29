@@ -68,13 +68,24 @@ class Sheet {
   appendRow(v) { const r = this.getLastRow() + 1; v.forEach((x, j) => this.put(r, j + 1, x)); this.ss.writes++; return this; }
   deleteRow(r) { this.rows.splice(r - 1, 1); return this; }
   setFrozenRows() { return this; }
+  setFrozenColumns() { return this; }
   setColumnWidth() { return this; }
   clear() { this.rows = []; return this; }
+  /* 새 학기 정리 시험용 — 탭 이름 · 복사 · 숨기기 */
+  getName() { return this.name; }
+  setName(n) { if (this.ss.sheets[n] && this.ss.sheets[n] !== this) throw new Error('같은 이름의 탭이 있습니다: ' + n); delete this.ss.sheets[this.name]; this.name = n; this.ss.sheets[n] = this; return this; }
+  copyTo(ss) { const c = ss.insertSheet(this.name + '의 사본'); c.rows = this.rows.map((r) => r.slice()); return c; }
+  hideSheet() { this.hidden = true; return this; }
+  isSheetHidden() { return !!this.hidden; }
+  getFilter() { return null; }
 }
 class Spreadsheet {
   constructor() { this.sheets = {}; this.tz = 'Asia/Seoul'; this.reads = 0; this.writes = 0; this.fullReads = 0; this.formulas = []; this.slept = 0; }
   getSheetByName(n) { return this.sheets[n] || null; }
-  insertSheet(n) { const s = new Sheet(this, n); this.sheets[n] = s; return s; }
+  insertSheet(n) { if (this.sheets[n]) throw new Error('같은 이름의 탭이 있습니다: ' + n); const s = new Sheet(this, n); this.sheets[n] = s; return s; }
+  getSheets() { return Object.values(this.sheets); }
+  getNumSheets() { return Object.keys(this.sheets).length; }
+  deleteSheet(s) { delete this.sheets[s.name]; }
   getSpreadsheetTimeZone() { return this.tz; }
   setSpreadsheetTimeZone(t) { this.tz = t; }
   setActiveSheet() {}
@@ -110,10 +121,14 @@ function load(dir) {
       computeDigest: (alg, s) => signed(crypto.createHash(alg === 'SHA_1' ? 'sha1' : 'sha256').update(String(s), 'utf8').digest()),
       DigestAlgorithm: { SHA_1: 'SHA_1', SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF_8' },
       sleep: (ms) => { ss.slept += ms; },
+      formatDate: (d, tz, fmt) => {   /* 'yyyy-MM-dd' · 'yyyy-MM-dd HH:mm' 만 */
+        const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]));
+        return fmt.replace('yyyy', p.year).replace('MM', p.month).replace('dd', p.day).replace('HH', p.hour).replace('mm', p.minute);
+      },
     },
   };
   vm.createContext(ctx);
-  for (const f of ['Code.gs', 'links.gs', 'precheck.gs', 'accounts.gs', 'community.gs']) {
+  for (const f of ['Code.gs', 'links.gs', 'precheck.gs', 'accounts.gs', 'community.gs', 'newterm.gs']) {
     const p = path.join(dir, f);
     if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: f });
   }

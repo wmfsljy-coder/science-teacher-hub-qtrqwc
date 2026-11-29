@@ -609,7 +609,8 @@ function PIN정하기열기() {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('우리 반 공유').addItem('준비하기 / 교사 열쇠 보기', '준비하기').addItem('바로가기 다시 만들기', '바로가기')
     .addItem('PIN 정하기 열기 (20분)', 'PIN정하기열기')
-    .addItem('생각 점검 표 새로 만들기', '생각점검').addItem('과목별 보기 새로 만들기 (반별 명단 · 과목 탭)', '과목별보기메뉴').addToUi();
+    .addItem('생각 점검 표 새로 만들기', '생각점검').addItem('과목별 보기 새로 만들기 (반별 명단 · 과목 탭)', '과목별보기메뉴')
+    .addSeparator().addItem('새 학기 정리 (지난 기록 보관 후 비우기)', '새학기정리').addToUi();   /* newterm.gs */
   try { ensureLinks_(false); } catch (e) {}
   try { healCls_(); } catch (e) {}
   try { 과목별보기(true); } catch (e) {}                          /* 열 때마다 반별 명단·과목 탭을 최신으로 */

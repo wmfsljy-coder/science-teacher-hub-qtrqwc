@@ -424,5 +424,141 @@ t('[B1] 반 통계(accClass)에는 모양이 다른 키가 나가지 않는다 �
   assert.deepStrictEqual(Object.keys(res.agg.quiz), ['q1']); assert.deepStrictEqual(Object.keys(res.agg.gates), ['g1']); assert.deepStrictEqual(Object.keys(res.agg.eps), ['ep1']);
 });
 
+/* ---- 새 학기 정리(newterm.gs) ---- */
+console.log('\n새 학기 정리');
+const NT_NOW = new Date('2027-02-25T05:00:00Z');   /* 서울 2027-02-25 14:00 */
+const NT_DAY = '보관 2027-02-25';
+/* 기록이 모든 탭에 쌓인 시트 — 올리기 · 투표 · 측정값 · 로그인 · 학습 · 돌려 읽기 · 질문 · 보기 탭 */
+function termEnv() {
+  const { E, ts } = classEnv();
+  E.rs.getRange(2, 7, 1, 2).setValues([[3, '']]);                       /* 틀린 횟수가 남은 학생 */
+  assert.strictEqual(E.post({ action: 'post', cls: '1-3', nick: '고래', unit: 'is1-1', results: { a: '1' }, line: '한 문장' }).ok, true);
+  assert.strictEqual(E.post({ action: 'post', cls: '1-3', nick: '@10301', t: ts[0], unit: 'is1-1', results: { a: '2' } }).ok, true);
+  assert.strictEqual(E.post({ action: 'vote', cls: '1-3', nick: '고래', unit: 'is1-1', key: 'g1', a: 1, b: 2 }).ok, true);
+  assert.strictEqual(E.post({ action: 'measure', cls: '1-3', nick: '고래', unit: 'is1-1', key: 'm1', v: [3.2] }).ok, true);
+  assert.strictEqual(E.post({ action: 'accSync', t: ts[0], unit: 'is1-1', s: { quiz: { q1: { r: 1 } } }, w: {}, ch: [['q1', 1, Date.now()]] }).ok, true);
+  E.g.peerSheet_().appendRow([new Date(), '1-3', 'is1-1', '고래', '돌려 읽을 글', '']);
+  E.g.rateSheet_().appendRow([new Date(), '1-3', 'is1-1', '고래', '불가사리', '[1,0,1]', '좋음', '고침', '']);
+  E.g.qSheet_().appendRow([new Date(), '1-3', 'is1-1', '고래', '궁금한 것', '[]', '[]', '', 1]);
+  const ss = E.g.__ss;
+  ss.insertSheet('반별 명단').appendRow(['반', '별명']); ss.getSheetByName('반별 명단').appendRow(['1-3', '고래']);
+  ss.insertSheet('과목·통합과학1').appendRow(['통합과학1 — 반별 활동']);
+  ss.insertSheet('생각 점검').appendRow(['단원', '반']);
+  return { E, ts, ss };
+}
+const NT_DATA = ['share', '활동', '투표', '측정값', '돌려읽기', '동료평가', '질문', '학습', '학습기록'];
+const rowsOf = (sh) => sh.getDataRange().getValues();
+const confOf = (ss) => { const c = ss.getSheetByName('설정'); return ['B1', 'B3', 'B5'].map((a) => String(c.getRange(a).getValue())); };
+const snapAll = (ss) => JSON.stringify(Object.keys(ss.sheets).sort().map((n) => [n, ss.sheets[n].rows]));
+
+t('[새 학기] 확인 글자(정리)가 없으면 아무것도 바꾸지 않는다', () => {
+  const { E, ss } = termEnv();
+  const before = snapAll(ss);
+  assert.throws(() => E.g.newTerm_(), /정리/);
+  assert.throws(() => E.g.newTerm_({ confirm: '지움', clearRoster: true }), /정리/);
+  assert.strictEqual(snapAll(ss), before);
+});
+t('[새 학기] 기록 탭을 보관 탭으로 복사하고 원래 탭은 제목 줄만 남긴다 · 반목록 · 열쇠는 그대로', () => {
+  const { E, ss } = termEnv();
+  const before = {}; NT_DATA.forEach((n) => { before[n] = rowsOf(ss.getSheetByName(n)); assert.ok(before[n].length > 1, n + ' 에 기록이 있어야 시험이 됨'); });
+  const cls0 = JSON.stringify(rowsOf(ss.getSheetByName('반목록'))), keys0 = confOf(ss);
+  const r = E.g.newTerm_({ confirm: '정리', now: NT_NOW });
+  assert.strictEqual(r.tag, NT_DAY);
+  NT_DATA.forEach((n) => {
+    const sh = ss.getSheetByName(n), cp = ss.getSheetByName(NT_DAY + ' · ' + n);
+    assert.ok(cp, n + ' 보관 탭이 있음');
+    assert.deepStrictEqual(rowsOf(cp), before[n], n + ' 보관 탭은 원래와 같음');
+    assert.ok(cp.isSheetHidden(), n + ' 보관 탭은 숨김');
+    assert.strictEqual(sh.getLastRow(), 1, n + ' 은 제목 줄만');
+    assert.deepStrictEqual(rowsOf(sh)[0], before[n][0], n + ' 제목 줄은 그대로');
+  });
+  ['반별 명단', '과목·통합과학1', '생각 점검'].forEach((n) => {
+    assert.ok(ss.getSheetByName(NT_DAY + ' · ' + n), n + ' 보기 탭도 보관');
+    assert.ok(/새 학기 정리/.test(String(ss.getSheetByName(n).getRange(1, 1).getValue())) && ss.getSheetByName(n).getLastRow() === 1, n + ' 는 안내 한 줄만');
+  });
+  assert.strictEqual(ss.getSheetByName('기기').getLastRow(), 1, '로그인(기기)은 비움');
+  assert.ok(!ss.getSheetByName(NT_DAY + ' · 기기'), '토큰 해시는 보관하지 않음');
+  assert.strictEqual(JSON.stringify(rowsOf(ss.getSheetByName('반목록'))), cls0, '반목록 그대로');
+  assert.deepStrictEqual(confOf(ss), keys0, '교사 · 비밀 · 관리 열쇠 그대로');
+  assert.strictEqual(r.keys, null);
+  const idx = ss.getSheetByName(NT_DAY);
+  assert.ok(idx && !idx.isSheetHidden(), '안내 탭은 보임');
+  const txt = JSON.stringify(rowsOf(idx));
+  assert.ok(txt.indexOf('되돌리는 법') >= 0 && txt.indexOf(NT_DAY + ' · share') >= 0, '안내 탭에 보관 목록과 되돌리는 법');
+  const tv = E.post({ action: 'teacher', key: E.tk });
+  assert.strictEqual(tv.ok, true, '예전 교사 열쇠로 그대로 들어감');
+  assert.strictEqual(tv.classes.length, 0, '선생님 화면도 빈 상태');
+});
+t('[새 학기] 명단은 학번 · 이름을 남기고 PIN · 틀린 횟수 · 잠금 · 로그인을 지운다 — 예전 토큰은 캐시에 있어도 바로 끊김', () => {
+  const { E, ts, ss } = termEnv();
+  assert.strictEqual(E.post({ action: 'accMe', t: ts[0] }).ok, true);         /* 토큰이 캐시에 담김 */
+  E.rs.getRange(3, 8).setValue(new Date(Date.now() + 3600e3));               /* 잠긴 학생 */
+  const r0 = rowsOf(E.rs);
+  const r = E.g.newTerm_({ confirm: '정리', now: NT_NOW });
+  assert.strictEqual(r.roster, 'kept'); assert.strictEqual(r.rosterRows, r0.length - 1); assert.ok(r.devices >= 3);
+  const r1 = rowsOf(E.rs);
+  assert.strictEqual(r1.length, r0.length, '명단 줄 수 그대로');
+  for (let i = 1; i < r1.length; i++) {
+    assert.deepStrictEqual(r1[i].slice(0, 5), r0[i].slice(0, 5), '학번 · 이름 · 학년 · 반 · 수업 반 그대로');
+    assert.deepStrictEqual(r1[i].slice(5, 10), ['', '', '', '', ''], 'PIN · 실패 · 잠금까지 · 등록일 · 최근 접속 비움');
+  }
+  const arc = rowsOf(ss.getSheetByName(NT_DAY + ' · 명단'));
+  assert.strictEqual(arc.length, r0.length, '명단도 보관');
+  assert.ok(arc.slice(1).every((x) => x[5] === ''), '보관한 명단에 PIN 해시는 없음');
+  assert.strictEqual(arc[1][1], r0[1][1]);
+  const me = E.post({ action: 'accMe', t: ts[0] });
+  assert.strictEqual(me.ok, false); assert.strictEqual(me.relogin, 1, '예전 로그인은 끊김');
+  assert.deepStrictEqual(E.post({ action: 'accCheck', sid: '10302', name: '라마바' }), { ok: true, need: 'newpin' }, '잠겼던 학생도 PIN 을 새로 정함');
+  const again = E.post({ action: 'accLogin', sid: '10301', name: '가나다', newPin: '718293' });
+  assert.strictEqual(again.ok, true, '새 PIN 으로 다시 로그인');
+  const pull = E.post({ action: 'accPull', t: again.t });
+  assert.ok(pull.ok && Object.keys(pull.units).length === 0, '지난 학습 기록은 비어 있음');
+});
+t('[새 학기] 목록 캐시도 비워 지난 학기 글이 나가지 않는다 · PIN 정하기 창은 닫힘', () => {
+  const { E, ss } = termEnv();
+  assert.strictEqual(E.get({ action: 'list', cls: '1-3', unit: 'is1-1' }).items.length, 2);   /* 캐시에 담김 */
+  assert.ok(E.get({ action: 'measures', cls: '1-3', unit: 'is1-1', key: 'm1' }).items.length >= 1);
+  E.g.newTerm_({ confirm: '정리', now: NT_NOW });
+  assert.strictEqual(E.get({ action: 'list', cls: '1-3', unit: 'is1-1' }).items.length, 0, '목록 캐시 세대가 바뀜');
+  assert.strictEqual(E.get({ action: 'measures', cls: '1-3', unit: 'is1-1', key: 'm1' }).items.length, 0);
+  assert.strictEqual(String(ss.getSheetByName('설정').getRange('B6').getValue()), '{}', 'PIN 정하기 창 닫힘');
+  assert.strictEqual(E.post({ action: 'post', cls: '1-3', nick: '새내기', unit: 'is1-1', results: { a: '1' } }).ok, true, '정리 뒤 바로 올릴 수 있음');
+  assert.strictEqual(ss.getSheetByName('share').getLastRow(), 2);
+});
+t('[새 학기] 명단도 비우기 + 열쇠 새로 만들기 — 예전 열쇠는 거절, 새 열쇠는 통과', () => {
+  const { E, ss } = termEnv();
+  const k0 = confOf(ss), n0 = E.rs.getLastRow() - 1;
+  const r = E.g.newTerm_({ confirm: '정리', clearRoster: true, newKeys: true, now: NT_NOW });
+  assert.strictEqual(r.roster, 'cleared'); assert.strictEqual(E.rs.getLastRow(), 1, '명단은 제목 줄만');
+  assert.strictEqual(rowsOf(ss.getSheetByName(NT_DAY + ' · 명단')).length, n0 + 1, '비운 명단도 보관 탭에 있음');
+  const k1 = confOf(ss);
+  [0, 1, 2].forEach((i) => assert.notStrictEqual(k1[i], k0[i], '열쇠 칸 ' + i + ' 이 바뀜'));
+  assert.ok(/^sth-[0-9a-f]{10}$/.test(k1[0]) && /^adm-[0-9a-f]{14}$/.test(k1[2]), '준비하기와 같은 모양');
+  assert.deepStrictEqual({ ...r.keys }, { key: k1[0], admin: k1[2] });
+  assert.strictEqual(E.post({ action: 'teacher', key: k0[0] }).ok, false, '예전 교사 열쇠 거절');
+  assert.strictEqual(E.post({ action: 'teacher', key: k1[0] }).ok, true, '새 교사 열쇠 통과');
+  assert.strictEqual(E.post({ action: 'accPinReset', key: k1[0], admin: k0[2], sid: '10301' }).ok, false, '예전 관리 열쇠 거절');
+  assert.ok(rowsOf(ss.getSheetByName('반목록')).length >= 1, '반목록은 그대로');
+});
+t('[새 학기] 같은 날 두 번 하면 "(2)" 로 따로 보관 · 빈 탭은 보관하지 않음', () => {
+  const { E, ss } = termEnv();
+  E.g.newTerm_({ confirm: '정리', now: NT_NOW });
+  E.post({ action: 'post', cls: '1-3', nick: '새내기', unit: 'is1-1', results: { a: '1' } });
+  const r2 = E.g.newTerm_({ confirm: '정리', now: NT_NOW });
+  assert.strictEqual(r2.tag, NT_DAY + ' (2)');
+  assert.deepStrictEqual([...r2.archived.filter((x) => x.kind === 'data').map((x) => x.from)].sort(), ['share', '활동'].sort(), '기록이 있는 탭만');
+  assert.strictEqual(rowsOf(ss.getSheetByName(NT_DAY + ' (2) · share'))[1][2], '새내기');
+  assert.strictEqual(rowsOf(ss.getSheetByName(NT_DAY + ' · share')).length, 3, '첫 보관은 그대로');
+});
+t('[새 학기] 복사가 어긋나면 사본을 치우고 아무것도 지우지 않는다', () => {
+  const { E, ss } = termEnv();
+  const before = snapAll(ss), keys0 = confOf(ss);
+  const lg = ss.getSheetByName('활동'), orig = lg.copyTo;
+  lg.copyTo = function (x) { const c = orig.call(this, x); c.rows.pop(); return c; };   /* 한 줄 모자라게 복사됨(칸 한도 등) */
+  assert.throws(() => E.g.newTerm_({ confirm: '정리', clearRoster: true, newKeys: true, now: NT_NOW }), /아무것도 지우지 않았/);
+  assert.strictEqual(snapAll(ss), before, '모든 탭이 그대로(보관 탭도 남지 않음)');
+  assert.deepStrictEqual(confOf(ss), keys0);
+});
+
 console.log('\n' + passed + '개 통과, ' + failed + '개 실패');
 process.exit(failed ? 1 : 0);

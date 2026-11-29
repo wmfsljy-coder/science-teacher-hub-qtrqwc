@@ -1,7 +1,7 @@
 # CLAUDE.md — AI 로 이 저장소를 고칠 때 지킬 것
 
 이 저장소는 고등학교 과학 수업 자료 **배포판 템플릿**입니다. 선생님이 'Use this template' 으로 복사해 각자 고쳐 씁니다.
-반 연결·로그인·공유는 **꺼져 있고**(`assets/share-config.js`), 학생 기록은 학생 기기(localStorage)에만 남습니다.
+반 연결·로그인·공유는 기본으로 **꺼져 있고**(뿌리 `class-config.js` 가 비어 있음), 학생 기록은 학생 기기(localStorage)에만 남습니다. 켜는 법은 `KIT.md`(우리 학교 연결 키트).
 답과 설명은 한국어로, 쉬운 말로.
 
 ## 구조
@@ -38,7 +38,9 @@ site/                       허브 화면(Next.js) 소스 — Actions 가 빌드
 
 - `<과목>/assets/` 의 엔진 파일(theme.js·story.js·share.js·account.js·quiz.js·lab.js·kit.js·board.js·board.css·formative.js 등)은 12과목이 **같은 파일**을 하나씩 갖고 있습니다. 하나를 고치면 12과목 모두에 같은 내용을 복사하세요(과목마다 달라지면 다음에 고칠 때 헷갈림).
 - 단원 모양을 바꾸고 싶으면 엔진을 고치기보다 그 단원 `index.html` 의 `<style>` 에 더하세요.
-- `share-config.js` 는 반 연결 설정입니다. 비워 두면 공유 없이 동작합니다. 직접 뒷단을 붙일 선생님만 채웁니다.
+- 반 연결 설정은 뿌리 **`class-config.js` 하나**입니다(`STH_SHARE_URL`·`STH_CLASSES`·`STH_LOGIN`). 비워 두면 공유 없이 동작합니다.
+  단원·교사 화면 index.html 은 `class-config.js` 를 `assets/share-config.js` 바로 앞에서 부릅니다(새 단원을 만들 때도 같은 차례). `share-config.js` 는 그 값을 정리만 하므로 고치지 않습니다.
+  뒷단 코드는 `class-kit/backend/`, 교사 화면은 `class/`·`records/` 입니다.
 
 ## 바꾸면 안 되는 것(학생 기록이 사라지거나 화면이 깨짐)
 

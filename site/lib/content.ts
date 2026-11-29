@@ -21,6 +21,8 @@ export const OWNER = ORIGIN.owner;
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 /** 배포판 자료 출처(저장소 뿌리 SOURCES.md) — 저장소를 알면 GitHub 화면, 모르면 사이트 안 사본(assemble-open 이 뿌리 파일을 out/ 에 더함). 원본 허브는 빈칸 */
 export const SOURCES_URL = OPEN ? (GITHUB ? `${GITHUB}/blob/HEAD/SOURCES.md` : `${BASE}/SOURCES.md`) : "";
+/** 배포판 '우리 학교 연결 키트' 안내(저장소 뿌리 KIT.md) — SOURCES_URL 과 같은 꼴. 원본 허브는 빈칸 */
+export const KIT_URL = OPEN ? (GITHUB ? `${GITHUB}/blob/HEAD/KIT.md` : `${BASE}/KIT.md`) : "";
 
 export type FlowStep = { label: string; kind: "intro" | "story" | "step" };
 /** 칠판모드 한 소단원: 번호(01…), 소단원 이름, 단원 폴더 안 파일 이름(칠판 강의 화면 · 같은 번호의 개념정리 학습지 · 형성평가) */

@@ -6,6 +6,8 @@ import { assetUrl, getCourses, OPEN, SOURCES_URL } from "@/lib/content";
 export default function Home() {
   const courses = getCourses();
   const unitTotal = courses.reduce((n, c) => n + c.units.length, 0);
+  /* 과목 폴더 주소(단원 주소에서 마지막 단원 칸을 댐 것) — '이 기기 학습 기록 모두 지우기'가 이 사이트 형성평가 답만 고르는 데 씀 */
+  const subjectDirs = [...new Set(courses.flatMap((c) => c.units.map((u) => u.play.replace(/[^/]+\/?$/, ""))))].filter((s) => s.length > 1);
 
   const courseCards: CourseCardData[] = courses.map((c) => ({
     repo: c.repo,
@@ -69,7 +71,7 @@ export default function Home() {
       </section>
       <TeacherMark />
       <div className="mb-6">
-        <ProgressSummary keys={courses.flatMap((c) => c.units.map((u) => u.key)).filter(Boolean)} />
+        <ProgressSummary keys={courses.flatMap((c) => c.units.map((u) => u.key)).filter(Boolean)} scopes={subjectDirs} />
       </div>
       <HomeBrowser courses={courseCards} items={items} />
     </div>

@@ -11,7 +11,10 @@
  *   1) 12과목 저장소(site/lib/courses.json)와 묶음 첫 화면(통합과학·과학탐구실험·지구시스템과학·행성우주과학)을
  *      <배포판>/<과목 폴더>/ 로 복사(.git·README·LICENSE·CLAUDE.md·작업일지 등 뺌). 원본 저장소 파일은 읽기만 함.
  *   2) 허브 저장소에서 단원이 부르는 공용 파일(assets/·data/videos.json·data/sections.js·maps/·phet/)과
- *      자료실 원본 표(resources/index.html)를 <배포판>/ 뿌리로. 반 연결이 필요한 교사 화면(class/·records/)·활동 목록(data/*.tsv)은 뺌.
+ *      자료실 원본 표(resources/index.html), 교사 화면(class/·records/)을 <배포판>/ 뿌리로. 활동 목록(data/*.tsv)은 뺌.
+ *   2-2) 우리 학교 연결 키트(선택): 뿌리 class-config.js(기본 꺼짐) 하나를 모든 단원·교사 화면이 share-config.js 앞에서 읽고(<script> 삽입),
+ *        허브 화면은 브라우저에서 읽음. 교사 화면은 주소가 비면 '아직 연결하지 않았습니다 — 연결 키트 안내(KIT.md)'.
+ *        share-backend-open/(시험·.clasp.json 빼고) → class-kit/backend/, 안내 KIT.md 를 씀(뽕단 폴더가 아직 없으면 경고만).
  *   3) 원본 Pages 주소(https://<계정>.github.io/<저장소-xxxxxx>/…, /<저장소-xxxxxx>/…)를 배포판 안 상대 주소로 바꿈.
  *      HTML·CSS·MD 는 파일 위치 기준 상대 주소, JS 는 그 JS 파일 위치로 계산한 window.STH_ROOT(사이트 뿌리) + 경로.
  *   4) share-config.js 는 공유·로그인 끈 배포판 파일로, 원본 학교 흔적(학교 이름·반 이름·열쇠·웹 앱 주소)을 지움.
@@ -105,8 +108,9 @@ for (const folder of FOLDERS) {
   }
 }
 /* 허브에서 가져오는 것: 단원이 부르는 공용 파일 + 허브 화면 빌드 재료 */
+const TEACHER_PAGES = ["class/index.html", "records/index.html"]; /* 교사 화면(assemble-hub.mjs 가 원본 허브에 그대로 더하는 정적 파일) */
 const HUB_KEEP = (f) =>
-  /^assets\//.test(f) || f === "data/videos.json" || f === "data/sections.js" || /^maps\//.test(f) || /^phet\//.test(f) || f === "resources/index.html";
+  /^assets\//.test(f) || f === "data/videos.json" || f === "data/sections.js" || /^maps\//.test(f) || /^phet\//.test(f) || f === "resources/index.html" || TEACHER_PAGES.includes(f);
 {
   const m = readRepo(HUB, HUB_KEEP);
   for (const [f, buf] of m) files.set(f, { buf, kind: "hub" });
@@ -300,17 +304,76 @@ const SRC_HINT = /창원\(155|창원기상대|기상청|날씨누리|출처|사�
 const localKinds = { data: 0, src: 0, fact: 0 };
 const localFacts = [];
 
-/* ---------- 배포판 share-config.js ---------- */
-const SHARE_CONFIG = `/* 우리 반 공유·학생 로그인 설정 — 배포판은 모두 꺼 둡니다(개인정보를 모으지 않음).
-   꺼져 있어도 수업 내용(이야기·문제·실험실·실제 자료·칠판모드·학습지·형성평가·게임)은 모두 되고, 학생 기록은 학생 기기에만 남습니다.
-   반별 결과 모으기·학생 로그인이 필요한 선생님은 직접 만든 뒷단(예: 내 Google Apps Script 웹 앱)을 붙여 아래 값을 채우면 됩니다.
-   12과목 <과목>/assets/share-config.js 와 뿌리 assets/share-config.js 는 같은 파일입니다(README.md '반 연결은 선택' 참고). */
-window.STH_SHARE_URL = "";     /* 내 뒷단 웹 앱 주소(…/exec). 비우면 공유 없음 */
-window.STH_CLASSES = [];       /* 반 목록. 예: [{ v: "1-1", t: "1학년 1반" }] */
-window.STH_SHARE_HOSTS = [];   /* 공유를 켤 내 사이트 호스트. 예: ["<내 계정>.github.io"] */
-window.STH_MAPS_KEY = "";      /* Google Maps Embed API 키. 비우면 지도는 새 창으로 열림 */
-window.STH_LOGIN = false;      /* 학생 로그인(학번·이름·PIN). 뒷단이 있어야 켤 수 있음 */
+/* ---------- 우리 학교 연결 키트: 뿌리 class-config.js(선생님이 고치는 단 하나의 파일) ---------- */
+const CLASS_CONFIG = `/* =====================================================================
+   우리 학교 연결 설정(선택) — 반 연결을 켤 때 고치는 파일은 이것 하나뿐입니다.
+   =====================================================================
+   ▸ 지금은 "꺼짐"입니다. 꺼져 있어도 수업 내용은 모두 되고, 학생 기록은 학생 기기에만 남습니다.
+   ▸ 켜려면: 내 구글 계정에 뒷단(시트 + Apps Script 웹 앱)을 만든 뒤, 아래 세 값을 채워 저장(commit)합니다.
+     만드는 차례는 저장소 뿌리의 KIT.md(우리 학교 연결 키트 안내)에 있습니다.
+     GitHub 저장소 화면에서 이 파일을 열고 연필(✏) 단추 → 고치기 → Commit changes. 몇 분 뒤 사이트에 반영됩니다.
+   ▸ 끄려면: STH_SHARE_URL 을 다시 "" 로 비우고 저장합니다.
+   ▸ 주의: 따옴표(" ")·쉼표·대괄호를 지우지 마세요. 이 파일은 누구나 볼 수 있으므로
+     교사 열쇠·관리 열쇠·학생 이름 같은 비밀은 절대 적지 마세요(웹 앱 주소와 반 이름만).
+   ===================================================================== */
+
+/* ① 내 뒷단 웹 앱 주소 — Apps Script '배포 → 웹 앱'에서 받은 주소(https://script.google.com/macros/s/…/exec)를
+     따옴표 안에 붙여 넣습니다. 비워 두면("") 연결 없음. */
+window.STH_SHARE_URL = "";
+
+/* ② 반 목록 — 학생이 고를 반. v 는 반 코드(시트 '반목록' 탭 A열과 똑같이), t 는 화면에 보일 이름.
+     예: window.STH_CLASSES = [{ v: "1-1", t: "1학년 1반" }, { v: "1-2", t: "1학년 2반" }];
+     비워 두면 학생이 반 코드를 직접 입력합니다. */
+window.STH_CLASSES = [];
+
+/* ③ 학생 로그인(학번·이름·PIN 6자리) — 시트에 명단을 넣은 뒤 true 로 바꿉니다.
+     켜면 문제 풀이 탭은 로그인해야 열리고, 교사 화면 records/(학생 기록)가 열립니다. 명단 없이 켜지 마세요. */
+window.STH_LOGIN = false;
 `;
+
+/* ---------- 배포판 share-config.js(고치지 않는 파일 — class-config.js 값을 엔진이 쓰는 꼴로 정리) ---------- */
+const SHARE_CONFIG = `/* 우리 반 공유·학생 로그인 설정 — 이 파일은 고치지 마세요. 선생님이 고치는 파일은 저장소 뿌리의 class-config.js 하나입니다(KIT.md).
+   화면(index.html)이 class-config.js 를 이 파일보다 먼저 부르고, 여기서는 그 값을 검사해 엔진(share.js·account.js …)이 쓰는 꼴로 정리합니다.
+   class-config.js 가 없거나 비어 있으면 모두 꺼짐 — 수업 내용은 모두 되고 학생 기록은 학생 기기에만 남습니다.
+   12과목 <과목>/assets/share-config.js 와 뿌리 assets/share-config.js 는 같은 파일입니다. */
+window.STH_SHARE_URL = typeof window.STH_SHARE_URL === "string" ? window.STH_SHARE_URL.trim() : "";
+window.STH_CLASSES = Array.isArray(window.STH_CLASSES) ? window.STH_CLASSES : [];
+window.STH_LOGIN = window.STH_LOGIN === true && !!window.STH_SHARE_URL;
+window.STH_SHARE_HOSTS = [location.hostname];   /* 내 사이트 주소에서만(저장소를 복사해도 그 사이트의 class-config.js 를 따름) */
+window.STH_MAPS_KEY = "";                      /* 지도는 새 창으로 열림 */
+`;
+
+/* ---------- 교사 화면(class/·records/) 배포판 고침 ---------- */
+/* 연결 키트 안내 주소: <계정>.github.io/<저장소>/ 에서 열리면 GitHub 의 KIT.md 화면, 아니면 사이트 안 ../KIT.md */
+const KIT_SNIPPET = `<script>
+/* 배포판: 우리 학교 연결 키트 — class-config.js 에 웹 앱 주소가 없으면 위에 안내를 띄움 */
+window.STH_KIT_URL = (function () { var m = /^([^.]+)\\.github\\.io$/i.exec(location.hostname); if (!m) return "../KIT.md"; var seg = location.pathname.split("/")[1] || ""; var repo = seg && !/^(class|records)$/.test(seg) ? seg : m[1] + ".github.io"; return "https://github.com/" + m[1] + "/" + repo + "/blob/HEAD/KIT.md"; })();
+window.STH_KIT_NOTE = '아직 연결하지 않았습니다 — <a href="' + window.STH_KIT_URL + '">연결 키트 안내(KIT.md)</a>';
+(function () { if (window.STH_SHARE_URL) return; var h = document.querySelector(".hero h1"), p = document.createElement("p"); p.className = "kit-note"; p.setAttribute("role", "note"); p.setAttribute("data-kit", "off"); p.style.cssText = "border:2px solid var(--amber);border-radius:12px;padding:10px 14px;font-weight:800;margin:10px 0;color:var(--ink)"; p.innerHTML = window.STH_KIT_NOTE + '<br><span style="font-weight:600;font-size:13px">저장소 뿌리의 <code>class-config.js</code> 에 내 웹 앱 주소(STH_SHARE_URL)를 넣으면 이 화면이 열립니다.</span>'; if (h && h.parentNode) h.parentNode.insertBefore(p, h.nextSibling); })();
+</script>`;
+function mustReplace(file, text, from, to) {
+  if (!text.includes(from)) throw new Error(`교사 화면 고침 자리를 못 찾음(원본이 바뀜?): ${file}: ${from.slice(0, 60)}`);
+  return text.split(from).join(to);
+}
+function teacherPage(file, text) {
+  /* class-config.js → share-config.js 다음에 안내 조각 */
+  text = text.replace(/(<script src="[^"]*assets\/share-config\.js[^"]*"><\/script>)/, `$1\n${KIT_SNIPPET}`);
+  if (file === "class/index.html") {
+    text = mustReplace(file, text,
+      `note('<h2 class="display">아직 공유가 켜지지 않았습니다</h2>'\n       + '<p class="sub">이 저장소의 <code>assets/share-config.js</code>에 웹 앱 주소가 비어 있습니다.</p>');`,
+      `note('<h2 class="display">' + window.STH_KIT_NOTE + '</h2>'\n       + '<p class="sub">저장소 뿌리의 <code>class-config.js</code> 에 내 웹 앱 주소(STH_SHARE_URL)를 넣고 저장하면 이 화면이 열립니다.</p>');`);
+    text = mustReplace(file, text, `msg.textContent = "공유 주소가 없습니다.";`, `msg.textContent = "아직 연결하지 않았습니다(class-config.js).";`);
+  } else if (file === "records/index.html") {
+    text = mustReplace(file, text,
+      `if (!window.sthAccount || !window.sthAccount.on) { $("msg").textContent = "공유 주소가 설정되지 않아 쓸 수 없습니다."; return; }`,
+      `if (!window.sthAccount || !window.sthAccount.on) { if (!window.STH_SHARE_URL) $("msg").innerHTML = window.STH_KIT_NOTE; else $("msg").textContent = "학생 로그인이 꺼져 있습니다 — 명단을 넣은 뒤 class-config.js 의 STH_LOGIN 을 true 로 바꾸세요."; return; }`);
+    /* 반 코드 → 과목: 원본 학교의 반 이름 꼴(2-<과목><반>) 대신, 반 코드에 과목 이름이 들어 있으면 그 과목, 아니면 모든 단원 */
+    text = mustReplace(file, text,
+      `    var m = /^2-(.+?)(?:[AB]|\\d{3})?$/.exec(c), s = m && SUBJ[m[1]];`,
+      `    var m = Object.keys(SUBJ).filter(function (k) { return String(c).indexOf(k) >= 0; })[0], s = m && SUBJ[m];`);
+  }
+  return text;
+}
 
 /* ---------- 쓰기 ---------- */
 function cleanOut() {
@@ -325,6 +388,7 @@ function write(rel, data) {
 
 cleanOut();
 const localHits = {};
+const kit = { tags: 0, files: new Set(), miss: [] }; /* class-config.js 를 넣은 화면 */
 for (const [src, { buf, kind }] of files) {
   const rel = outName(src);
   if (/(^|\/)assets\/share-config\.js$/.test(rel)) {
@@ -333,7 +397,17 @@ for (const [src, { buf, kind }] of files) {
     continue;
   }
   if (!textExt.test(rel)) { write(rel, buf); continue; }
-  const t = applyRegion(rel, transform(rel, buf.toString("utf8"), kind));
+  let t = applyRegion(rel, transform(rel, buf.toString("utf8"), kind));
+  if (/\.html?$/i.test(rel)) {
+    if (TEACHER_PAGES.includes(rel)) t = teacherPage(rel, t);
+    /* 우리 학교 연결 키트: share-config.js 바로 앞에 뿌리 class-config.js(동기 불러오기 — 엔진보다 먼저) */
+    t = t.replace(/^([ \t]*)(<script src="[^"]*assets\/share-config\.js[^"]*"><\/script>)/gm, (a, ind, tag) => {
+      kit.tags++;
+      kit.files.add(rel);
+      return `${ind}<script src="${relFrom(rel, "class-config.js")}"></script>\n${ind}${tag}`;
+    });
+    if (/<script[^>]*share-config\.js/.test(t) && !kit.files.has(rel)) kit.miss.push(rel);
+  }
   for (const m of t.matchAll(LOCAL_RE)) {
     (localHits[rel] = localHits[rel] || {})[m[0]] = ((localHits[rel] || {})[m[0]] || 0) + 1;
     const win = t.slice(Math.max(0, m.index - 60), m.index + 60);
@@ -396,7 +470,7 @@ npm run serve -- --base /<저장소 이름>       # http://localhost:4173/<저�
 
 - 과목·단원 목록은 \`scripts/fetch-content.mjs\` 가 저장소 뿌리의 과목 폴더에서 읽습니다(\`lib/courses.json\` 이 과목 목록).
 - 자료실 표는 뿌리 \`resources/index.html\`, 영상 연결은 \`data/videos.json\`, 소단원 목록은 \`data/sections.js\`.
-- \`lib/origin.json\` 의 \`open: true\` 가 배포판 모드(반 연결 메뉴 없음)입니다.
+- \`lib/origin.json\` 의 \`open: true\` 가 배포판 모드입니다(교사 화면 메뉴는 뿌리 \`class-config.js\` 에 웹 앱 주소가 있을 때만 브라우저에서 보임).
 `);
 }
 
@@ -414,6 +488,27 @@ const SUBJECT_TABLE = courses.map((c) => {
 write(".github/workflows/pages.yml", fs.readFileSync(path.join(HUB, "_tools", "open-template", "pages.yml"), "utf8"));
 write("README.md", fs.readFileSync(path.join(HUB, "_tools", "open-template", "README.md"), "utf8").replace("{{SUBJECT_TABLE}}", SUBJECT_TABLE).replace(/\{\{UNIT_TOTAL\}\}/g, String(UNIT_TOTAL)).replace(/\{\{SUBJECT_TOTAL\}\}/g, String(SUBJECTS.length)));
 write("CLAUDE.md", fs.readFileSync(path.join(HUB, "_tools", "open-template", "CLAUDE.md"), "utf8"));
+/* 우리 학교 연결 키트: 설정 파일 · 안내 · 뒷단 코드(K1 의 share-backend-open/ 에서 시험·.clasp.json 빼고) */
+write("class-config.js", CLASS_CONFIG);
+write("KIT.md", fs.readFileSync(path.join(HUB, "_tools", "open-template", "KIT.md"), "utf8"));
+const kitBackend = { files: 0, skipped: [] };
+{
+  const SRC = path.join(HUB, "share-backend-open");
+  if (!fs.existsSync(SRC)) log.warn.push("share-backend-open/ 이 아직 없어 class-kit/backend/ 를 비워 둠(KIT.md 의 뒷단 안내 링크는 다음 빌드에서 채워짐)");
+  else {
+    const skip = (rel) => /(^|\/)(test|tests|__tests__|node_modules|\.git)(\/|$)/.test(rel) || /(^|\/)\.clasp\.json$/.test(rel) || /\.test\.[cm]?js$/.test(rel);
+    (function walk(d, rel) {
+      for (const n of fs.readdirSync(d)) {
+        const p = path.join(d, n), r = rel ? `${rel}/${n}` : n;
+        if (skip(r)) { kitBackend.skipped.push(r); continue; }
+        if (fs.statSync(p).isDirectory()) { walk(p, r); continue; }
+        write(`class-kit/backend/${r}`, fs.readFileSync(p));
+        kitBackend.files++;
+      }
+    })(SRC, "");
+    if (!fs.existsSync(path.join(OUT, "class-kit", "backend", "README.md"))) log.warn.push("class-kit/backend/README.md 가 없음(KIT.md 가 가리킴)");
+  }
+}
 write("_tools/check_ids.mjs", fs.readFileSync(path.join(HUB, "_tools", "open-template", "check_ids.mjs"), "utf8"));
 write(".gitignore", "node_modules/\nsite/.next/\nsite/out/\nsite/content/generated.json\nsite/content/resources.json\nsite/public/thumbs/\n.DS_Store\n");
 write("LICENSE", fs.readFileSync(path.join(HUB, "LICENSE"), "utf8")
@@ -449,6 +544,14 @@ const localFiles = Object.entries(localHits);
 const localTotal = localFiles.reduce((n, [, o]) => n + Object.values(o).reduce((a, b) => a + b, 0), 0);
 console.log(`  지역 언급(일반화 뒤 남은 것) ${localTotal}번, ${localFiles.length}개 파일:`);
 for (const [f, o] of localFiles) console.log(`    - ${f}: ${Object.entries(o).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+/* 우리 학교 연결 키트 확인: share-config.js 를 부르는 화면은 모두 그 앞에 class-config.js 를 부름 */
+{
+  const units = [...files.keys()].filter((k) => SUBJECTS.some((s) => new RegExp(`^${s}/[^/]+/index\\.html$`).test(k))).map(outName);
+  const noKit = units.filter((u) => !kit.files.has(u)).concat(TEACHER_PAGES.filter((p) => !kit.files.has(p)));
+  console.log(`  연결 키트: class-config.js 를 부르는 화면 ${kit.files.size}개(단원 ${units.length - units.filter((u) => !kit.files.has(u)).length}/${units.length} · 교사 화면 ${TEACHER_PAGES.filter((p) => kit.files.has(p)).length}/${TEACHER_PAGES.length}), 뒷단 class-kit/backend/ 파일 ${kitBackend.files}개${kitBackend.skipped.length ? ` (뺀 것: ${kitBackend.skipped.join(", ")})` : ""}`);
+  for (const m of kit.miss) bad.push(`${m}: share-config.js 를 부르는데 class-config.js 를 못 넣음`);
+  for (const m of noKit) bad.push(`${m}: class-config.js 없음`);
+}
 for (const w of log.warn) console.log("  ! " + w);
 /* 지역 일반화 결과(끝에 모아 보여 줌) */
 {
