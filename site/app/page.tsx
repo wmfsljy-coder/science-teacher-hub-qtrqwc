@@ -1,3 +1,4 @@
+import NoticeFold from "@/components/NoticeFold";
 import HomeBrowser, { type CourseCardData, type SearchItem } from "@/components/HomeBrowser";
 import { TeacherMark } from "@/components/DeviceMode";
 import { ProgressSummary } from "@/components/Progress";
@@ -81,7 +82,7 @@ export default function Home() {
   return (
     <>
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-        <div role="note" className="rounded-2xl border-2 border-teal-300 bg-teal-50 px-4 py-3 text-base font-bold text-teal-900 dark:border-teal-700 dark:bg-teal-950/50 dark:text-teal-100">
+        <NoticeFold summary={<span>📚 기준 교과서(비상교육 10종) · 이용 안내 · ⚠️ 쓰기 전에 알아 둘 점</span>}>
           <span className="block text-sm font-semibold text-teal-800 dark:text-teal-200">
             📚 기준 교과서: 2022 개정 교육과정 <b>비상교육</b> 교과서 10종(통합과학1·2, 과학탐구실험1·2, 지구과학, 지구시스템과학, 행성우주과학, 기후변화와 환경생태, 융합과학탐구, 과학의 역사와 문화)의 단원 순서·용어·탐구를 따랐습니다. 다른 출판사 교과서는 단원 순서·용어·쪽수가 다를 수 있어요.
           </span>
@@ -97,12 +98,8 @@ export default function Home() {
               우리 반 연결하기(선택)
             </a>
           </span>
-          <details className="group mt-2 text-sm font-semibold text-teal-900 dark:text-teal-100">
-            <summary className="inline-flex min-h-10 cursor-pointer select-none items-center gap-2 rounded-xl border-2 border-teal-300 bg-white px-3 font-extrabold hover:border-teal-600 dark:border-teal-700 dark:bg-teal-950 [&::-webkit-details-marker]:hidden">
-              ⚠️ 쓰기 전에 알아 둘 점 (7가지)
-              <span className="text-xs font-bold text-teal-700 group-open:hidden dark:text-teal-300">펼치기 ▾</span>
-              <span className="hidden text-xs font-bold text-teal-700 group-open:inline dark:text-teal-300">접기 ▴</span>
-            </summary>
+          <div className="mt-3 text-sm font-semibold text-teal-900 dark:text-teal-100">
+            <p className="font-extrabold">⚠️ 쓰기 전에 알아 둘 점 (7가지)</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5 font-medium leading-relaxed">
               <li><b>보조 자료입니다.</b> 교과서를 대신하지 않아요. 화면의 ‘📘 ○○쪽’ 탐구 쪽수는 비상교육 교과서 기준이에요.</li>
               <li><b>수업 전에 한 번 확인해 주세요.</b> 과학 내용은 교사와 AI가 검토했지만 오류가 남아 있을 수 있어요. 찾으면 GitHub Issues로 알려 주세요.</li>
@@ -112,10 +109,10 @@ export default function Home() {
               <li><b>자동으로 업데이트돼요.</b> 고친 내용은 앱을 다음에 열 때 적용되고 ‘바뀐 점 보기’에 적혀요. 학기 중에는 단원 구조를 바꾸지 않아 학생 기록이 유지돼요.</li>
               <li><b>비영리로만 쓰세요.</b> 학습 내용은 CC BY-NC-SA(판매·유료 강좌 금지), 바깥 자료는 각 기관의 조건을 따라요(<a className="underline underline-offset-2" href={SOURCES_URL}>SOURCES.md</a>). 삽화 일부는 AI로 만들었어요.</li>
             </ol>
-          </details>
+          </div>
           {/* 앱 설치 단추 자리 — pwa.js 가 채움(크롬·엣지 설치 / 아이폰·아이패드 안내, 설치했으면 빈칸). React 가 안쪽을 건드리지 않게 dangerouslySetInnerHTML */}
           <span data-pwa-install="" className="block" dangerouslySetInnerHTML={{ __html: "" }} />
-        </div>
+        </NoticeFold>
       </div>
       {main}
     </>
