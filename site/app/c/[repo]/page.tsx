@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import Counts from "@/components/Counts";
 import Thumb from "@/components/Thumb";
 import UnitVideos, { type UnitVideo } from "@/components/UnitVideos";
-import { assetUrl, BASE, getCourse, getCourses, getVideos, type Unit } from "@/lib/content";
+import { assetUrl, BASE, getCourse, getCourses, getVideos, OPEN, type Unit } from "@/lib/content";
 import { btnPrimary, btnSecondary, card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -46,6 +46,17 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
     else groups.push({ part: u.part, units: [u] });
   }
 
+  const actions = (
+        <div className="flex flex-wrap gap-2 border-t border-slate-200 px-5 py-4 dark:border-slate-700 sm:px-7" data-teacher>
+          <a href={`${BASE}/qr/?s=${encodeURIComponent(course.name)}`} className="inline-flex min-h-11 items-center rounded-xl border-2 border-slate-300 px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600">
+            📱 이 과목 QR 모음·인쇄
+          </a>
+          <a href={course.url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl border-2 border-slate-300 px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600">
+            과목 첫 화면(학생용 단원 목록) ↗
+          </a>
+        </div>
+  );
+
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <nav aria-label="위치" className="mb-4 text-base" data-teacher>
@@ -74,14 +85,16 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
             <p className="mt-2 max-w-3xl text-base leading-relaxed text-slate-600 dark:text-slate-300">{course.description}</p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 border-t border-slate-200 px-5 py-4 dark:border-slate-700 sm:px-7" data-teacher>
-          <a href={`${BASE}/qr/?s=${encodeURIComponent(course.name)}`} className="inline-flex min-h-11 items-center rounded-xl border-2 border-slate-300 px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600">
-            📱 이 과목 QR 모음·인쇄
-          </a>
-          <a href={course.url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl border-2 border-slate-300 px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600">
-            과목 첫 화면(학생용 단원 목록) ↗
-          </a>
-        </div>
+        {/* 배포판(OPEN): 아래에 '이 과목 인터넷 없이 쓰기'(내려받기·진행·크기·지우기) 자리 — 뿌리 pwa.js 가 채움(모양도 pwa.js).
+            원본 허브는 예전과 같은 자식 구조(빌드 결과가 바뀌지 않게) */}
+        {OPEN ? (
+          <>
+            {actions}
+            <div data-pwa-offline={course.repo} dangerouslySetInnerHTML={{ __html: "" }} />
+          </>
+        ) : (
+          actions
+        )}
       </header>
 
       {groups.map((g) => (

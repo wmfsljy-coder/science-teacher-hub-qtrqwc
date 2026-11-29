@@ -1,7 +1,7 @@
 import HomeBrowser, { type CourseCardData, type SearchItem } from "@/components/HomeBrowser";
 import { TeacherMark } from "@/components/DeviceMode";
 import { ProgressSummary } from "@/components/Progress";
-import { assetUrl, getCourses, OPEN, SOURCES_URL } from "@/lib/content";
+import { assetUrl, BASE, getCourses, OPEN, SOURCES_URL } from "@/lib/content";
 
 export default function Home() {
   const courses = getCourses();
@@ -89,6 +89,14 @@ export default function Home() {
               SOURCES.md
             </a>
           </span>
+          <span className="mt-1 block text-sm font-semibold text-teal-800 dark:text-teal-200">
+            반별 기록을 내 구글 시트로 모으려면{" "}
+            <a className="underline underline-offset-2 hover:text-teal-950 dark:hover:text-white" href={`${BASE}/connect/`}>
+              우리 반 연결하기(선택)
+            </a>
+          </span>
+          {/* 앱 설치 단추 자리 — pwa.js 가 채움(크롬·엣지 설치 / 아이폰·아이패드 안내, 설치했으면 빈칸). React 가 안쪽을 건드리지 않게 dangerouslySetInnerHTML */}
+          <span data-pwa-install="" className="block" dangerouslySetInnerHTML={{ __html: "" }} />
         </p>
       </div>
       {main}

@@ -22,6 +22,12 @@
  *   4-2) 지역 일반화: _tools/open-template/region-rules.json 의 규칙(차례대로)으로 '우리 동네 진해' 같은 이야기를 지역이 드러나지 않게,
  *        관측소·좌표 출처는 사실대로 두되 '예시 자료'로 읽히게 바꿈. 끝에 남은 지역 언급을 갈래별로 셈(배포판에만 적용).
  *   6) README.md·CLAUDE.md·LICENSE·.github/workflows/pages.yml 을 씀.
+ *   6-2) 앱으로 쓰기(PWA): 뿌리 pwa.js(설치 단추·새 버전 알림·인터넷 없이 쓰기·?c= 연결 확인 창)를 모든 화면(.html)이 부르고(<script defer> 삽입),
+ *        sw.js(서비스 워커, 캐시 이름에 버전) · version.json(시각 + 허브 git 짧은 sha) · offline-manifest.json(shell + 과목별 파일 목록·크기)
+ *        · connect/(우리 반 연결하기) · changelog/(CHANGELOG.md 를 화면으로) · CHANGELOG.md 를 씀. 원본은 open-template/pwa/ 와 open-template/CHANGELOG.md.
+ *        허브 화면(Next) 파일은 빌드 뒤에야 생기므로 site/scripts/assemble-open.mjs 가 목록에 더하고, Actions·Cloudflare 에서는 저장소 커밋으로 버전을 다시 찍음.
+ *        --version <값> 으로 버전을 정할 수 있음(새 버전 알림 시험용).
+ *   6-3) 뒷단 한 파일: share-backend-open/*.gs 를 Apps Script 와 같은 차례로 이어 class-kit/backend/과학허브_반연결.gs 하나로(붙여 넣기 한 번).
  *   7) 마지막에 금지 문자열(원본 웹 앱 id·지도 키·학교 이름·원본 주소 등)을 다시 찾아 하나라도 있으면 실패(종료 코드 1).
  * 커밋·푸시는 하지 않습니다(.git 폴더가 있으면 그대로 둠).
  */
@@ -39,6 +45,12 @@ const OUT = path.resolve(opt("--out", path.join(HOME, "science-hub-open")));
 const FROM = opt("--from", "head"); /* head | work */
 const OWNER_HOST = "wmfsljy-coder.github.io";
 const OWNER = "wmfsljy-coder";
+const PWA_DIR = path.join(HUB, "_tools", "open-template", "pwa");
+/* 버전(앱 새 버전 판단): KST 시각 + 허브 저장소 짧은 sha. --version <값> 으로 정할 수 있음(시험용) */
+const BUILT = new Date();
+const HUB_SHA = (() => { try { return execFileSync("git", ["-C", HUB, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim(); } catch { return "nogit"; } })();
+const KST = new Date(BUILT.getTime() + 9 * 3600e3).toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 13);
+const VERSION = opt("--version", `${KST}-${HUB_SHA}`);
 
 const courses = JSON.parse(fs.readFileSync(path.join(HUB, "site", "lib", "courses.json"), "utf8"));
 const SUBJECTS = courses.map((c) => c.repo);
@@ -304,6 +316,23 @@ const SRC_HINT = /창원\(155|창원기상대|기상청|날씨누리|출처|사�
 const localKinds = { data: 0, src: 0, fact: 0 };
 const localFacts = [];
 
+/* ---------- 이 기기의 반 연결(connect/ 에서 저장한 sth-class-conn) — class-config.js 꼬리와 share-config.js 가 같이 씀 ---------- */
+/* 웹 앱 주소 검사 정규식은 원본 id 가 드러나지 않게 글자 그대로 둠(금지 문자열 검사와 겹치지 않음) */
+const CONN_FALLBACK = `(function () {
+  if (window.STH_CONN_FROM) return;
+  window.STH_CONN_FROM = window.STH_SHARE_URL ? "config" : "";
+  if (window.STH_SHARE_URL) return;
+  try {
+    var c = JSON.parse(localStorage.getItem("sth-class-conn") || "null");
+    if (!c || !/^https:\\/\\/script\\.google\\.com\\/macros\\/s\\/AKfy[0-9A-Za-z_-]{20,200}\\/exec$/.test(c.url || "")) return;
+    window.STH_SHARE_URL = c.url;
+    window.STH_CLASSES = (c.classes || []).filter(function (k) { return k && k.v; }).map(function (k) { return { v: String(k.v), t: String(k.t || k.v) }; });
+    window.STH_LOGIN = c.login === true;
+    window.STH_CONN_FROM = "device";
+  } catch (e) {}
+})();
+`;
+
 /* ---------- 우리 학교 연결 키트: 뿌리 class-config.js(선생님이 고치는 단 하나의 파일) ---------- */
 const CLASS_CONFIG = `/* =====================================================================
    우리 학교 연결 설정(선택) — 반 연결을 켤 때 고치는 파일은 이것 하나뿐입니다.
@@ -329,7 +358,11 @@ window.STH_CLASSES = [];
 /* ③ 학생 로그인(학번·이름·PIN 6자리) — 시트에 명단을 넣은 뒤 true 로 바꿉니다.
      켜면 문제 풀이 탭은 로그인해야 열리고, 교사 화면 records/(학생 기록)가 열립니다. 명단 없이 켜지 마세요. */
 window.STH_LOGIN = false;
-`;
+
+/* ───────── 여기부터는 고치지 마세요 ─────────
+   위 ① 주소가 비어 있으면, 사이트의 '우리 반 연결하기'(connect/)에서 이 기기에 저장한 연결을 씁니다.
+   ① 에 주소를 넣으면 그 주소가 늘 먼저입니다(모든 기기). */
+${CONN_FALLBACK}`;
 
 /* ---------- 배포판 share-config.js(고치지 않는 파일 — class-config.js 값을 엔진이 쓰는 꼴로 정리) ---------- */
 const SHARE_CONFIG = `/* 우리 반 공유·학생 로그인 설정 — 이 파일은 고치지 마세요. 선생님이 고치는 파일은 저장소 뿌리의 class-config.js 하나입니다(KIT.md).
@@ -338,6 +371,8 @@ const SHARE_CONFIG = `/* 우리 반 공유·학생 로그인 설정 — 이 파�
    12과목 <과목>/assets/share-config.js 와 뿌리 assets/share-config.js 는 같은 파일입니다. */
 window.STH_SHARE_URL = typeof window.STH_SHARE_URL === "string" ? window.STH_SHARE_URL.trim() : "";
 window.STH_CLASSES = Array.isArray(window.STH_CLASSES) ? window.STH_CLASSES : [];
+/* class-config.js 주소가 비었으면 이 기기의 '우리 반 연결하기'(connect/, localStorage sth-class-conn) — class-config.js 가 먼저 */
+${CONN_FALLBACK}
 window.STH_LOGIN = window.STH_LOGIN === true && !!window.STH_SHARE_URL;
 window.STH_SHARE_HOSTS = [location.hostname];   /* 내 사이트 주소에서만(저장소를 복사해도 그 사이트의 class-config.js 를 따름) */
 window.STH_MAPS_KEY = "";                      /* 지도는 새 창으로 열림 */
@@ -348,8 +383,8 @@ window.STH_MAPS_KEY = "";                      /* 지도는 새 창으로 열림
 const KIT_SNIPPET = `<script>
 /* 배포판: 우리 학교 연결 키트 — class-config.js 에 웹 앱 주소가 없으면 위에 안내를 띄움 */
 window.STH_KIT_URL = (function () { var m = /^([^.]+)\\.github\\.io$/i.exec(location.hostname); if (!m) return "../KIT.md"; var seg = location.pathname.split("/")[1] || ""; var repo = seg && !/^(class|records)$/.test(seg) ? seg : m[1] + ".github.io"; return "https://github.com/" + m[1] + "/" + repo + "/blob/HEAD/KIT.md"; })();
-window.STH_KIT_NOTE = '아직 연결하지 않았습니다 — <a href="' + window.STH_KIT_URL + '">연결 키트 안내(KIT.md)</a>';
-(function () { if (window.STH_SHARE_URL) return; var h = document.querySelector(".hero h1"), p = document.createElement("p"); p.className = "kit-note"; p.setAttribute("role", "note"); p.setAttribute("data-kit", "off"); p.style.cssText = "border:2px solid var(--amber);border-radius:12px;padding:10px 14px;font-weight:800;margin:10px 0;color:var(--ink)"; p.innerHTML = window.STH_KIT_NOTE + '<br><span style="font-weight:600;font-size:13px">저장소 뿌리의 <code>class-config.js</code> 에 내 웹 앱 주소(STH_SHARE_URL)를 넣으면 이 화면이 열립니다.</span>'; if (h && h.parentNode) h.parentNode.insertBefore(p, h.nextSibling); })();
+window.STH_KIT_NOTE = '아직 연결하지 않았습니다 — <a href="../connect/">우리 반 연결하기</a> 또는 <a href="' + window.STH_KIT_URL + '">연결 키트 안내(KIT.md)</a>';
+(function () { if (window.STH_SHARE_URL) return; var h = document.querySelector(".hero h1"), p = document.createElement("p"); p.className = "kit-note"; p.setAttribute("role", "note"); p.setAttribute("data-kit", "off"); p.style.cssText = "border:2px solid var(--amber);border-radius:12px;padding:10px 14px;font-weight:800;margin:10px 0;color:var(--ink)"; p.innerHTML = window.STH_KIT_NOTE + '<br><span style="font-weight:600;font-size:13px">이 기기에서 <a href="../connect/">우리 반 연결하기</a>로 연결 시험을 하거나, 저장소 뿌리의 <code>class-config.js</code> 에 내 웹 앱 주소(STH_SHARE_URL)를 넣으면 이 화면이 열립니다.</span>'; if (h && h.parentNode) h.parentNode.insertBefore(p, h.nextSibling); })();
 </script>`;
 function mustReplace(file, text, from, to) {
   if (!text.includes(from)) throw new Error(`교사 화면 고침 자리를 못 찾음(원본이 바뀜?): ${file}: ${from.slice(0, 60)}`);
@@ -389,6 +424,7 @@ function write(rel, data) {
 cleanOut();
 const localHits = {};
 const kit = { tags: 0, files: new Set(), miss: [] }; /* class-config.js 를 넣은 화면 */
+const pwaTags = []; /* pwa.js 를 넣은 화면 */
 for (const [src, { buf, kind }] of files) {
   const rel = outName(src);
   if (/(^|\/)assets\/share-config\.js$/.test(rel)) {
@@ -407,6 +443,14 @@ for (const [src, { buf, kind }] of files) {
       return `${ind}<script src="${relFrom(rel, "class-config.js")}"></script>\n${ind}${tag}`;
     });
     if (/<script[^>]*share-config\.js/.test(t) && !kit.files.has(rel)) kit.miss.push(rel);
+    /* 앱으로 쓰기: 모든 화면이 뿌리 pwa.js 를 부름(서비스 워커 등록·새 버전 알림·?c= 연결). 자료실 원본 표(resources/)는 사이트에 안 올라가므로 뺌 */
+    if (!/^resources\//.test(rel) && !/pwa\.js/.test(t)) {
+      const tag = `<script src="${relFrom(rel, "pwa.js")}" defer></script>`;
+      if (/<\/head>/i.test(t)) t = t.replace(/<\/head>/i, `${tag}\n</head>`);
+      else if (/<\/body>/i.test(t)) t = t.replace(/<\/body>/i, `${tag}\n</body>`);
+      else t += `\n${tag}\n`;
+      pwaTags.push(rel);
+    }
   }
   for (const m of t.matchAll(LOCAL_RE)) {
     (localHits[rel] = localHits[rel] || {})[m[0]] = ((localHits[rel] || {})[m[0]] || 0) + 1;
@@ -518,6 +562,120 @@ write("LICENSE", fs.readFileSync(path.join(HUB, "LICENSE"), "utf8")
 /* 자료 출처 모음(SOURCES.md) — open-sources.mjs */
 { const { writeSources } = await import("./open-sources.mjs"); const sr = writeSources(OUT); console.log("  SOURCES.md:", sr && (sr.units || sr.count || "") , "확인 필요", sr && sr.todo ? sr.todo.length : ""); }
 
+/* ---------- 뒷단 한 파일: class-kit/backend/과학허브_반연결.gs ---------- */
+/* Apps Script 는 파일 목록 차례로 불러 한 맥락에 둔다. 시험(test/fake-gas.js)·.claspignore 와 같은 차례로 잇는다. 목록에 없는 .gs 는 끝에 이름순으로(경고). */
+const GS_NAME = "과학허브_반연결.gs";
+const GS_ORDER = ["Code.gs", "links.gs", "precheck.gs", "accounts.gs", "community.gs", "newterm.gs"];
+const gsBundle = { parts: [], bytes: 0, dup: [] };
+{
+  const SRC = path.join(HUB, "share-backend-open");
+  if (fs.existsSync(SRC)) {
+    const all = fs.readdirSync(SRC).filter((n) => /\.gs$/.test(n));
+    const extra = all.filter((n) => !GS_ORDER.includes(n)).sort();
+    for (const n of extra) log.warn.push(`뒷단 한 파일: 차례가 정해지지 않은 ${n} 을 끝에 붙임(GS_ORDER 확인)`);
+    gsBundle.parts = [...GS_ORDER.filter((n) => all.includes(n)), ...extra];
+    for (const n of GS_ORDER) if (!all.includes(n)) log.warn.push(`뒷단 한 파일: ${n} 이 없음`);
+    const head = `/* =====================================================================
+   ${GS_NAME} — 우리 학교 연결 키트 뒷단(구글 시트 + Apps Script) 한 파일본
+   ▸ 쓰는 법: 시트 → 확장 프로그램 → Apps Script → 처음 보이는 Code.gs 의 내용을 모두 지우고
+     이 파일 내용 전체를 붙여 넣은 뒤 저장(Ctrl+S). 다른 파일은 만들지 않아도 됩니다.
+   ▸ 안에 든 것(차례대로): ${gsBundle.parts.join(" · ")}
+   ▸ 이 파일은 배포판 빌드가 만듭니다. 고칠 때는 같은 폴더의 나눌 파일을 보면 읽기 쉽습니다(clasp 는 나눌 파일을 올림).
+   ===================================================================== */
+`;
+    const body = gsBundle.parts.map((n) => `\n/* ════════════════════ ${n} ════════════════════ */\n` + fs.readFileSync(path.join(SRC, n), "utf8").replace(/^\uFEFF/, "").replace(/\s*$/, "\n")).join("");
+    const text = head + body;
+    try { new vm.Script(text, { filename: GS_NAME }); } catch (e) { throw new Error(`뒷단 한 파일 문법 오류: ${e.message}`); }
+    /* 같은 이름의 함수가 두 파일에 있으면(Apps Script 에서도 나중 것이 이김) 알려 줌 */
+    const seen = new Map();
+    for (const n of gsBundle.parts) for (const m of fs.readFileSync(path.join(SRC, n), "utf8").matchAll(/^function\s+([\w$]+)/gm)) { if (seen.has(m[1]) && seen.get(m[1]) !== n) gsBundle.dup.push(`${m[1]}(${seen.get(m[1])}·${n})`); else seen.set(m[1], n); }
+    write(`class-kit/backend/${GS_NAME}`, text);
+    gsBundle.bytes = Buffer.byteLength(text);
+  }
+}
+
+/* ---------- 앱으로 쓰기(PWA): pwa.js · sw.js · version.json · connect/ · changelog/ · CHANGELOG.md · offline-manifest.json ---------- */
+function mdToHtml(md) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (a, t, u) => `<a href="${/^(https?:|\.|\/|#)/.test(u) ? u : "../" + u}">${t}</a>`);
+  let html = "", list = false;
+  for (const line of md.split(/\r?\n/)) {
+    const h = /^(#{1,3})\s+(.*)$/.exec(line), li = /^\s*[-*]\s+(.*)$/.exec(line);
+    if (!li && list) { html += "</ul>\n"; list = false; }
+    if (h) html += `<h${h[1].length + 0}>${inline(h[2])}</h${h[1].length}>\n`;
+    else if (li) { if (!list) { html += "<ul>\n"; list = true; } html += `<li>${inline(li[1])}</li>\n`; }
+    else if (line.trim()) html += `<p>${inline(line)}</p>\n`;
+  }
+  if (list) html += "</ul>\n";
+  return html;
+}
+const pwa = { shell: 0, shellBytes: 0, subjects: 0 };
+{
+  const tpl = (n) => fs.readFileSync(path.join(PWA_DIR, n), "utf8");
+  write("pwa.js", tpl("pwa.js"));
+  const sw = tpl("sw.js");
+  if (!/const VERSION = "[^"]*";/.test(sw)) throw new Error("open-template/pwa/sw.js 에 const VERSION = \"…\"; 줄이 없음");
+  write("sw.js", sw.replace(/const VERSION = "[^"]*";/, `const VERSION = ${JSON.stringify(VERSION)};`));
+  write("version.json", JSON.stringify({ version: VERSION, built: BUILT.toISOString(), sha: HUB_SHA, by: "build_open" }, null, 2) + "\n");
+  write("connect/index.html", tpl("connect.html"));
+  const cl = fs.readFileSync(path.join(HUB, "_tools", "open-template", "CHANGELOG.md"), "utf8");
+  write("CHANGELOG.md", cl);
+  write("changelog/index.html", `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바뀐 점 · 과학 수업 허브</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('shn-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}</script>
+<style>
+body{margin:0;background:#f8fafc;color:#0f172a;font:17px/1.7 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.dark body{background:#020617;color:#f1f5f9}
+main{max-width:760px;margin:0 auto;padding:20px 18px 60px}
+a{color:#0f766e;font-weight:700}.dark a{color:#5eead4}
+h1{font-size:28px;margin:12px 0}h2{font-size:21px;margin:28px 0 8px;padding-top:12px;border-top:2px solid #e2e8f0}.dark h2{border-color:#334155}
+li{margin:6px 0}code{background:rgba(20,184,166,.12);padding:1px 5px;border-radius:6px;font-size:.92em}
+</style>
+<script src="../pwa.js" defer></script>
+</head>
+<body>
+<main>
+<p><a href="../">← 과학 수업 허브 첫 화면</a></p>
+${mdToHtml(cl)}<p style="color:#64748b;font-size:14px">버전 ${VERSION}</p>
+</main>
+</body>
+</html>
+`);
+
+  /* 목록: 쓴 파일을 그대로 훑어 크기까지(경로는 사이트 뿌리 기준, 앞에 / 없음 — 어느 basePath 에서도 같음) */
+  const walk = (rel) => {
+    const p = path.join(OUT, rel);
+    if (!fs.existsSync(p)) return [];
+    if (fs.statSync(p).isFile()) return [{ p: rel, s: fs.statSync(p).size }];
+    return fs.readdirSync(p).flatMap((n) => walk(`${rel}/${n}`));
+  };
+  const noDoc = (f) => !/\.md$/i.test(f.p);
+  const ENGINES = ["theme.css", "theme.js", "kit.js", "story.js", "story.css", "lab.js"];
+  const shell = [
+    ...["pwa.js", "class-config.js", "connect/index.html", "changelog/index.html"].flatMap(walk),
+    ...["assets", "data", "maps", "phet"].flatMap(walk),
+    ...FOLDERS.flatMap((f) => ENGINES.flatMap((e) => walk(`${f}/assets/${e}`))),
+  ].filter(noDoc);
+  const subjects = {};
+  for (const c of courses) {
+    const list = [...walk(c.repo), ...(c.landing ? walk(c.landing) : [])].filter(noDoc);
+    subjects[c.repo] = { name: c.name, files: list, bytes: list.reduce((n, f) => n + f.s, 0) };
+  }
+  write("offline-manifest.json", JSON.stringify({
+    _: "인터넷 없이 쓰기 목록(build_open.mjs 가 만듦, 고치지 마세요). shell = 앱을 설치할 때 미리 받는 것, subjects = 과목별 '내려받기'. 허브 화면(Next) 파일은 site/scripts/assemble-open.mjs 가 더함.",
+    version: VERSION, shell, subjects,
+  }) + "\n");
+  pwa.shell = shell.length;
+  pwa.shellBytes = shell.reduce((n, f) => n + f.s, 0);
+  pwa.subjects = Object.keys(subjects).length;
+  pwa.subjectMB = Object.entries(subjects).map(([k, v]) => `${k} ${(v.bytes / 1048576).toFixed(1)}MB`).join(", ");
+}
+
 /* ---------- 마지막 확인: 금지 문자열 ---------- */
 const FORBID = [/AKfycbzhH/, /AIzaSy/, /웅천/, /35\.1125/, /128\.7495/, /35\.11, ?(Longitude )?128\.75/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/, new RegExp(`\\b(${[...PAGES.keys()].filter((k) => /-[a-z0-9]{6}$/.test(k)).map((s) => s.replace(/-/g, "\\-")).join("|")})\\b`), /이정용/, /2-(행성우주|지구과학|지구시스템|과학사|융합탐구|기후환경)/, /script\.google\.com\/macros\/s\/AKfy/];
 const bad = [];
@@ -552,6 +710,9 @@ for (const [f, o] of localFiles) console.log(`    - ${f}: ${Object.entries(o).ma
   for (const m of kit.miss) bad.push(`${m}: share-config.js 를 부르는데 class-config.js 를 못 넣음`);
   for (const m of noKit) bad.push(`${m}: class-config.js 없음`);
 }
+console.log(`  앱(PWA): pwa.js 넣은 화면 ${pwaTags.length}개 · 버전 ${VERSION} · 미리 받기(shell) ${pwa.shell}개 ${(pwa.shellBytes / 1048576).toFixed(1)}MB(+허브 화면은 assemble-open) · 과목별 내려받기 ${pwa.subjects}개`);
+console.log(`    ${pwa.subjectMB}`);
+console.log(`  뒷단 한 파일: class-kit/backend/${GS_NAME} ${(gsBundle.bytes / 1024).toFixed(0)}KB = ${gsBundle.parts.join(" + ")}${gsBundle.dup.length ? ` · 같은 이름 함수 ${gsBundle.dup.join(", ")}` : " · 같은 이름 함수 없음"}`);
 for (const w of log.warn) console.log("  ! " + w);
 /* 지역 일반화 결과(끝에 모아 보여 줌) */
 {

@@ -40,7 +40,11 @@ site/                       허브 화면(Next.js) 소스 — Actions 가 빌드
 - 단원 모양을 바꾸고 싶으면 엔진을 고치기보다 그 단원 `index.html` 의 `<style>` 에 더하세요.
 - 반 연결 설정은 뿌리 **`class-config.js` 하나**입니다(`STH_SHARE_URL`·`STH_CLASSES`·`STH_LOGIN`). 비워 두면 공유 없이 동작합니다.
   단원·교사 화면 index.html 은 `class-config.js` 를 `assets/share-config.js` 바로 앞에서 부릅니다(새 단원을 만들 때도 같은 차례). `share-config.js` 는 그 값을 정리만 하므로 고치지 않습니다.
-  뒷단 코드는 `class-kit/backend/`, 교사 화면은 `class/`·`records/` 입니다.
+  뒷단 코드는 `class-kit/backend/`(붙여 넣기용 한 파일 `과학허브_반연결.gs`), 교사 화면은 `class/`·`records/` 입니다.
+  파일을 고치지 않는 선생님은 `connect/`(우리 반 연결하기)에서 기기별로 연결합니다(localStorage `sth-class-conn`, `class-config.js` 주소가 있으면 그것이 먼저).
+- 앱(PWA): 모든 화면이 뿌리 `pwa.js` 를 `<script defer>` 로 부릅니다(새 단원·새 HTML 에도 같은 줄을 넣으세요). `sw.js`·`version.json`·`offline-manifest.json` 은 빌드가 만들고,
+  저장소에 올릴 때마다 Actions 가 버전을 새로 찍어 모든 기기가 새 버전을 받습니다. 바뀐 점은 `CHANGELOG.md` 맨 위에 쉬운 말로 한 줄씩.
+  서비스 워커는 localStorage(학생 기록)를 건드리지 않고, 바깥 주소(구글 웹 앱·유튜브·지도)는 저장하지 않습니다.
 
 ## 바꾸면 안 되는 것(학생 기록이 사라지거나 화면이 깨짐)
 

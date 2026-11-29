@@ -38,11 +38,25 @@ export const viewport: Viewport = {
 /* 화면이 그려지기 전에 다크 모드를 정해 깜빡임을 막습니다. */
 const themeScript = `try{var f=localStorage.getItem('shn-fs');document.documentElement.style.fontSize=(f&&/^(87.5|93.75|100|112.5)%$/.test(f))?f:'93.75%'}catch(e){document.documentElement.style.fontSize='93.75%'}try{var t=localStorage.getItem('shn-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
+/* 배포판(OPEN): 학생 연결 QR(사이트 주소?c=…)로 첫 화면을 연 기기는 이번에 교사 기기(sth-teacher)로 표시하지 않음(TeacherMark 보다 먼저 실행).
+ * 이미 교사 기기인 경우는 그대로. 학생 기록 키는 건드리지 않음 */
+const studentEntryScript = `try{if(/[?&]c=/.test(location.search)&&localStorage.getItem('sth-teacher')==null){var o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===localStorage&&k==='sth-teacher')return;return o.apply(this,arguments)}}}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" suppressHydrationWarning className="h-full antialiased">
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* 배포판(OPEN): 앱으로 쓰기(설치·인터넷 없이·새 버전 알림)와 ?c= 반 연결 — 저장소 뿌리 pwa.js(build_open.mjs 가 씀).
+            원본 허브는 예전과 똑같은 한 줄(빌드 결과가 바뀌지 않게 자식 구조까지 그대로) */}
+        {OPEN ? (
+          <>
+            <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+            <script dangerouslySetInnerHTML={{ __html: studentEntryScript }} />
+            <script src={`${BASE}/pwa.js`} defer />
+          </>
+        ) : (
+          <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        )}
       </head>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
         <a
@@ -117,6 +131,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 ) : null}
               </p>
               <ClassStatus base={BASE} kitUrl={KIT_URL} />
+              <p>
+                <a className="underline underline-offset-2 hover:text-teal-700 dark:hover:text-teal-300" href={`${BASE}/connect/`}>
+                  우리 반 연결하기(선택)
+                </a>
+                {" · "}
+                <a className="underline underline-offset-2 hover:text-teal-700 dark:hover:text-teal-300" href={`${BASE}/changelog/`}>
+                  바뀐 점
+                </a>
+                <span data-pwa-conn="" dangerouslySetInnerHTML={{ __html: "" }} />
+              </p>
               </>
             ) : (
               <p>

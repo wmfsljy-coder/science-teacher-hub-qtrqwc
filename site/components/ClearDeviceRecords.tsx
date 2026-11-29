@@ -6,10 +6,10 @@ import { useRef, useState } from "react";
  * 확인 창(<dialog>)에서 두 번 확인한 뒤, 이 사이트가 이 브라우저에 남긴 학습 기록만 지웁니다.
  *   지우는 것: localStorage 의 sth-* (단원 진도·쓴 글·문제 풀이·로그인 정보 등),
  *             형성평가 답(formative:<이 사이트 단원 폴더 주소>…), sessionStorage 의 sth-*(교사 열쇠 등 이 탭에서만 기억하던 것)
- *   남기는 것: 화면 설정(sth-theme·sth-fs·shn-*), 다른 사이트의 저장 값
+ *   남기는 것: 화면 설정(sth-theme·sth-fs·shn-*), 우리 반 연결(sth-class-conn), 다른 사이트의 저장 값
  *   교사 기기 표시(sth-teacher)는 한 번 더 묻고 지웁니다.
  * scopes: 이 사이트 과목 폴더 주소(예: /<저장소>/earth-system-1/) — 형성평가 답 열쇠가 'formative:' + 쪽 주소라 이것으로 이 사이트 것만 고릅니다. */
-const KEEP = new Set(["sth-theme", "sth-fs", "sth-teacher"]);
+const KEEP = new Set(["sth-theme", "sth-fs", "sth-teacher", "sth-class-conn"]);   /* 우리 반 연결(배포판)은 남김 — 다시 QR 을 찍지 않게 */
 
 function targets(scopes: string[]) {
   const local: string[] = [];
