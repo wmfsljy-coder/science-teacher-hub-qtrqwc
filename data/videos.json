@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01",
+ "updated": "2026-12-02",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다.",
  "videos": [
   {
@@ -1045,6 +1045,62 @@
      "pages": "science-inquiry-1-ha7iz5",
      "unit": "1-2",
      "n": "03"
+    }
+   ]
+  },
+  {
+   "id": "jZLqEwlKeMI",
+   "url": "https://youtube.com/shorts/jZLqEwlKeMI",
+   "title": "가장 밝게 빛나는 금성, 왜 보름달 모양이 아닐까?",
+   "label": "금성의 위상(손톱 모양 금성과 지동설) 영상",
+   "dur": "1분 10초",
+   "note": "금성이 가장 밝을 때 망원경으로 보면 4분의 1쯤만 빛나는 손톱 모양인 이유를, 빛 받는 면의 비율과 지구까지의 거리로 풀어 봅니다. 1610년 갈릴레이가 관측한 금성의 위상 변화가 프톨레마이오스의 천동설로는 설명되지 않아 지동설의 결정적 증거가 된 과정과 내행성의 이각·관측 조건을 다룹니다.",
+   "targets": [
+    {
+     "repo": "earth-science-2",
+     "pages": "earth-science-2-vm2vds",
+     "unit": "3-1",
+     "n": "02"
+    },
+    {
+     "repo": "earth-science-2",
+     "pages": "earth-science-2-vm2vds",
+     "unit": "3-1",
+     "n": "01"
+    },
+    {
+     "repo": "science-history-culture",
+     "pages": "science-history-culture-unsp9m",
+     "unit": "1",
+     "n": "04"
+    },
+    {
+     "repo": "science-inquiry-1",
+     "pages": "science-inquiry-1-ha7iz5",
+     "unit": "1-1",
+     "n": "02"
+    }
+   ]
+  },
+  {
+   "id": "e3_HmBoooDo",
+   "url": "https://youtube.com/shorts/e3_HmBoooDo",
+   "title": "단풍도 낙엽도 나무가 일부러 한다? 가을 나무의 숨은 계획",
+   "label": "단풍과 낙엽(잎의 색소와 떨켜) 영상",
+   "dur": "1분 14초",
+   "note": "가을에 엽록소가 분해되면 숨어 있던 카로티노이드(노란색)가 드러나고, 햇빛을 많이 받은 잎에서는 안토시아닌(빨간색)이 새로 만들어지는 과정, 잎자루에 떨켜를 만들어 나무가 스스로 잎을 떼어 내는 이유를 정리합니다. 광합성 색소와, 온도·빛 같은 비생물 요소의 계절 변화에 맞춘 식물의 적응을 다룹니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-2",
+     "pages": "integrated-science-2-yt735f",
+     "unit": "2-1",
+     "n": "01"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-3",
+     "n": "02"
     }
    ]
   }
