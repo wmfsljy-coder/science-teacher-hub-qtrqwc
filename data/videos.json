@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02",
+ "updated": "2026-12-03",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다.",
  "videos": [
   {
@@ -1100,6 +1100,68 @@
      "repo": "integrated-science-1",
      "pages": "integrated-science-1-m5s9xt",
      "unit": "3-3",
+     "n": "02"
+    }
+   ]
+  },
+  {
+   "id": "HGJUe9mAvHE",
+   "url": "https://youtube.com/shorts/HGJUe9mAvHE",
+   "title": "공룡이 사라진 높이의 흙, 왜 우주 금속이 30배였을까?",
+   "label": "이리듐 점토층(소행성 충돌과 대멸종) 영상",
+   "dur": "1분 19초",
+   "note": "약 6,600만 년 전 중생대 말 경계 점토층에서 이리듐이 주변 암석의 약 30배로 나온 사실로부터 앨버레즈 부자가 소행성 충돌설을 세우고, 1991년 칙술루브 충돌구로 확인되기까지의 과정을 다룹니다. 경계층 위아래의 화석 변화, 세계 여러 곳에서 같은 층이 나타나는 지층 대비, 충돌 뒤 광합성 중단과 먹이 사슬 붕괴로 이어진 대멸종을 정리합니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-2",
+     "pages": "integrated-science-2-yt735f",
+     "unit": "1-1",
+     "n": "01"
+    },
+    {
+     "repo": "earth-science-2",
+     "pages": "earth-science-2-vm2vds",
+     "unit": "2-1",
+     "n": "03"
+    },
+    {
+     "repo": "earth-science-2",
+     "pages": "earth-science-2-vm2vds",
+     "unit": "2-1",
+     "n": "02"
+    },
+    {
+     "repo": "science-inquiry-1",
+     "pages": "science-inquiry-1-ha7iz5",
+     "unit": "1-1",
+     "n": "02"
+    },
+    {
+     "repo": "planet-space-1",
+     "pages": "planet-space-1-89nvyr",
+     "unit": "1-1",
+     "n": "03"
+    }
+   ]
+  },
+  {
+   "id": "46hNcvB2v3s",
+   "url": "https://youtube.com/shorts/46hNcvB2v3s",
+   "title": "비행기에서 본 무지개는 왜 동그라미일까?",
+   "label": "무지개(빗방울 속 빛의 굴절·반사와 분산) 영상",
+   "dur": "1분 0초",
+   "note": "햇빛이 빗방울 속에서 굴절·반사되며 색깔마다 꺾이는 각도가 달라지는 분산 때문에 무지개가 생기고, 무지개가 관찰자의 눈을 꼭짓점으로 하는 약 42도 빛의 원뿔이라 걸어가도 닿지 않는 이유를 다룹니다. 데카르트가 물 채운 유리공을 빗방울 모형으로 써서 무지개를 탐구한 과정과, 비행기에서는 원 전체가 보이는 이유를 정리합니다.",
+   "targets": [
+    {
+     "repo": "science-inquiry-1",
+     "pages": "science-inquiry-1-ha7iz5",
+     "unit": "1-4",
+     "n": "02"
+    },
+    {
+     "repo": "science-inquiry-1",
+     "pages": "science-inquiry-1-ha7iz5",
+     "unit": "1-1",
      "n": "02"
     }
    ]
