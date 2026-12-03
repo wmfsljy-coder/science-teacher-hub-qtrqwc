@@ -128,7 +128,7 @@ export default async function BoardCoursePage({ params }: PageProps<"/board/[rep
                         <BoardVideos
                           name={`${u.chapter} ${b.n} ${b.name}`}
                           videos={(b.videos || [])
-                            .map((v) => ({ id: ytId(v.url), url: v.url, title: v.title, label: v.label }))
+                            .map((v) => ({ id: ytId(v.url), url: v.url, title: v.title, label: v.label, role: v.role, beyond: v.beyond }))
                             .filter((v) => v.id)}
                         />
                         <a href={`${u.play}${b.board}?s=1`} target="_blank" rel="noopener" className={pill}>

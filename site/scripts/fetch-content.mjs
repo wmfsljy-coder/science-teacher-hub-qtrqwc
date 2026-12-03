@@ -217,9 +217,11 @@ for (const c of courses) {
         const form = fs.existsSync(path.join(ud, `form-${n}.html`)) ? `form-${n}.html` : null;
         const videos = [];
         if (video) videos.push({ url: video, title: videoTitle || "정리 영상", label: "유튜브 영상" });
-        for (const v of VIDEOS) for (const tg of v.targets || []) if (tg.repo === c.repo && tg.unit === slug && tg.n === n && !videos.some((x) => x.url === v.url)) videos.push({ url: v.url, title: v.title, label: v.label || "유튜브 영상" });
+        for (const v of VIDEOS) for (const tg of v.targets || []) if (tg.repo === c.repo && tg.unit === slug && tg.n === n && !videos.some((x) => x.url === v.url)) videos.push({ url: v.url, title: v.title, label: v.label || "유튜브 영상", role: tg.role || "", beyond: v.beyond || "" });
         /* 메타 영상이 목록에도 있으면 목록 이름표를 씀 */
         for (const x of videos) { const hit = VIDEOS.find((v) => v.url === x.url); if (hit && hit.label) x.label = hit.label; }
+        /* 연결 종류(role): 핵심(성취기준과 바로 맞음) 먼저, 도입(흥미 끌기·적용)은 뒤로 */
+        videos.sort((a, b) => (a.role === "도입" ? 1 : 0) - (b.role === "도입" ? 1 : 0));
         return { n, name, board: m[0], sheet, form, video, videoTitle, videos };
       });
 
@@ -290,9 +292,9 @@ out.videos = VIDEOS.slice()
       const same = (a) => Number(a) === Number(tg.n);
       /* 영상 모음의 소단원 이름은 예전과 똑같이(Pages 이름 열쇠) — 영상 화면 결과가 바뀌지 않게 */
       const sec = ((SECTIONS[`${pg(c)}/${u.slug}`] || []).find((s) => same(s[0])) || [])[1] || (u.boards.find((b) => same(b.n)) || {}).name || "";
-      units.push({ course: c.name, color: c.color, chapter: tg.unit, n: tg.n, section: sec, title: u.title, play: u.play });
+      units.push({ course: c.name, color: c.color, chapter: tg.unit, n: tg.n, section: sec, title: u.title, play: u.play, role: tg.role || "" });
     }
-    return { id, url: v.url || `https://youtube.com/shorts/${id}`, title: v.title || "", label: v.label || "", dur: v.dur || "", note: v.note || "", units };
+    return { id, url: v.url || `https://youtube.com/shorts/${id}`, title: v.title || "", label: v.label || "", dur: v.dur || "", note: v.note || "", beyond: v.beyond || "", units };
   })
   .filter(Boolean);
 console.log(`영상 모음: ${out.videos.length}편`);

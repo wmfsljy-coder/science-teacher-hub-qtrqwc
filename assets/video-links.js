@@ -12,6 +12,14 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function has(root, url) { return !!(root && root.querySelector('a[href="' + url + '"]')); }
   function vid(v) { return v.id || ((String(v.url || "").match(/(?:shorts\/|v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1]) || ""; }
+  /* 연결 종류(data/videos.json targets[].role): 핵심 = 성취기준과 바로 맞음, 도입 = 수업 시작 맛보기·적용. beyond = 교육과정 밖 내용 안내 */
+  function chip(role) {
+    if (role === "핵심") return "<span style='display:inline-block;margin-right:6px;padding:1px 6px;border-radius:6px;background:#0d9488;color:#fff;font-size:12px;font-weight:800;vertical-align:middle'>핵심</span>";
+    if (role === "도입") return "<span style='display:inline-block;margin-right:6px;padding:0 5px;border-radius:6px;border:2px solid #f59e0b;color:#b45309;font-size:12px;font-weight:800;vertical-align:middle'>도입</span>";
+    return "";
+  }
+  function beyondHtml(v, color) { return v.beyond ? "<span style='display:block;margin-top:4px;font-size:13px;line-height:1.45;font-weight:700;color:" + (color || "#b45309") + "'>📌 " + esc(v.beyond) + "</span>" : ""; }
+  function byRole(a, b) { return (a.role === "도입" ? 1 : 0) - (b.role === "도입" ? 1 : 0); }
 
   /* 탭 목록 맨 위(00 들어가기 앞)에 '▶ 영상 모음' 탭: 이 단원에 걸린 영상을 소단원별로 보여 주고, 누르면 그 자리에서 틉니다(단원 화면을 떠나지 않음). */
   function videoTab(list) {
@@ -51,11 +59,11 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
       var tb = document.querySelector('.tab-btn[data-sec="' + n + '"]');
       var name = tb ? tb.textContent.replace(/^\s*\d+\s*/, "").trim() : "";
       html += "<div class='vt-sec'>" + esc(n) + (name ? " " + esc(name) : "") + "</div><div class='vt-list'>";
-      list.filter(function (x) { return x.n === n; }).forEach(function (x) {
+      list.filter(function (x) { return x.n === n; }).sort(byRole).forEach(function (x) {
         var parts = String(x.v.title || "").split("|"), main = (parts[0] || "").trim(), sub = (parts[1] || "").trim();
         html += "<div class='vt-card' data-id='" + x.id + "'><button type='button' class='vt-head' aria-expanded='false'>" +
           "<img src='https://i.ytimg.com/vi/" + x.id + "/oardefault.jpg' alt='' loading='lazy' onerror=\"if(!this.dataset.fb){this.dataset.fb=1;this.src='https://i.ytimg.com/vi/" + x.id + "/default.jpg'}\">" +
-          "<span style='flex:1;min-width:0'><span class='vt-t'>" + esc(main) + "</span><span class='vt-s'>" + esc([sub, x.v.dur].filter(Boolean).join(" · ")) + "</span></span>" +
+          "<span style='flex:1;min-width:0'><span class='vt-t'>" + chip(x.role) + esc(main) + "</span><span class='vt-s'>" + esc([sub, x.v.dur].filter(Boolean).join(" · ")) + "</span>" + beyondHtml(x.v) + "</span>" +
           "<span class='vt-play'>\u25B6 보기</span></button><div class='vt-body' hidden></div></div>";
       });
       html += "</div>";
@@ -133,8 +141,8 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
     function show(i) {
       var it = list[i];
       player.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + it.id + '?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="' + esc(it.v.title) + '"></iframe>';
-      var h = '<div class="bv-t">' + esc(it.v.title) + '</div><div class="bv-n">' + esc(it.v.note || "") + (it.v.dur ? " (" + esc(it.v.dur) + ")" : "") + "</div>";
-      if (list.length > 1) list.forEach(function (o, j) { h += '<button type="button" class="bv-pick" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><img alt="" src="https://i.ytimg.com/vi/' + o.id + '/hqdefault.jpg">' + esc(o.v.label || o.v.title) + "</button>"; });
+      var h = '<div class="bv-t">' + chip(it.role) + esc(it.v.title) + '</div><div class="bv-n">' + esc(it.v.note || "") + (it.v.dur ? " (" + esc(it.v.dur) + ")" : "") + beyondHtml(it.v, "#fcd34d") + "</div>";
+      if (list.length > 1) list.forEach(function (o, j) { h += '<button type="button" class="bv-pick" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + '><img alt="" src="https://i.ytimg.com/vi/' + o.id + '/hqdefault.jpg">' + (o.role ? esc(o.role) + " · " : "") + esc(o.v.label || o.v.title) + "</button>"; });
       h += '<a class="bv-a" href="' + esc(it.v.url) + '" target="_blank" rel="noopener">\uC720\uD29C\uBE0C\uC5D0\uC11C \uC5F4\uAE30 \u2197</a>';
       side.innerHTML = h;
     }
@@ -160,16 +168,16 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
       var bl = [];
       d.videos.slice().reverse().forEach(function (v) {
         var id = vid(v); if (!id) return;
-        (v.targets || []).forEach(function (tg) { if (tg.pages === pages && tg.unit === unit && String(tg.n) === bm[1]) bl.push({ v: v, id: id }); });
+        (v.targets || []).forEach(function (tg) { if (tg.pages === pages && tg.unit === unit && String(tg.n) === bm[1]) bl.push({ v: v, id: id, role: tg.role || "" }); });
       });
-      boardVideos(bl);
+      boardVideos(bl.sort(byRole));
       return;
     }
     var mine = [];
     d.videos.slice().reverse().forEach(function (v) {
       var id = vid(v); if (!id) return;
       (v.targets || []).forEach(function (tg) {
-        if (tg.pages === pages && tg.unit === unit && tg.n) mine.push({ v: v, id: id, n: String(tg.n) });
+        if (tg.pages === pages && tg.unit === unit && tg.n) mine.push({ v: v, id: id, n: String(tg.n), role: tg.role || "" });
       });
     });
     videoTab(mine);
@@ -183,8 +191,8 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
           var host = scenes.length ? scenes[scenes.length - 1] : panel;
           var card = document.createElement("div");
           card.className = "info-card"; card.setAttribute("data-video", v.id || ""); card.style.margin = "0 0 14px";
-          card.innerHTML = "\uD83C\uDFAC <b>영상으로 다시 보기</b> — 「" + esc(v.title) + "」" + (v.dur ? " (" + esc(v.dur) + ", 교실 너머 과학)" : "") +
-            "<br>" + esc(v.note || "이야기를 먼저 해결한 뒤에 보면 정리에 도움이 됩니다.") +
+          card.innerHTML = "\uD83C\uDFAC " + chip(tg.role) + "<b>" + (tg.role === "도입" ? "더 생각해 볼 영상" : "영상으로 다시 보기") + "</b> — 「" + esc(v.title) + "」" + (v.dur ? " (" + esc(v.dur) + ", 교실 너머 과학)" : "") +
+            "<br>" + esc(v.note || "이야기를 먼저 해결한 뒤에 보면 정리에 도움이 됩니다.") + beyondHtml(v) +
             '<br><a class="btn primary" href="' + esc(v.url) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;text-decoration:none">\u25B6 유튜브에서 영상 보기</a>';
           var sc = host.querySelector(":scope > .stage-card");
           if (sc) host.insertBefore(card, sc); else host.appendChild(card);
@@ -195,7 +203,7 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
           var br = row.querySelector(".btn-row") || row;
           var a = document.createElement("a");
           a.className = "btn"; a.href = v.url; a.target = "_blank"; a.rel = "noopener"; a.style.textDecoration = "none";
-          a.textContent = "\u25B6\uFE0F " + (v.label || "유튜브 영상");
+          a.textContent = "\u25B6\uFE0F " + (tg.role ? tg.role + " · " : "") + (v.label || "유튜브 영상");
           br.appendChild(a);
         }
       });

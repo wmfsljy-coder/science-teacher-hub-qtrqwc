@@ -39,10 +39,12 @@
       var id = vid(v); if (!id) return;
       var seen = {};
       (v.targets || []).forEach(function (tg) {
-        if (tg.pages !== pages || seen[tg.unit]) return;
-        seen[tg.unit] = 1;
+        if (tg.pages !== pages) return;
+        /* 같은 단원에 여러 소단원이 걸리면 한 번만, 하나라도 핵심이면 핵심 */
+        if (seen[tg.unit]) { if (tg.role === "핵심") seen[tg.unit].role = "핵심"; return; }
         if (!byUnit[tg.unit]) { byUnit[tg.unit] = []; order.push(tg.unit); }
-        byUnit[tg.unit].push({ v: v, id: id });
+        seen[tg.unit] = { v: v, id: id, role: tg.role || "" };
+        byUnit[tg.unit].push(seen[tg.unit]);
       });
       if (Object.keys(seen).length) total++;
     });
@@ -56,17 +58,19 @@
     var pos = {}; cards.forEach(function (a, i) { pos[unitOf(a)] = i; });
     order.sort(function (a, b) { return (pos[a] == null ? 99 : pos[a]) - (pos[b] == null ? 99 : pos[b]); });
 
-    var html = '<p class="cv-hint">단원별 관련 영상입니다. 고르면 유튜브 쇼츠로 열립니다.</p>';
+    var html = '<p class="cv-hint">단원별 관련 영상입니다. 핵심은 개념 정리, 도입은 수업 시작 맛보기용이에요. 고르면 유튜브 쇼츠로 열립니다.</p>';
     order.forEach(function (u) {
       var card = cards.filter(function (a) { return unitOf(a) === u; })[0];
       var ch = card && card.querySelector(".chapter"), h3 = card && card.querySelector("h3");
       html += '<div class="cv-unit">' + esc(ch ? ch.textContent.trim() : u) + (h3 ? " " + esc(h3.textContent.trim()) : "") + "</div><div class=\"cv-list\">";
-      byUnit[u].forEach(function (x) {
+      byUnit[u].sort(function (a, b) { return (a.role === "도입" ? 1 : 0) - (b.role === "도입" ? 1 : 0); }).forEach(function (x) {
+        var chip = x.role === "핵심" ? "<span style='display:inline-block;margin-right:6px;padding:1px 6px;border-radius:6px;background:#0d9488;color:#fff;font-size:12px;font-weight:800;vertical-align:middle'>핵심</span>" :
+          x.role === "도입" ? "<span style='display:inline-block;margin-right:6px;padding:0 5px;border-radius:6px;border:2px solid #f59e0b;color:#b45309;font-size:12px;font-weight:800;vertical-align:middle'>도입</span>" : "";
         var parts = String(x.v.title || "").split("|"), main = (parts[0] || "").trim(), sub = (parts[1] || "").trim();
         var meta = [sub, x.v.dur].filter(Boolean).join(" · ");
         html += '<a class="cv-item" href="https://youtube.com/shorts/' + x.id + '" target="_blank" rel="noopener">' +
           '<img src="https://i.ytimg.com/vi/' + x.id + '/oardefault.jpg" alt="" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=\'https://i.ytimg.com/vi/' + x.id + '/default.jpg\'}">' +
-          '<span class="cv-txt"><span class="cv-t">' + esc(main) + "</span>" + (meta ? '<span class="cv-s">' + esc(meta) + "</span>" : "") + "</span>" +
+          '<span class="cv-txt"><span class="cv-t">' + chip + esc(main) + "</span>" + (meta ? '<span class="cv-s">' + esc(meta) + "</span>" : "") + "</span>" +
           '<span class="cv-go" aria-hidden="true">쇼츠 ↗</span></a>';
       });
       html += "</div>";

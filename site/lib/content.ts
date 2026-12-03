@@ -27,7 +27,7 @@ export const KIT_URL = OPEN ? (GITHUB ? `${GITHUB}/blob/HEAD/KIT.md` : `${BASE}/
 export type FlowStep = { label: string; kind: "intro" | "story" | "step" };
 /** 칠판모드 한 소단원: 번호(01…), 소단원 이름, 단원 폴더 안 파일 이름(칠판 강의 화면 · 같은 번호의 개념정리 학습지 · 형성평가) */
 /** video: 정리 영상(유튜브) 주소 · videoTitle: 영상 제목 — board-0N.html 의 sth-video 메타에서 읽음 */
-export type Board = { n: string; name: string; board: string; sheet: string | null; form?: string | null; video?: string | null; videoTitle?: string | null; videos?: { url: string; title: string; label: string }[] };
+export type Board = { n: string; name: string; board: string; sheet: string | null; form?: string | null; video?: string | null; videoTitle?: string | null; videos?: { url: string; title: string; label: string; role?: string; beyond?: string }[] };
 export type Standard = { code: string; text: string };
 export type Period = { n: number; title: string; topic: string; terms: string[] };
 export type Counts = {
@@ -85,8 +85,10 @@ export type Course = {
 };
 
 /** 첫 화면 '유튜브 영상 모음' 한 편 — 허브 data/videos.json 을 fetch-content 가 새것부터 정리(연결 단원 이름·주소 포함) */
-export type VideoUnit = { course: string; color: string; chapter: string; n: string; section: string; title: string; play: string };
-export type Video = { id: string; url: string; title: string; label: string; dur: string; note: string; units: VideoUnit[] };
+/* role: 핵심(성취기준과 바로 맞음) · 도입(흥미 끌기·적용) — data/videos.json targets[].role */
+export type VideoUnit = { course: string; color: string; chapter: string; n: string; section: string; title: string; play: string; role?: string };
+/* beyond: 교육과정 밖 내용 안내(있을 때만) */
+export type Video = { id: string; url: string; title: string; label: string; dur: string; note: string; beyond?: string; units: VideoUnit[] };
 
 type Generated = { generatedAt: string; courses: Course[]; videos?: Video[] };
 

@@ -8,7 +8,16 @@
  */
 import { useState, type ReactNode } from "react";
 
-export type UnitVideo = { id: string; title: string; dur: string; secs: string[] };
+/* role: 핵심(성취기준과 바로 맞음)·도입(흥미 끌기·적용) · beyond: 교육과정 밖 내용 안내 */
+export type UnitVideo = { id: string; title: string; dur: string; secs: string[]; role?: string; beyond?: string };
+
+export function RoleChip({ role }: { role?: string }) {
+  if (role === "핵심")
+    return <span className="mr-1.5 inline-block rounded-md bg-teal-600 px-1.5 py-0.5 align-middle text-xs font-extrabold text-white">핵심</span>;
+  if (role === "도입")
+    return <span className="mr-1.5 inline-block rounded-md border-2 border-amber-500 px-1.5 py-0 align-middle text-xs font-extrabold text-amber-700 dark:text-amber-300">도입</span>;
+  return null;
+}
 
 export default function UnitVideos({ videos, unitTitle, children }: { videos: UnitVideo[]; unitTitle: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -46,7 +55,7 @@ export default function UnitVideos({ videos, unitTitle, children }: { videos: Un
       {open && videos.length > 0 && (
         <div id={panelId} className="mt-3 rounded-2xl border-2 border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-950">
           <p className="px-2 pb-1.5 pt-1 text-sm font-bold text-slate-500 dark:text-slate-400">
-            이 단원 관련 영상 {videos.length}편 · 고르면 유튜브 쇼츠로 열립니다
+            이 단원 관련 영상 {videos.length}편 · 핵심은 개념 정리, 도입은 수업 시작 맛보기용 · 고르면 유튜브 쇼츠로 열립니다
           </p>
           <ul className="space-y-1.5">
             {videos.map((v) => {
@@ -76,10 +85,13 @@ export default function UnitVideos({ videos, unitTitle, children }: { videos: Un
                       className="h-14 w-14 shrink-0 rounded-lg object-cover"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-base font-bold leading-snug break-keep">{main}</span>
+                      <span className="block text-base font-bold leading-snug break-keep"><RoleChip role={v.role} />{main}</span>
                       <span className="mt-0.5 block text-sm leading-snug text-slate-500 break-keep dark:text-slate-400">
                         {[sub, v.secs.join(" · "), v.dur].filter(Boolean).join(" · ")}
                       </span>
+                      {v.beyond && (
+                        <span className="mt-0.5 block text-sm leading-snug text-amber-700 break-keep dark:text-amber-300">📌 {v.beyond}</span>
+                      )}
                     </span>
                     <span aria-hidden className="shrink-0 rounded-lg bg-red-600 px-2 py-1 text-sm font-bold text-white">
                       쇼츠 ↗

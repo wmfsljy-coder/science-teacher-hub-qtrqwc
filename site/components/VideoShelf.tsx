@@ -13,15 +13,18 @@ import { card, tone } from "@/lib/ui";
 
 /* 같은 과목·단원에 여러 소단원이 걸리면 이름표 하나로 묶음 */
 function groupUnits(units: VideoUnit[]) {
-  const map = new Map<string, { u: VideoUnit; secs: string[] }>();
+  const map = new Map<string, { u: VideoUnit; secs: string[]; core: boolean }>();
   for (const u of units) {
     const k = `${u.course}|${u.chapter}`;
     const sec = `${u.n} ${u.section}`.trim();
     const hit = map.get(k);
-    if (hit) hit.secs.push(sec);
-    else map.set(k, { u, secs: [sec] });
+    if (hit) {
+      hit.secs.push(sec);
+      if (u.role === "핵심") hit.core = true;
+    } else map.set(k, { u, secs: [sec], core: u.role === "핵심" });
   }
-  return [...map.values()];
+  /* 핵심 연결 단원을 앞으로 */
+  return [...map.values()].sort((a, b) => Number(b.core) - Number(a.core));
 }
 
 export default function VideoShelf({ videos }: { videos: Video[] }) {
@@ -46,6 +49,9 @@ export default function VideoShelf({ videos }: { videos: Video[] }) {
 
   return (
     <section aria-label="유튜브 영상 목록" className={`${card} p-4 sm:p-5`}>
+      <p className="mb-3 text-sm font-bold text-slate-500 break-keep dark:text-slate-400">
+        ★ 단원은 성취기준과 바로 맞는 핵심 연결, 나머지는 수업 시작 맛보기(도입)용이에요. 📌는 교육과정 밖 내용 안내예요.
+      </p>
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {videos.map((v) => {
           const [main, sub] = v.title.split("|").map((s) => s.trim());
@@ -91,16 +97,17 @@ export default function VideoShelf({ videos }: { videos: Video[] }) {
               <div className="flex flex-1 flex-col gap-2 p-3">
                 <p className="text-base font-bold leading-snug break-keep">{main}</p>
                 {sub && <p className="-mt-1 text-sm leading-snug text-slate-500 break-keep dark:text-slate-400">{sub}</p>}
+                {v.beyond && <p className="-mt-1 text-sm leading-snug text-amber-700 break-keep dark:text-amber-300">📌 {v.beyond}</p>}
                 {v.units.length > 0 && (
                   <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
-                    {groupUnits(v.units).map(({ u, secs }) => (
+                    {groupUnits(v.units).map(({ u, secs, core }) => (
                       <a
                         key={`${u.course}-${u.chapter}`}
                         href={u.play}
-                        title={`${u.course} ${u.chapter} ${u.title} · ${secs.join(", ")}`}
+                        title={`${core ? "핵심" : "도입"} · ${u.course} ${u.chapter} ${u.title} · ${secs.join(", ")}`}
                         className={`inline-flex min-h-9 items-center rounded-xl px-2.5 text-sm font-bold transition hover:opacity-80 focus-visible:outline-4 focus-visible:outline-teal-500 ${tone(u.color).badge}`}
                       >
-                        {u.course} {u.chapter}
+                        {core ? "★ " : ""}{u.course} {u.chapter}
                       </a>
                     ))}
                   </div>

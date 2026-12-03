@@ -6,8 +6,10 @@
  * 영상이 여러 편이면 플레이어 아래 그림 단추로 바꿔 봅니다. 연결된 영상이 없으면 흐린 '영상 준비 중' 표시만 둡니다.
  */
 import { useEffect, useState } from "react";
+import { RoleChip } from "@/components/UnitVideos";
 
-export type BoardVideo = { id: string; url: string; title: string; label: string };
+/* role: 핵심·도입 · beyond: 교육과정 밖 내용 안내 (data/videos.json) */
+export type BoardVideo = { id: string; url: string; title: string; label: string; role?: string; beyond?: string };
 
 const btn =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-2 border-red-500 bg-white px-3 text-sm font-bold text-red-700 transition hover:bg-red-50 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-teal-500 dark:border-red-400 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40";
@@ -67,8 +69,13 @@ export default function BoardVideos({ videos, name }: { videos: BoardVideo[]; na
           className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4"
         >
           <p onClick={(e) => e.stopPropagation()} className="max-w-[92vw] text-center text-base font-bold text-white">
-            {name} · {cur.title}
+            {name} · <RoleChip role={cur.role} />{cur.title}
           </p>
+          {cur.beyond && (
+            <p onClick={(e) => e.stopPropagation()} className="-mt-1 max-w-[92vw] text-center text-sm font-bold text-amber-300">
+              📌 {cur.beyond}
+            </p>
+          )}
           <div
             onClick={(e) => e.stopPropagation()}
             style={{ height: many ? "min(64vh, calc(92vw * 16 / 9))" : "min(74vh, calc(92vw * 16 / 9))", aspectRatio: "9 / 16" }}
@@ -97,7 +104,7 @@ export default function BoardVideos({ videos, name }: { videos: BoardVideo[]; na
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`https://i.ytimg.com/vi/${v.id}/default.jpg`} alt="" width={48} height={36} className="h-9 w-12 rounded-md object-cover" />
-                  {v.label}
+                  {v.role ? `${v.role} · ` : ""}{v.label}
                 </button>
               ))}
             </div>

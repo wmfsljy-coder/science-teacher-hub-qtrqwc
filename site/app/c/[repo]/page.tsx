@@ -37,7 +37,10 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
         title: v.title,
         dur: v.dur,
         secs: hits.map((h) => `${h.n} ${h.section}`.trim()),
-      }));
+        role: hits.some((h) => h.role === "핵심") ? "핵심" : hits.some((h) => h.role === "도입") ? "도입" : "",
+        beyond: v.beyond || "",
+      }))
+      .sort((a, b) => (a.role === "도입" ? 1 : 0) - (b.role === "도입" ? 1 : 0));
 
   /* 대단원(part)별로 묶기 */
   const groups: { part: string; units: Unit[] }[] = [];
