@@ -35,6 +35,9 @@ const OPEN_SITE = (
 const HUB_DIR = path.resolve(ROOT, process.env.HUB_DIR || "..");
 /* 유튜브 「교실 너머 과학」(옛 와이랩) 영상 ↔ 소단원 연결(허브 data/videos.json). 단원 화면은 assets/video-links.js 가 같은 목록을 읽음 */
 const VIDEOS = (() => { try { return JSON.parse(fs.readFileSync(path.join(HUB_DIR, "data", "videos.json"), "utf8")).videos || []; } catch { return []; } })();
+/* 다른 교과서 대조(교사 전용): 허브 data/textbooks.json — 출판사별 소단원 제목·쪽수, 허브와 다른 점, 보충 카드. 없으면 null(교과서 대조 메뉴·단추가 안 생김).
+ * 시험할 때는 TEXTBOOKS_JSON 으로 다른 파일을 줄 수 있음. 단원 화면은 assets/textbook-teacher.js 가 교사 기기에서만 같은 파일을 읽음 */
+const TEXTBOOKS = (() => { try { return JSON.parse(fs.readFileSync(process.env.TEXTBOOKS_JSON ? path.resolve(process.env.TEXTBOOKS_JSON) : path.join(HUB_DIR, "data", "textbooks.json"), "utf8")); } catch { return null; } })();
 /* 저장소 이름(=GitHub Pages 주소)은 pages, 폴더 이름은 repo (2026-11-09 주소 변경) */
 const pg = (c) => c.pages || c.repo;
 const courses = JSON.parse(fs.readFileSync(path.join(ROOT, "lib", "courses.json"), "utf8"));
@@ -298,6 +301,8 @@ out.videos = VIDEOS.slice()
   })
   .filter(Boolean);
 console.log(`영상 모음: ${out.videos.length}편`);
+out.textbooks = TEXTBOOKS && TEXTBOOKS.units ? TEXTBOOKS : null;
+console.log(out.textbooks ? `교과서 대조: 단원 ${Object.keys(out.textbooks.units).length}개 · 보충 ${Object.keys(out.textbooks.supp || {}).length}개` : "교과서 대조: 자료 없음(data/textbooks.json)");
 
 fs.mkdirSync(path.join(ROOT, "content"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "content", "generated.json"), JSON.stringify(out, null, 1));

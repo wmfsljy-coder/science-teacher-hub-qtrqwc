@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BoardVideos from "@/components/BoardVideos";
+import { BoardTextbookLine } from "@/components/Textbook";
 import { TeacherMark } from "@/components/DeviceMode";
-import { getCourse, getCourses, type Unit } from "@/lib/content";
+import { getCourse, getCourses, getTextbooks, tbNoBook, type Unit } from "@/lib/content";
 import { card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -49,6 +50,10 @@ export default async function BoardCoursePage({ params }: PageProps<"/board/[rep
     if (g) g.units.push(u);
     else groups.push({ part: u.part, units: [u] });
   }
+  /* 다른 교과서 대조(교사 전용): 고른 출판사가 비상이 아니면 소단원 카드에 그 책 쪽수 한 줄 */
+  const tb = getTextbooks();
+  const noBook = tb ? tbNoBook(tb, course.repo) : [];
+  const tbPubs = (u: Unit, n: string) => tb?.units[`${course.repo}/${u.slug}`]?.subs[n]?.pubs;
   const others = getCourses().filter((c) => c.repo !== repo && c.units.some((u) => (u.boards || []).length));
 
   return (
@@ -145,6 +150,7 @@ export default async function BoardCoursePage({ params }: PageProps<"/board/[rep
                           </a>
                         )}
                       </div>
+                      {tb && <BoardTextbookLine pubs={tbPubs(u, b.n)} noBook={noBook} />}
                       {(b.sheet || b.form) && (
                         <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1" data-teacher>
                           {b.sheet && (

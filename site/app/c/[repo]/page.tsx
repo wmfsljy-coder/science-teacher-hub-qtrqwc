@@ -5,7 +5,8 @@ import Counts from "@/components/Counts";
 import QrProjector from "@/components/QrProjector";
 import Thumb from "@/components/Thumb";
 import UnitVideos, { type UnitVideo } from "@/components/UnitVideos";
-import { assetUrl, BASE, getCourse, getCourses, getVideos, OPEN, teacherCourseTargets, type Unit } from "@/lib/content";
+import { UnitTextbook, type UnitTbSub } from "@/components/Textbook";
+import { assetUrl, BASE, getCourse, getCourses, getTextbooks, getVideos, OPEN, tbNoBook, teacherCourseTargets, type Unit } from "@/lib/content";
 import { btnPrimary, btnSecondary, card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -41,6 +42,17 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
         beyond: v.beyond || "",
       }))
       .sort((a, b) => (a.role === "도입" ? 1 : 0) - (b.role === "도입" ? 1 : 0));
+
+  /* 다른 교과서 대조(교사 전용, data/textbooks.json) — 단원 카드의 '📚 교과서 쪽수' */
+  const tb = getTextbooks();
+  const noBook = tb ? tbNoBook(tb, course.repo) : [];
+  const tbSubsOf = (u: Unit): UnitTbSub[] => {
+    const tu = tb?.units[`${course.repo}/${u.slug}`];
+    if (!tu) return [];
+    return Object.entries(tu.subs)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([n, s]) => ({ n, name: s.name, pubs: s.pubs || {}, extra: (s.terms?.length || 0) + (s.deep?.length || 0) + (s.only?.length || 0) + (s.supp?.length || 0) }));
+  };
 
   /* 대단원(part)별로 묶기 */
   const groups: { part: string; units: Unit[] }[] = [];
@@ -154,6 +166,15 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
                     지도안·QR
                   </Link>
                 </UnitVideos>
+                {tb && (
+                  <UnitTextbook
+                    id={`${course.repo}-${u.slug}`}
+                    publishers={tb.publishers}
+                    subs={tbSubsOf(u)}
+                    noBook={noBook}
+                    href={`/textbooks/#${course.repo}-${u.slug}`}
+                  />
+                )}
               </li>
             ))}
           </ul>

@@ -2,7 +2,7 @@ import NoticeFold from "@/components/NoticeFold";
 import HomeBrowser, { type CourseCardData, type SearchItem } from "@/components/HomeBrowser";
 import { TeacherMark } from "@/components/DeviceMode";
 import { ProgressSummary } from "@/components/Progress";
-import { assetUrl, BASE, getCourses, OPEN, SOURCES_URL } from "@/lib/content";
+import { assetUrl, BASE, getCourses, getTextbooks, OPEN, SOURCES_URL } from "@/lib/content";
 
 export default function Home() {
   const courses = getCourses();
@@ -84,7 +84,15 @@ export default function Home() {
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
         <NoticeFold summary={<span>📚 기준 교과서(비상교육 10종) · 이용 안내 · ⚠️ 쓰기 전에 알아 둘 점</span>}>
           <span className="block text-sm font-semibold text-teal-800 dark:text-teal-200">
-            📚 기준 교과서: 2022 개정 교육과정 <b>비상교육</b> 교과서 10종(통합과학1·2, 과학탐구실험1·2, 지구과학, 지구시스템과학, 행성우주과학, 기후변화와 환경생태, 융합과학탐구, 과학의 역사와 문화)의 단원 순서·용어·탐구를 따랐습니다(지구시스템과학·행성우주과학은 한 권을 1·2로 나눠 올렸어요). 다른 출판사 교과서는 단원 순서·용어·쪽수가 다를 수 있어요.
+            📚 기준 교과서: 2022 개정 교육과정 <b>비상교육</b> 교과서 10종(통합과학1·2, 과학탐구실험1·2, 지구과학, 지구시스템과학, 행성우주과학, 기후변화와 환경생태, 융합과학탐구, 과학의 역사와 문화)의 단원 순서·용어·탐구를 따랐습니다(지구시스템과학·행성우주과학은 한 권을 1·2로 나눠 올렸어요). 다른 출판사 교과서는 단원 순서·용어·쪽수가 다를 수 있어요.{getTextbooks() ? (
+              <>
+                {" "}
+                <a className="underline underline-offset-2 hover:text-teal-950 dark:hover:text-white" href={`${BASE}/textbooks/`}>
+                  📚 교과서 대조
+                </a>
+                에서 출판사별 쪽수를 볼 수 있어요(교사용).
+              </>
+            ) : null}
           </span>
           <span className="mt-1 block text-sm font-semibold text-teal-800 dark:text-teal-200">
             2022 개정 교육과정 기반 보조 자료(교과서를 대신하지 않습니다) · 그림 일부는 AI로 만들었습니다 · 자료 출처는{" "}
