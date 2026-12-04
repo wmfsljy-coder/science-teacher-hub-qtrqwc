@@ -4,22 +4,20 @@ import "./globals.css";
 import ThemeToggle from "@/components/ThemeToggle";
 import FontSize from "@/components/FontSize";
 import { ClassOnly, ClassStatus } from "@/components/ClassConnect";
-import { BASE, getTextbooks, GITHUB, KIT_URL, OPEN, SOURCES_URL } from "@/lib/content";
+import { BASE, GITHUB, KIT_URL, OPEN, SOURCES_URL } from "@/lib/content";
 
 /* 위쪽 메뉴(늘 보이는 큰 버튼 한 줄). class/·records/ 는 옛 화면을 옮겨 담은 정적 파일이라 일반 <a>
  * 배포판(OPEN)은 뒷단이 필요한 교사 화면(class/·records/) 메뉴를, 브라우저에서 class-config.js 에 웹 앱 주소가 있을 때만 보여 줍니다(ClassOnly). */
 const NAV_ALL: { href: string; label: string; next?: boolean; backend?: boolean }[] = [
   { href: "/board/", label: "📺 칠판모드", next: true },
   { href: "/videos/", label: "▶️ 영상 모음", next: true },
-  { href: "/textbooks/", label: "📚 교과서 대조", next: true },
   { href: "/resources/", label: "🔎 자료실", next: true },
   { href: "/qr/", label: "📱 QR 모음", next: true },
   { href: `${BASE}/class/`, label: "📊 우리 반(교사)", backend: true },
   { href: `${BASE}/records/`, label: "🗂 학생 기록", backend: true },
   { href: "/maps/", label: "🗺 판 구조 지도", next: true },
 ];
-/* 📚 교과서 대조(교사용)는 data/textbooks.json 이 있을 때만 */
-const NAV = NAV_ALL.filter((n) => n.href !== "/textbooks/" || getTextbooks());
+const NAV = NAV_ALL;
 const navCls =
   "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border-2 border-slate-200 bg-white px-3 text-sm font-bold text-slate-700 hover:border-teal-600 hover:text-teal-800 focus-visible:outline-4 focus-visible:outline-teal-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-400";
 

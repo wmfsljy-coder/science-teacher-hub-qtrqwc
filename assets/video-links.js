@@ -4,16 +4,6 @@
  * 같은 영상 주소가 이미 있으면 건너뜁니다. 목록을 못 읽으면 아무것도 하지 않습니다. */
 /* 사이트 뿌리 주소를 모르는 화면(칠판 강의 등)은 이 파일 주소에서 찾는다(배포판의 깃허브 하위 주소에서도 맞게) */
 window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../", s.src).href; } catch (e) { return ""; } })(document.currentScript || {});
-/* 교사 기기(theme.js 가 정한 STH_TEACHER)의 단원 화면에서만: 다른 교과서 대조 카드(교사 전용) — assets/textbook-teacher.js 를 더 부른다.
- * 학생 기기·칠판 강의(board)·학습지(sheet)·형성평가(form) 화면에서는 부르지 않아 자료도 내려받지 않는다. */
-(function () {
-  try {
-    if (!window.STH_TEACHER || /\/(board|sheet|form)-[^/]*$/.test(location.pathname) || !document.querySelector("section.tab-panel")) return;
-    var s = document.createElement("script");
-    s.src = (window.STH_ROOT || "https://wmfsljy-coder.github.io/science-teacher-hub-qtrqwc/") + "assets/textbook-teacher.js";
-    s.defer = true; document.head.appendChild(s);
-  } catch (e) {}
-})();
 (function () {
   var HUB = "https://wmfsljy-coder.github.io/science-teacher-hub-qtrqwc/";
   var seg = location.pathname.split("/").filter(Boolean);

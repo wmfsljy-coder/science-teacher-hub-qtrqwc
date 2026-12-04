@@ -90,27 +90,7 @@ export type VideoUnit = { course: string; color: string; chapter: string; n: str
 /* beyond: 교육과정 밖 내용 안내(있을 때만) */
 export type Video = { id: string; url: string; title: string; label: string; dur: string; note: string; beyond?: string; units: VideoUnit[] };
 
-/* 다른 교과서 대조(교사 전용) — 허브 data/textbooks.json. 비상은 기준 교과서라 pubs 에 없음 */
-export type TbMatch = { t: string; p: string; fit: string; note?: string };
-export type TbOnly = { pubs?: string[]; t: string; p?: string; note?: string };
-export type TbTerm = { hub: string; book: string; pubs?: string[]; note?: string };
-export type TbSub = { name: string; pubs: Record<string, TbMatch>; terms?: TbTerm[]; deep?: (string | { t: string; note?: string })[]; only?: TbOnly[]; supp?: string[] };
-export type TbUnit = { pages?: string; title: string; subs: Record<string, TbSub>; order?: (string | { pub?: string; note: string })[]; only?: TbOnly[] };
-export type TbBook = { repo: string; subject: string; pub: string; author?: string; complete?: boolean; range?: string };
-export type TbSupp = {
-  title: string;
-  where?: { key: string; n: string; label?: string };
-  why?: string;
-  goal?: string;
-  points?: string[];
-  activity?: string[];
-  check?: { q: string; a: string }[];
-  notes?: string;
-  sources?: string[];
-};
-export type Textbooks = { version: string; note?: string; base: string; publishers: string[]; books: TbBook[]; units: Record<string, TbUnit>; supp?: Record<string, TbSupp> };
-
-type Generated = { generatedAt: string; courses: Course[]; videos?: Video[]; textbooks?: Textbooks | null };
+type Generated = { generatedAt: string; courses: Course[]; videos?: Video[] };
 
 let cache: Generated | null = null;
 
@@ -144,27 +124,6 @@ export function getAllUnits(): Unit[] {
 
 export function getVideos(): Video[] {
   return load().videos ?? [];
-}
-
-/** 다른 교과서 대조(교사 전용). data/textbooks.json 이 없으면 null */
-export function getTextbooks(): Textbooks | null {
-  return load().textbooks ?? null;
-}
-
-/** 이 과목의 대조 단원(키 "<repo>/<단원>") */
-export function tbUnitsOf(tb: Textbooks, repo: string): [string, TbUnit][] {
-  return Object.entries(tb.units).filter(([k]) => k.split("/")[0] === repo);
-}
-
-/** 이 과목에 교과서가 없는 출판사(책 목록에도 없고 대응도 하나도 없음) — 예: 지학사는 통합과학만 */
-export function tbNoBook(tb: Textbooks, repo: string): string[] {
-  const units = tbUnitsOf(tb, repo);
-  return tb.publishers.filter(
-    (p) =>
-      p !== tb.base &&
-      !tb.books.some((b) => b.pub === p && b.repo === repo) &&
-      !units.some(([, u]) => Object.values(u.subs).some((s) => s.pubs && s.pubs[p])),
-  );
 }
 
 export function generatedAt(): string {
