@@ -144,9 +144,15 @@ function scriptAsides(s) {
     const t = readTag(s, i); if (!t) { i++; continue; }
     if (!t.closing && (t.name === "script" || t.name === "style")) { const k = s.toLowerCase().indexOf("</" + t.name, t.end); i = k < 0 ? s.length : k; continue; }
     if (!t.closing && t.name === "aside" && (t.attrs.class || "").split(/\s+/).includes("script")) {
+      /* 안쪽도 같은 방식으로 태그를 읽는다(주석·script·style 안, 따옴표 속 </aside> 는 닫는 태그가 아님) */
       let depth = 1, k = t.end, close = -1;
-      while (depth > 0) { const a = s.toLowerCase().indexOf("<aside", k), b = s.toLowerCase().indexOf("</aside", k);
-        if (b < 0) break; if (a >= 0 && a < b && /[\s>\/]/.test(s[a + 6])) { depth++; k = a + 6; } else { depth--; k = b + 7; if (depth === 0) close = b; } }
+      while (depth > 0 && (k = s.indexOf("<", k)) >= 0) {
+        if (s.startsWith("<!--", k)) { const e = s.indexOf("-->", k + 4); k = e < 0 ? s.length : e + 3; continue; }
+        const u = readTag(s, k); if (!u) { k++; continue; }
+        if (!u.closing && (u.name === "script" || u.name === "style")) { const e = s.toLowerCase().indexOf("</" + u.name, u.end); k = e < 0 ? s.length : e; continue; }
+        if (u.name === "aside") { if (u.closing) { depth--; if (depth === 0) close = k; } else depth++; }
+        k = u.end;
+      }
       if (close < 0) die("칠판 대본 <aside> 가 닫히지 않았어요");
       out.push({ open: t.end, close }); i = close; continue;
     }
@@ -272,8 +278,12 @@ try {
   for (const f of fs.readdirSync(FINAL)) if (f !== ".git") { fs.renameSync(path.join(FINAL, f), path.join(OLD, f)); movedOld.push(f); }
   for (const f of fs.readdirSync(OUT)) { fs.renameSync(path.join(OUT, f), path.join(FINAL, f)); movedNew.push(f); }
 } catch (e) {
-  for (const f of movedNew) fs.rmSync(path.join(FINAL, f), { recursive: true, force: true });
-  for (const f of movedOld) fs.renameSync(path.join(OLD, f), path.join(FINAL, f));
+  /* 되돌리기: 항목마다 따로 시도하고 실패를 모은다. 다 되돌리지 못하면 예전 내용(OLD)을 지우지 않고 위치를 알려 준다 */
+  const fail = [];
+  for (const f of movedNew) { try { fs.rmSync(path.join(FINAL, f), { recursive: true, force: true }); } catch (x) { fail.push(`새 항목 ${f} 빼기: ${x.message}`); } }
+  for (const f of movedOld) { try { fs.renameSync(path.join(OLD, f), path.join(FINAL, f)); } catch (x) { fail.push(`예전 항목 ${f} 돌려놓기: ${x.message}`); } }
+  globalThis.__shsOut = null;
+  if (fail.length) { console.error(fail.join("\n")); console.error(`멈춤: 교체 실패(${e.message}) 뒤 되돌리기도 일부 실패. 예전 내용은 ${OLD}, 새 내용은 ${OUT} 에 남겨 두었어요. 손으로 옮겨 주세요.`); process.exit(1); }
   fs.rmSync(OLD, { recursive: true, force: true }); fs.rmSync(OUT, { recursive: true, force: true });
   die(`출력 폴더 교체에 실패해 예전 내용으로 되돌렸어요: ${e.message}`);
 }

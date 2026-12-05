@@ -466,7 +466,9 @@ function guardOut() {
   const real = (p) => { let q = path.resolve(p), tail = []; while (!fs.existsSync(q) && path.dirname(q) !== q) { tail.unshift(path.basename(q)); q = path.dirname(q); } try { q = fs.realpathSync.native(q); } catch (e) { console.error(`멈춤: 실제 경로를 확인할 수 없어요: ${q}`); process.exit(1); } return path.join(q, ...tail); };
   const inside = (a, b) => { const r = path.relative(real(b), real(a)); return r === "" || (r.split(path.sep)[0] !== ".." && !path.isAbsolute(r)); };
   if (inside(OUT, HUB) || inside(HUB, OUT) || inside(HOME, OUT) || FOLDERS.some((d) => inside(OUT, path.join(HOME, d)))) { console.error(`멈춤: 출력 폴더가 허브·과목 저장소와 겹쳐요: ${OUT}`); process.exit(1); }
-  if (fs.existsSync(OUT) && fs.readdirSync(OUT).some((n) => !KEEP_IN_OUT.has(n)) && !fs.existsSync(path.join(OUT, "KIT.md"))) { console.error(`멈춤: 출력 폴더에 다른 내용이 있어요(배포판이 아님): ${OUT}`); process.exit(1); }
+  /* 배포판 알아보기: KIT.md(연결 키트 안내 제목) + class-config.js(반 연결 설정 안내) + site/ 가 모두 있어야 지운다 */
+  const isOpen = (() => { try { return /우리 학교 연결 키트/.test(fs.readFileSync(path.join(OUT, "KIT.md"), "utf8")) && /우리 학교 연결 설정/.test(fs.readFileSync(path.join(OUT, "class-config.js"), "utf8")) && fs.existsSync(path.join(OUT, "site", "package.json")); } catch { return false; } })();
+  if (fs.existsSync(OUT) && fs.readdirSync(OUT).some((n) => !KEEP_IN_OUT.has(n)) && !isOpen) { console.error(`멈춤: 출력 폴더에 다른 내용이 있어요(배포판이 아님): ${OUT}`); process.exit(1); }
 }
 function cleanOut() {
   guardOut();
