@@ -29,10 +29,14 @@ const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
 const FROM = path.resolve(opt("--from", path.join(HUB, "..", "science-hub-open")));
 const FINAL = path.resolve(opt("--out", path.join(HUB, "..", "science-hub-student")));
 /* 빌드는 새 임시 폴더(OUT)에서 하고, 검사를 통과한 뒤에만 출력 폴더(FINAL)를 바꾼다(코덱스 검수 2026-12-05) */
-const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "science-hub-student-"));
+fs.mkdirSync(path.dirname(FINAL), { recursive: true });
+const OUT = fs.mkdtempSync(path.join(path.dirname(FINAL), ".science-hub-student-build-")); /* 출력과 같은 드라이브(마지막에 이름 바꾸기로 교체) */
+globalThis.__shsOut = OUT;
+const MARK = ".science-hub-student"; /* 이 도구가 만든 출력 폴더 표식 */
+const MARK_TEXT = "science-hub-student build output — _tools/build_student.mjs 가 통째로 다시 만듭니다.\n";
 const BASE = opt("--base", "https://science-hub-student.pages.dev/").replace(/\/?$/, "/");
 const TPL = path.join(HUB, "_tools", "student-template");
-const die = (m) => { console.error("멈춤: " + m); process.exit(1); };
+const die = (m) => { console.error("멈춤: " + m); try { if (globalThis.__shsOut) fs.rmSync(globalThis.__shsOut, { recursive: true, force: true }); } catch {} process.exit(1); };
 
 const courses = JSON.parse(fs.readFileSync(path.join(HUB, "site", "lib", "courses.json"), "utf8"));
 const SUBJECTS = courses.map((c) => c.repo);
@@ -40,13 +44,16 @@ const LANDINGS = [...new Set(courses.map((c) => c.landing).filter(Boolean))];
 if (!fs.existsSync(path.join(FROM, SUBJECTS[0]))) die(`배포판 폴더가 아니에요: ${FROM}`);
 /* 출력 폴더 안전장치(코덱스 검수 2026-12-05): 실제 경로(정션·바로 가기를 푼 경로)로 비교해 원본·허브·과목 저장소와 겹치면 거부,
    이미 내용이 있으면 이 도구가 만든 폴더(student-only.js 있음)일 때만 나중에 바꾼다. 검사 전에는 아무것도 지우지 않는다 */
-const real = (p) => { let q = path.resolve(p), tail = []; while (!fs.existsSync(q) && path.dirname(q) !== q) { tail.unshift(path.basename(q)); q = path.dirname(q); } try { q = fs.realpathSync.native(q); } catch {} return path.join(q, ...tail); };
-const inside = (a, b) => { const r = path.relative(real(b), real(a)); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
+const real = (p) => { let q = path.resolve(p), tail = []; while (!fs.existsSync(q) && path.dirname(q) !== q) { tail.unshift(path.basename(q)); q = path.dirname(q); } try { q = fs.realpathSync.native(q); } catch (e) { die(`실제 경로를 확인할 수 없어요: ${q} (${e.code || e.message})`); } return path.join(q, ...tail); };
+const inside = (a, b) => { const r = path.relative(real(b), real(a)); return r === "" || (r.split(path.sep)[0] !== ".." && !path.isAbsolute(r)); };
 const HOME = path.resolve(HUB, "..");
 function guardFinal() {
   if (inside(FINAL, FROM) || inside(FROM, FINAL) || inside(FINAL, HUB) || inside(HUB, FINAL) || real(FINAL) === real(HOME) || inside(HOME, FINAL)
     || [...SUBJECTS, ...LANDINGS, "science-hub-open", "science-hub-next"].some((d) => inside(FINAL, path.join(HOME, d)))) die(`출력 폴더가 원본·허브·과목 저장소와 겹쳐요: ${FINAL}`);
-  if (fs.existsSync(FINAL) && fs.readdirSync(FINAL).some((f) => f !== ".git") && !fs.existsSync(path.join(FINAL, "student-only.js"))) die(`출력 폴더에 다른 내용이 있어요(학생판이 아님): ${FINAL}`);
+  if (fs.existsSync(FINAL) && fs.readdirSync(FINAL).some((f) => f !== ".git")) {
+    let mark = ""; try { mark = fs.readFileSync(path.join(FINAL, MARK), "utf8"); } catch {}
+    if (mark !== MARK_TEXT) die(`출력 폴더에 다른 내용이 있어요(학생판 표식 ${MARK} 없음): ${FINAL}`);
+  }
 }
 guardFinal();
 
@@ -111,7 +118,43 @@ const SITE = "과학 수업 허브 · 학생용";
 const DESC = "고등학교 과학(통합과학·과학탐구실험·지구과학 등 12과목) 학생용 수업 자료. 이야기·수준별 문제·응용 실험·실제 자료로 혼자 공부하고, 기록은 내 기기에만 남아요.";
 const urls = [];
 let htmlCount = 0;
-const ASIDE_SCRIPT = /(<aside\b[^>]*\bclass\s*=\s*["']?[^"'>]*\bscript\b[^>]*>)[\s\S]*?<\/aside>/gi;
+/* 칠판 선생님 대본 = class 목록에 "script" 가 있는 <aside>. 정규식 대신 태그를 한 글자씩 읽는다(따옴표 안의 >, data-class 같은 다른 속성, 주석·<script>·<style> 안은 건너뜀, aside 안의 aside 깊이).
+   scriptAsides(html) → [{ open: 여는 태그 끝 위치, close: 닫는 태그 시작 위치 }] */
+function readTag(s, i) { /* s[i] === "<" → { name, attrs, end(> 다음), closing } 또는 null */
+  const m = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)/.exec(s.slice(i, i + 40)); if (!m) return null;
+  let j = i + m[0].length; const attrs = {};
+  while (j < s.length) {
+    while (/\s/.test(s[j])) j++;
+    if (s[j] === ">") return { name: m[2].toLowerCase(), attrs, end: j + 1, closing: !!m[1] };
+    if (s[j] === "/" && s[j + 1] === ">") return { name: m[2].toLowerCase(), attrs, end: j + 2, closing: !!m[1] };
+    const n = /^[^\s"'>\/=]+/.exec(s.slice(j, j + 200)); if (!n) { j++; continue; }
+    j += n[0].length; while (/\s/.test(s[j])) j++;
+    let v = "";
+    if (s[j] === "=") { j++; while (/\s/.test(s[j])) j++; const q = s[j];
+      if (q === '"' || q === "'") { const k = s.indexOf(q, j + 1); if (k < 0) return null; v = s.slice(j + 1, k); j = k + 1; }
+      else { const u = /^[^\s>]*/.exec(s.slice(j))[0]; v = u; j += u.length; } }
+    attrs[n[0].toLowerCase()] = v;
+  }
+  return null;
+}
+function scriptAsides(s) {
+  const out = []; let i = 0;
+  while ((i = s.indexOf("<", i)) >= 0) {
+    if (s.startsWith("<!--", i)) { const k = s.indexOf("-->", i + 4); i = k < 0 ? s.length : k + 3; continue; }
+    const t = readTag(s, i); if (!t) { i++; continue; }
+    if (!t.closing && (t.name === "script" || t.name === "style")) { const k = s.toLowerCase().indexOf("</" + t.name, t.end); i = k < 0 ? s.length : k; continue; }
+    if (!t.closing && t.name === "aside" && (t.attrs.class || "").split(/\s+/).includes("script")) {
+      let depth = 1, k = t.end, close = -1;
+      while (depth > 0) { const a = s.toLowerCase().indexOf("<aside", k), b = s.toLowerCase().indexOf("</aside", k);
+        if (b < 0) break; if (a >= 0 && a < b && /[\s>\/]/.test(s[a + 6])) { depth++; k = a + 6; } else { depth--; k = b + 7; if (depth === 0) close = b; } }
+      if (close < 0) die("칠판 대본 <aside> 가 닫히지 않았어요");
+      out.push({ open: t.end, close }); i = close; continue;
+    }
+    i = t.end;
+  }
+  return out;
+}
+function stripScripts(s) { for (const a of scriptAsides(s).reverse()) s = s.slice(0, a.open) + s.slice(a.close); return s; }
 function walk(dir) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     if (f.name === ".git") continue;
@@ -123,7 +166,7 @@ function walk(dir) {
     let s = fs.readFileSync(p, "utf8");
     s = s.replace(/<script src="[^"]*pwa\.js"[^>]*><\/script>\s*/g, "");
     s = patchText(s.replace(/<p class="teacher-note">[\s\S]*?<\/p>\s*/g, "")); /* 교사용 안내 줄(교사 미리 보기·칠판·정답 링크)은 학생판에 넣지 않음 */
-    s = s.replace(ASIDE_SCRIPT, "$1</aside>"); /* 칠판 선생님 대본 글은 학생판에 넣지 않음(따옴표·속성 순서에 상관없이) */
+    s = stripScripts(s); /* 칠판 선생님 대본 글은 학생판에 넣지 않음 */
     const title = (s.match(/<title>([^<]*)<\/title>/) || [])[1] || SITE;
     let head = `<script src="${up}student-only.js"></script>`;
     if (!/name="description"/.test(s)) head += `<meta name="description" content="${esc(title.replace(/\s*—\s*관측 스테이션$/, "") + " — 고등학교 과학 학생용 수업 자료(이야기·문제·실험)")}">`;
@@ -194,7 +237,7 @@ if (patchCount.some((n) => n < 1)) bad.push(`교사 모드 끄기 패치가 맞�
 const FORBID = [/웅천/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/i, /AKfycb[0-9A-Za-z_-]{10,}/, /AIzaSy/, /-(m5s9xt|yt735f|ha7iz5|wc25wp|vm2vds|n87d3q|yd8mc7|89nvyr|v7c45w|unsp9m|t8ryq8|ux3gtk)\b/i];
 const NOT_ALLOWED = /(^|\/)(lesson\.md|class|records|class-kit|connect|resources|changelog|site|_tools|share-backend[^/]*)(\/|$)|^(pwa\.js|sw\.js|offline-manifest\.json|kit\.md|claude\.md|changelog\.md|agents\.md)$/i;
 const OK_EXT = /\.(html|js|css|json|webp|png|jpe?g|svg|gif|kml|txt|xml|yml)$/i;
-const OK_ROOT = new Set(["LICENSE", "SOURCES.md", "README.md", ".nojekyll", "_headers"]);
+const OK_ROOT = new Set(["LICENSE", "SOURCES.md", "README.md", ".nojekyll", "_headers", MARK]);
 let files = 0, bytes = 0;
 (function scan(dir) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -210,7 +253,7 @@ let files = 0, bytes = 0;
       if (/\.html$/i.test(f.name)) {
         if (!/<script src="(\.\.\/)*student-only\.js"/.test(s.slice(0, 2000))) bad.push(`${rel}: student-only.js 가 머리 맨 앞에 없음`);
         if (/teacher-note|[?&]open=1/i.test(s)) bad.push(`${rel}: 교사 안내·교사 미리 보기 링크`);
-        if (/<aside\b[^>]*\bscript\b[^>]*>(?!<\/aside>)/i.test(s)) bad.push(`${rel}: 칠판 선생님 대본(비어 있지 않음)`);
+        if (scriptAsides(s).some((a) => a.close > a.open)) bad.push(`${rel}: 칠판 선생님 대본(비어 있지 않음)`);
       }
       if (/\.(js|html)$/i.test(f.name) && /getItem\(["']sth-(teacher|class-conn)["']\)|\[\?&\]open=1\/\.test|get\(["']open["']\)/.test(s)) bad.push(`${rel}: 교사 표시·반 연결·교사 미리 보기를 읽는 코드`);
       if (/\.js$/i.test(f.name)) { const m = s.match(/["'][^"'\n]*[?&]open=1[^"'\n]*["']|HUB \+ "(u|c)\/"/); if (m) bad.push(`${rel}: 교사 미리 보기·지도안 주소를 만드는 코드 ${m[0].slice(0, 60)}`); }
@@ -219,10 +262,21 @@ let files = 0, bytes = 0;
 })(OUT);
 if (bad.length) { console.error(bad.slice(0, 40).join("\n")); fs.rmSync(OUT, { recursive: true, force: true }); die(`검사에 걸린 곳 ${bad.length}개(출력 폴더는 그대로 둠)`); }
 
-/* 5. 검사를 통과했을 때만 출력 폴더 바꾸기(.git 은 남김) */
+/* 5. 검사를 통과했을 때만 출력 폴더 바꾸기(.git 은 남김). 옛 내용은 지우지 않고 옆 폴더로 옮겨 두었다가, 새 내용이 다 들어간 뒤에 지운다. 중간에 실패하면 되돌린다 */
+fs.writeFileSync(path.join(OUT, MARK), MARK_TEXT);
 guardFinal();
 fs.mkdirSync(FINAL, { recursive: true });
-for (const f of fs.readdirSync(FINAL)) if (f !== ".git") fs.rmSync(path.join(FINAL, f), { recursive: true, force: true });
-fs.cpSync(OUT, FINAL, { recursive: true });
+const OLD = fs.mkdtempSync(path.join(path.dirname(FINAL), ".science-hub-student-old-"));
+const movedOld = [], movedNew = [];
+try {
+  for (const f of fs.readdirSync(FINAL)) if (f !== ".git") { fs.renameSync(path.join(FINAL, f), path.join(OLD, f)); movedOld.push(f); }
+  for (const f of fs.readdirSync(OUT)) { fs.renameSync(path.join(OUT, f), path.join(FINAL, f)); movedNew.push(f); }
+} catch (e) {
+  for (const f of movedNew) fs.rmSync(path.join(FINAL, f), { recursive: true, force: true });
+  for (const f of movedOld) fs.renameSync(path.join(OLD, f), path.join(FINAL, f));
+  fs.rmSync(OLD, { recursive: true, force: true }); fs.rmSync(OUT, { recursive: true, force: true });
+  die(`출력 폴더 교체에 실패해 예전 내용으로 되돌렸어요: ${e.message}`);
+}
+fs.rmSync(OLD, { recursive: true, force: true });
 fs.rmSync(OUT, { recursive: true, force: true });
 console.log(`학생용 배포판 완성: ${FINAL}\n화면 ${htmlCount}개 · 파일 ${files}개 · ${(bytes / 1048576).toFixed(1)}MB · 사이트 지도 주소 ${urls.length + 1}개 · 검사 0건`);
