@@ -19,6 +19,7 @@
  * 커밋·푸시는 하지 않습니다(.git 은 그대로 둠).
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +27,9 @@ const HUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
 const FROM = path.resolve(opt("--from", path.join(HUB, "..", "science-hub-open")));
-const OUT = path.resolve(opt("--out", path.join(HUB, "..", "science-hub-student")));
+const FINAL = path.resolve(opt("--out", path.join(HUB, "..", "science-hub-student")));
+/* 빌드는 새 임시 폴더(OUT)에서 하고, 검사를 통과한 뒤에만 출력 폴더(FINAL)를 바꾼다(코덱스 검수 2026-12-05) */
+const OUT = fs.mkdtempSync(path.join(os.tmpdir(), "science-hub-student-"));
 const BASE = opt("--base", "https://science-hub-student.pages.dev/").replace(/\/?$/, "/");
 const TPL = path.join(HUB, "_tools", "student-template");
 const die = (m) => { console.error("멈춤: " + m); process.exit(1); };
@@ -35,15 +38,19 @@ const courses = JSON.parse(fs.readFileSync(path.join(HUB, "site", "lib", "course
 const SUBJECTS = courses.map((c) => c.repo);
 const LANDINGS = [...new Set(courses.map((c) => c.landing).filter(Boolean))];
 if (!fs.existsSync(path.join(FROM, SUBJECTS[0]))) die(`배포판 폴더가 아니에요: ${FROM}`);
-/* 출력 폴더 안전장치(코덱스 검수 2026-12-05): 원본·허브·과목 저장소와 겹치면 거부, 이미 내용이 있으면 이 도구가 만든 폴더(student-only.js 있음)일 때만 비운다 */
-const inside = (a, b) => { const r = path.relative(b, a); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
+/* 출력 폴더 안전장치(코덱스 검수 2026-12-05): 실제 경로(정션·바로 가기를 푼 경로)로 비교해 원본·허브·과목 저장소와 겹치면 거부,
+   이미 내용이 있으면 이 도구가 만든 폴더(student-only.js 있음)일 때만 나중에 바꾼다. 검사 전에는 아무것도 지우지 않는다 */
+const real = (p) => { let q = path.resolve(p), tail = []; while (!fs.existsSync(q) && path.dirname(q) !== q) { tail.unshift(path.basename(q)); q = path.dirname(q); } try { q = fs.realpathSync.native(q); } catch {} return path.join(q, ...tail); };
+const inside = (a, b) => { const r = path.relative(real(b), real(a)); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
 const HOME = path.resolve(HUB, "..");
-if (inside(OUT, FROM) || inside(FROM, OUT) || inside(OUT, HUB) || inside(HUB, OUT) || OUT === HOME || [...SUBJECTS, ...LANDINGS, "science-hub-open", "science-hub-next"].some((d) => inside(OUT, path.join(HOME, d)))) die(`출력 폴더가 원본·허브·과목 저장소와 겹쳐요: ${OUT}`);
-if (fs.existsSync(OUT) && fs.readdirSync(OUT).some((f) => f !== ".git") && !fs.existsSync(path.join(OUT, "student-only.js"))) die(`출력 폴더에 다른 내용이 있어요(학생판이 아님): ${OUT}`);
+function guardFinal() {
+  if (inside(FINAL, FROM) || inside(FROM, FINAL) || inside(FINAL, HUB) || inside(HUB, FINAL) || real(FINAL) === real(HOME) || inside(HOME, FINAL)
+    || [...SUBJECTS, ...LANDINGS, "science-hub-open", "science-hub-next"].some((d) => inside(FINAL, path.join(HOME, d)))) die(`출력 폴더가 원본·허브·과목 저장소와 겹쳐요: ${FINAL}`);
+  if (fs.existsSync(FINAL) && fs.readdirSync(FINAL).some((f) => f !== ".git") && !fs.existsSync(path.join(FINAL, "student-only.js"))) die(`출력 폴더에 다른 내용이 있어요(학생판이 아님): ${FINAL}`);
+}
+guardFinal();
 
-/* 1. 비우기(.git 은 남김) → 허용 목록만 복사 */
-fs.mkdirSync(OUT, { recursive: true });
-for (const f of fs.readdirSync(OUT)) if (f !== ".git") fs.rmSync(path.join(OUT, f), { recursive: true, force: true });
+/* 1. 임시 폴더에 허용 목록만 복사 */
 const SKIP_FILE = /\.md$/i;
 function copy(rel) {
   const s = path.join(FROM, rel), t = path.join(OUT, rel);
@@ -63,9 +70,13 @@ const PATCH = [
   [/localStorage\.getItem\(("|')sth-teacher\1\)/g, "null"],   /* 교사 기기 표시: 늘 없음 */
   [/\/\[\?&\]open=1\/\.test\(location\.search\)/g, "false"],
   [/localStorage\.getItem\(("|')sth-class-conn\1\)/g, "null"], /* 이 기기 반 연결: 늘 없음 */
+  [/var STUDENT = Q\.get\("s"\) === "1";/g, "var STUDENT = true;"], /* 칠판(board.js): 주소와 상관없이 늘 학생 복습판(클라우드플레어가 .html 을 떼도) */
+  [/function teacherUnit\(base, repo, slug, sec\) \{[\s\S]*?\n    \}/g, "function teacherUnit() { return []; }"],   /* 교사 QR(미리 보기·지도안) 만드는 코드 빼기 */
+  [/function teacherSubject\(front, repo\) \{[\s\S]*?\n    \}/g, "function teacherSubject() { return []; }"],
+  [/(["'][^"'\n]*[?&])open=1/g, "$1open=0"], /* 남은 교사 미리 보기 주소 글자(시연 단추 등)는 학생 주소로 */
 ];
 const patchCount = PATCH.map(() => 0);
-function patchText(s) { PATCH.forEach(([re, to], i) => { s = s.replace(re, () => { patchCount[i]++; return to; }); }); return s; }
+function patchText(s) { PATCH.forEach(([re, to], i) => { s = s.replace(re, (...a) => { patchCount[i]++; return to.replace(/\$(\d)/g, (_, n) => a[+n] ?? ""); }); }); return s; }
 (function pjs(dir) { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, f.name); if (f.isDirectory()) { if (f.name !== ".git") pjs(p); } else if (/\.js$/i.test(f.name)) fs.writeFileSync(p, patchText(fs.readFileSync(p, "utf8"))); } })(OUT);
 
 const esc = (s) => String(s).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
@@ -100,6 +111,7 @@ const SITE = "과학 수업 허브 · 학생용";
 const DESC = "고등학교 과학(통합과학·과학탐구실험·지구과학 등 12과목) 학생용 수업 자료. 이야기·수준별 문제·응용 실험·실제 자료로 혼자 공부하고, 기록은 내 기기에만 남아요.";
 const urls = [];
 let htmlCount = 0;
+const ASIDE_SCRIPT = /(<aside\b[^>]*\bclass\s*=\s*["']?[^"'>]*\bscript\b[^>]*>)[\s\S]*?<\/aside>/gi;
 function walk(dir) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     if (f.name === ".git") continue;
@@ -111,7 +123,7 @@ function walk(dir) {
     let s = fs.readFileSync(p, "utf8");
     s = s.replace(/<script src="[^"]*pwa\.js"[^>]*><\/script>\s*/g, "");
     s = patchText(s.replace(/<p class="teacher-note">[\s\S]*?<\/p>\s*/g, "")); /* 교사용 안내 줄(교사 미리 보기·칠판·정답 링크)은 학생판에 넣지 않음 */
-    if (/(^|\/)board-\d+\.html$/.test(rel)) s = s.replace(/<aside class="script">[\s\S]*?<\/aside>/g, `<aside class="script"></aside>`); /* 선생님 대본 글은 학생판에 넣지 않음 */
+    s = s.replace(ASIDE_SCRIPT, "$1</aside>"); /* 칠판 선생님 대본 글은 학생판에 넣지 않음(따옴표·속성 순서에 상관없이) */
     const title = (s.match(/<title>([^<]*)<\/title>/) || [])[1] || SITE;
     let head = `<script src="${up}student-only.js"></script>`;
     if (!/name="description"/.test(s)) head += `<meta name="description" content="${esc(title.replace(/\s*—\s*관측 스테이션$/, "") + " — 고등학교 과학 학생용 수업 자료(이야기·문제·실험)")}">`;
@@ -198,10 +210,19 @@ let files = 0, bytes = 0;
       if (/\.html$/i.test(f.name)) {
         if (!/<script src="(\.\.\/)*student-only\.js"/.test(s.slice(0, 2000))) bad.push(`${rel}: student-only.js 가 머리 맨 앞에 없음`);
         if (/teacher-note|[?&]open=1/i.test(s)) bad.push(`${rel}: 교사 안내·교사 미리 보기 링크`);
-        if (/<aside class="script">(?!<\/aside>)/i.test(s)) bad.push(`${rel}: 칠판 선생님 대본(비어 있지 않음)`);
+        if (/<aside\b[^>]*\bscript\b[^>]*>(?!<\/aside>)/i.test(s)) bad.push(`${rel}: 칠판 선생님 대본(비어 있지 않음)`);
       }
       if (/\.(js|html)$/i.test(f.name) && /getItem\(["']sth-(teacher|class-conn)["']\)|\[\?&\]open=1\/\.test|get\(["']open["']\)/.test(s)) bad.push(`${rel}: 교사 표시·반 연결·교사 미리 보기를 읽는 코드`);
+      if (/\.js$/i.test(f.name)) { const m = s.match(/["'][^"'\n]*[?&]open=1[^"'\n]*["']|HUB \+ "(u|c)\/"/); if (m) bad.push(`${rel}: 교사 미리 보기·지도안 주소를 만드는 코드 ${m[0].slice(0, 60)}`); }
     }
   }
-})(OUT);if (bad.length) { console.error(bad.slice(0, 40).join("\n")); die(`검사에 걸린 곳 ${bad.length}개`); }
-console.log(`학생용 배포판 완성: ${OUT}\n화면 ${htmlCount}개 · 파일 ${files}개 · ${(bytes / 1048576).toFixed(1)}MB · 사이트 지도 주소 ${urls.length + 1}개 · 검사 0건`);
+})(OUT);
+if (bad.length) { console.error(bad.slice(0, 40).join("\n")); fs.rmSync(OUT, { recursive: true, force: true }); die(`검사에 걸린 곳 ${bad.length}개(출력 폴더는 그대로 둠)`); }
+
+/* 5. 검사를 통과했을 때만 출력 폴더 바꾸기(.git 은 남김) */
+guardFinal();
+fs.mkdirSync(FINAL, { recursive: true });
+for (const f of fs.readdirSync(FINAL)) if (f !== ".git") fs.rmSync(path.join(FINAL, f), { recursive: true, force: true });
+fs.cpSync(OUT, FINAL, { recursive: true });
+fs.rmSync(OUT, { recursive: true, force: true });
+console.log(`학생용 배포판 완성: ${FINAL}\n화면 ${htmlCount}개 · 파일 ${files}개 · ${(bytes / 1048576).toFixed(1)}MB · 사이트 지도 주소 ${urls.length + 1}개 · 검사 0건`);

@@ -461,7 +461,15 @@ function teacherPage(file, text) {
 const KEEP_IN_OUT = new Set([".git", "upstream.json"]);
 /* 배포판에 이미 있던 바뀐 점(자동 업데이트 항목 포함) — 지우기 전에 읽어 두고 틀과 합침 */
 const PREV_CHANGELOG = (() => { try { return fs.readFileSync(path.join(OUT, "CHANGELOG.md"), "utf8"); } catch { return null; } })();
+/* 출력 폴더 안전장치(2026-12-05 코덱스 검수): 실제 경로로 비교해 허브·과목 저장소·과학허브 폴더와 겹치면 거부, 내용이 있는데 배포판(KIT.md)이 아니면 거부 */
+function guardOut() {
+  const real = (p) => { let q = path.resolve(p), tail = []; while (!fs.existsSync(q) && path.dirname(q) !== q) { tail.unshift(path.basename(q)); q = path.dirname(q); } try { q = fs.realpathSync.native(q); } catch {} return path.join(q, ...tail); };
+  const inside = (a, b) => { const r = path.relative(real(b), real(a)); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
+  if (inside(OUT, HUB) || inside(HUB, OUT) || inside(HOME, OUT) || FOLDERS.some((d) => inside(OUT, path.join(HOME, d)))) { console.error(`멈춤: 출력 폴더가 허브·과목 저장소와 겹쳐요: ${OUT}`); process.exit(1); }
+  if (fs.existsSync(OUT) && fs.readdirSync(OUT).some((n) => !KEEP_IN_OUT.has(n)) && !fs.existsSync(path.join(OUT, "KIT.md"))) { console.error(`멈춤: 출력 폴더에 다른 내용이 있어요(배포판이 아님): ${OUT}`); process.exit(1); }
+}
 function cleanOut() {
+  guardOut();
   fs.mkdirSync(OUT, { recursive: true });
   for (const n of fs.readdirSync(OUT)) if (!KEEP_IN_OUT.has(n)) fs.rmSync(path.join(OUT, n), { recursive: true, force: true });
 }
