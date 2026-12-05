@@ -235,6 +235,10 @@ fs.writeFileSync(path.join(OUT, "robots.txt"), `# 학생용 공개 자료: 검�
 fs.writeFileSync(path.join(OUT, "llms.txt"), `# ${SITE}\n\n> ${DESC}\n\n## 무엇인가\n- 고등학교 과학 12과목(${courses.map((c) => c.name).join(", ")})의 학생용 수업 화면 모음입니다.\n- 단원마다 이야기(들어가기)·수준별 문제·응용 실험실·실제 자료·정리하기·혼자 복습하기·개념정리 학습지·형성평가가 있습니다.\n- 기준 교과서: 2022 개정 교육과정 고등학교 과학 교과서. 모델은 단순화되어 있으니 수업 보조 자료로 씁니다.\n- 로그인·개인정보 수집 없음. 공부 기록은 학생 기기에만 남습니다.\n- 이용 조건: CC BY-NC-SA(비영리, 출처 표시, 같은 조건).\n\n## 어디서부터 보면 되나\n- 첫 화면: ${BASE}\n${courses.map((c) => `- ${c.name}: ${BASE}${c.repo}/`).join("\n")}\n- 전체 주소 목록: ${BASE}sitemap.xml\n`);
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 fs.writeFileSync(path.join(OUT, "README.md"), `# ${SITE}\n\n고등학교 과학 12과목의 **학생용 화면만** 모은 공개 사이트입니다: ${BASE}\n\n- 이 저장소는 자동으로 만들어집니다(원본: 과학 수업 허브 \`_tools/build_student.mjs\`). 여기서 직접 고치지 마세요.\n- 교사용 자료(지도안·교사 화면·반 연결)는 들어 있지 않습니다.\n- 이용 조건: LICENSE (CC BY-NC-SA)\n`);
+if (/\.github\.io\//.test(BASE)) { /* GitHub Pages 로 올릴 때: 저장소를 그대로 올리는 작업 흐름(빌드 없음) */
+  fs.mkdirSync(path.join(OUT, ".github", "workflows"), { recursive: true });
+  fs.writeFileSync(path.join(OUT, ".github", "workflows", "pages.yml"), "# 학생용 배포판: 저장소를 그대로 GitHub Pages 에 올립니다(빌드 없음)\nname: 학생용 사이트 배포\non:\n  push:\n    branches: [main]\n  workflow_dispatch:\npermissions:\n  contents: read\n  pages: write\n  id-token: write\nconcurrency:\n  group: pages\n  cancel-in-progress: false\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    environment:\n      name: github-pages\n      url: ${{ steps.deployment.outputs.page_url }}\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/upload-pages-artifact@v3\n        with:\n          path: .\n      - id: deployment\n        uses: actions/deploy-pages@v4\n");
+}
 fs.writeFileSync(path.join(OUT, "_headers"), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n`); /* Cloudflare Pages 머리글 */
 
 /* 4. 검사(알 수 없는 파일 종류·교사용 흔적이 하나라도 있으면 실패) */
