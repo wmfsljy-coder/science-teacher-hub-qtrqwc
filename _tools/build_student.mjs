@@ -22,6 +22,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildDictionary } from "./student-dictionary.mjs";
 
 const HUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -187,6 +188,11 @@ function walk(dir) {
 }
 walk(OUT);
 
+/* 2-2. 과학 인물·개념 사전(dictionary/) — student-dictionary.mjs. 화면 고치기(walk) 뒤에 써서 student-only.js 가 두 번 붙지 않게 */
+const DICT = buildDictionary({ OUT, courses, BASE, SITE, esc });
+htmlCount++; urls.push("dictionary/");
+if (DICT.count < 100) die(`사전 항목이 너무 적어요(${DICT.count}) — people-data.js 를 못 읽었는지 확인`);
+
 /* 3. 학생용 첫 화면·공유 카드·검색 안내·Pages */
 for (const f of fs.readdirSync(TPL)) fs.copyFileSync(path.join(TPL, f), path.join(OUT, f));
 const groups = {};
@@ -221,6 +227,7 @@ ${STYLE}
 <h1>과학 수업 허브</h1>
 <p class="lead">공부할 과목을 고르세요. 이야기로 들어가서, 수준별 문제·응용 실험·실제 자료로 혼자 끝까지 공부할 수 있어요.</p>
 ${cards}
+<section><h2>찾아보기</h2><div class="grid"><a class="card" href="dictionary/"><span class="emo" aria-hidden="true">📖</span><b>과학 인물·개념 사전</b><small>${DICT.people + DICT.laws}개</small></a></div></section>
 <p class="note"><b>알아 둘 점</b> · 공부 기록은 이 기기(브라우저)에만 남고 서버로 보내지 않아요. · 선생님이 QR로 알려 준 단원이 있으면 그 QR로 들어가면 바로 그 단원이 열려요. · 자료는 비영리로만 쓸 수 있어요(CC BY-NC-SA). 출처는 <a href="SOURCES.md">출처 목록</a>.</p>
 </main>
 </body>
@@ -232,7 +239,7 @@ const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
   ["", ...urls.sort()].map((u) => `<url><loc>${BASE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n") + `\n</urlset>\n`);
 fs.writeFileSync(path.join(OUT, "robots.txt"), `# 학생용 공개 자료: 검색·AI 모두 허용\nUser-agent: *\nAllow: /\n\nSitemap: ${BASE}sitemap.xml\n`);
-fs.writeFileSync(path.join(OUT, "llms.txt"), `# ${SITE}\n\n> ${DESC}\n\n## 무엇인가\n- 고등학교 과학 12과목(${courses.map((c) => c.name).join(", ")})의 학생용 수업 화면 모음입니다.\n- 단원마다 이야기(들어가기)·수준별 문제·응용 실험실·실제 자료·정리하기·혼자 복습하기·개념정리 학습지·형성평가가 있습니다.\n- 기준 교과서: 2022 개정 교육과정 고등학교 과학 교과서. 모델은 단순화되어 있으니 수업 보조 자료로 씁니다.\n- 로그인·개인정보 수집 없음. 공부 기록은 학생 기기에만 남습니다.\n- 이용 조건: CC BY-NC-SA(비영리, 출처 표시, 같은 조건).\n\n## 어디서부터 보면 되나\n- 첫 화면: ${BASE}\n${courses.map((c) => `- ${c.name}: ${BASE}${c.repo}/`).join("\n")}\n- 전체 주소 목록: ${BASE}sitemap.xml\n`);
+fs.writeFileSync(path.join(OUT, "llms.txt"), `# ${SITE}\n\n> ${DESC}\n\n## 무엇인가\n- 고등학교 과학 12과목(${courses.map((c) => c.name).join(", ")})의 학생용 수업 화면 모음입니다.\n- 단원마다 이야기(들어가기)·수준별 문제·응용 실험실·실제 자료·정리하기·혼자 복습하기·개념정리 학습지·형성평가가 있습니다.\n- 기준 교과서: 2022 개정 교육과정 고등학교 과학 교과서. 모델은 단순화되어 있으니 수업 보조 자료로 씁니다.\n- 로그인·개인정보 수집 없음. 공부 기록은 학생 기기에만 남습니다.\n- 이용 조건: CC BY-NC-SA(비영리, 출처 표시, 같은 조건).\n\n## 어디서부터 보면 되나\n- 첫 화면: ${BASE}\n- 과학 인물·개념 사전(과학자 ${DICT.people}명, 법칙·개념 ${DICT.laws}개, 나오는 단원 링크): ${BASE}dictionary/\n${courses.map((c) => `- ${c.name}: ${BASE}${c.repo}/`).join("\n")}\n- 전체 주소 목록: ${BASE}sitemap.xml\n`);
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 fs.writeFileSync(path.join(OUT, "README.md"), `# ${SITE}\n\n고등학교 과학 12과목의 **학생용 화면만** 모은 공개 사이트입니다: ${BASE}\n\n- 이 저장소는 자동으로 만들어집니다(원본: 과학 수업 허브 \`_tools/build_student.mjs\`). 여기서 직접 고치지 마세요.\n- 교사용 자료(지도안·교사 화면·반 연결)는 들어 있지 않습니다.\n- 이용 조건: LICENSE (CC BY-NC-SA)\n`);
 if (/\.github\.io\//.test(BASE)) { /* GitHub Pages 로 올릴 때: 저장소를 그대로 올리는 작업 흐름(빌드 없음) */
