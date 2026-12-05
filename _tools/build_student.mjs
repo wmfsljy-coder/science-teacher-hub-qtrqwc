@@ -137,19 +137,20 @@ function readTag(s, i) { /* s[i] === "<" → { name, attrs, end(> 다음), closi
   }
   return null;
 }
+function endOfRaw(s, name, from) { const re = new RegExp("</" + name + "(?=[\\s/>])", "ig"); re.lastIndex = from; const m = re.exec(s); return m ? m.index : -1; } /* </script> 의 끝(</scripture> 는 아님) */
 function scriptAsides(s) {
   const out = []; let i = 0;
   while ((i = s.indexOf("<", i)) >= 0) {
     if (s.startsWith("<!--", i)) { const k = s.indexOf("-->", i + 4); i = k < 0 ? s.length : k + 3; continue; }
     const t = readTag(s, i); if (!t) { i++; continue; }
-    if (!t.closing && (t.name === "script" || t.name === "style")) { const k = s.toLowerCase().indexOf("</" + t.name, t.end); i = k < 0 ? s.length : k; continue; }
+    if (!t.closing && (t.name === "script" || t.name === "style")) { const k = endOfRaw(s, t.name, t.end); i = k < 0 ? s.length : k; continue; }
     if (!t.closing && t.name === "aside" && (t.attrs.class || "").split(/\s+/).includes("script")) {
       /* 안쪽도 같은 방식으로 태그를 읽는다(주석·script·style 안, 따옴표 속 </aside> 는 닫는 태그가 아님) */
       let depth = 1, k = t.end, close = -1;
       while (depth > 0 && (k = s.indexOf("<", k)) >= 0) {
         if (s.startsWith("<!--", k)) { const e = s.indexOf("-->", k + 4); k = e < 0 ? s.length : e + 3; continue; }
         const u = readTag(s, k); if (!u) { k++; continue; }
-        if (!u.closing && (u.name === "script" || u.name === "style")) { const e = s.toLowerCase().indexOf("</" + u.name, u.end); k = e < 0 ? s.length : e; continue; }
+        if (!u.closing && (u.name === "script" || u.name === "style")) { const e = endOfRaw(s, u.name, u.end); k = e < 0 ? s.length : e; continue; }
         if (u.name === "aside") { if (u.closing) { depth--; if (depth === 0) close = k; } else depth++; }
         k = u.end;
       }
