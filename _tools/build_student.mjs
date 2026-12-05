@@ -12,7 +12,8 @@
  *      pwa.js·sw.js·offline-manifest.json(교사 파일 목록이 들어 있음), README·KIT·CLAUDE·CHANGELOG.
  *   2) 모든 화면(.html) 머리에 student-only.js 를 맨 먼저 넣음: 교사 미리 보기·정답 보기 꼬리(open·teacher·key·mode·show·mock·api)를 떼고,
  *      교사 기기 표시(localStorage sth-teacher)를 지우고, 칠판 강의는 학생 복습판(?s=1)으로 열고(선생님 대본 글은 빌드 때 비움), 과목 전체 보기(all=1)로 엶. pwa.js 줄은 뺌.
- *   3) 학생용 첫 화면(index.html), 공유 카드(og.jpg), 검색·AI 안내(robots.txt·sitemap.xml·llms.txt), Pages 작업 흐름을 씀.
+ *   3) 학생용 첫 화면(index.html), 공유 카드(og.jpg), 검색·AI 안내(robots.txt·sitemap.xml·llms.txt), Cloudflare 머리글(_headers)을 씀.
+ *      주소는 Cloudflare Pages(science-hub-student.pages.dev): 수업 허브(wmfsljy-coder.github.io)와 출처가 달라 기기 저장 값(교사 표시·반 연결·학습 기록)이 섞이지 않는다.
  *      화면마다 설명(description)·공유 카드 태그가 없으면 넣음(web-app-stack 스킬 9-7: 공개 앱은 검색·AI 에 잘 읽히게).
  *   4) 마지막 검사: 지도안·교사 폴더·금지 문자열(학교 이름·원본 주소·웹 앱 id·지도 키)이 하나라도 있으면 실패(종료 코드 1).
  * 커밋·푸시는 하지 않습니다(.git 은 그대로 둠).
@@ -26,7 +27,7 @@ const args = process.argv.slice(2);
 const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
 const FROM = path.resolve(opt("--from", path.join(HUB, "..", "science-hub-open")));
 const OUT = path.resolve(opt("--out", path.join(HUB, "..", "science-hub-student")));
-const BASE = opt("--base", "https://wmfsljy-coder.github.io/science-hub-student/").replace(/\/?$/, "/");
+const BASE = opt("--base", "https://science-hub-student.pages.dev/").replace(/\/?$/, "/");
 const TPL = path.join(HUB, "_tools", "student-template");
 const die = (m) => { console.error("멈춤: " + m); process.exit(1); };
 
@@ -34,6 +35,11 @@ const courses = JSON.parse(fs.readFileSync(path.join(HUB, "site", "lib", "course
 const SUBJECTS = courses.map((c) => c.repo);
 const LANDINGS = [...new Set(courses.map((c) => c.landing).filter(Boolean))];
 if (!fs.existsSync(path.join(FROM, SUBJECTS[0]))) die(`배포판 폴더가 아니에요: ${FROM}`);
+/* 출력 폴더 안전장치(코덱스 검수 2026-12-05): 원본·허브·과목 저장소와 겹치면 거부, 이미 내용이 있으면 이 도구가 만든 폴더(student-only.js 있음)일 때만 비운다 */
+const inside = (a, b) => { const r = path.relative(b, a); return r === "" || (!r.startsWith("..") && !path.isAbsolute(r)); };
+const HOME = path.resolve(HUB, "..");
+if (inside(OUT, FROM) || inside(FROM, OUT) || inside(OUT, HUB) || inside(HUB, OUT) || OUT === HOME || [...SUBJECTS, ...LANDINGS, "science-hub-open", "science-hub-next"].some((d) => inside(OUT, path.join(HOME, d)))) die(`출력 폴더가 원본·허브·과목 저장소와 겹쳐요: ${OUT}`);
+if (fs.existsSync(OUT) && fs.readdirSync(OUT).some((f) => f !== ".git") && !fs.existsSync(path.join(OUT, "student-only.js"))) die(`출력 폴더에 다른 내용이 있어요(학생판이 아님): ${OUT}`);
 
 /* 1. 비우기(.git 은 남김) → 허용 목록만 복사 */
 fs.mkdirSync(OUT, { recursive: true });
@@ -48,15 +54,15 @@ function copy(rel) {
   fs.mkdirSync(path.dirname(t), { recursive: true });
   fs.copyFileSync(s, t);
 }
-for (const d of [...SUBJECTS, ...LANDINGS, "assets", "maps", "phet"]) copy(d);
+for (const d of [...SUBJECTS, ...LANDINGS, "assets", "maps"]) copy(d); /* phet/ 는 교사 자료실로 넘기는 쪽 하나뿐이라 뺌 */
 for (const f of ["data/videos.json", "data/sections.js", "LICENSE", "SOURCES.md"]) copy(f);
 /* 반 연결은 학생판에서 늘 꺼짐: class-config.js 를 고정 파일로(이 기기 저장 연결 sth-class-conn 을 읽지 않음, STH_CONN_FROM 을 채워 share-config.js 의 복원도 막음) */
 fs.writeFileSync(path.join(OUT, "class-config.js"), `/* 학생용 배포판: 반 연결·로그인·공유는 늘 꺼짐(고치지 마세요). 학습 기록은 이 기기에만 남습니다. */\nwindow.STH_SHARE_URL = "";\nwindow.STH_CLASSES = [];\nwindow.STH_LOGIN = false;\nwindow.STH_CONN_FROM = "student-off";\n`);
 /* 교사 모드·반 연결 복원 코드를 학생판 사본에서 끈다(같은 주소 wmfsljy-coder.github.io 를 쓰는 수업 허브의 기기 값은 건드리지 않고, 읽지만 않게) */
 const PATCH = [
-  [/localStorage\.getItem\("sth-teacher"\) === "1"/g, "false"],
+  [/localStorage\.getItem\(("|')sth-teacher\1\)/g, "null"],   /* 교사 기기 표시: 늘 없음 */
   [/\/\[\?&\]open=1\/\.test\(location\.search\)/g, "false"],
-  [/JSON\.parse\(localStorage\.getItem\("sth-class-conn"\) \|\| "null"\)/g, "null"],
+  [/localStorage\.getItem\(("|')sth-class-conn\1\)/g, "null"], /* 이 기기 반 연결: 늘 없음 */
 ];
 const patchCount = PATCH.map(() => 0);
 function patchText(s) { PATCH.forEach(([re, to], i) => { s = s.replace(re, () => { patchCount[i]++; return to; }); }); return s; }
@@ -167,42 +173,16 @@ fs.writeFileSync(path.join(OUT, "robots.txt"), `# 학생용 공개 자료: 검�
 fs.writeFileSync(path.join(OUT, "llms.txt"), `# ${SITE}\n\n> ${DESC}\n\n## 무엇인가\n- 고등학교 과학 12과목(${courses.map((c) => c.name).join(", ")})의 학생용 수업 화면 모음입니다.\n- 단원마다 이야기(들어가기)·수준별 문제·응용 실험실·실제 자료·정리하기·혼자 복습하기·개념정리 학습지·형성평가가 있습니다.\n- 기준 교과서: 2022 개정 교육과정 고등학교 과학 교과서. 모델은 단순화되어 있으니 수업 보조 자료로 씁니다.\n- 로그인·개인정보 수집 없음. 공부 기록은 학생 기기에만 남습니다.\n- 이용 조건: CC BY-NC-SA(비영리, 출처 표시, 같은 조건).\n\n## 어디서부터 보면 되나\n- 첫 화면: ${BASE}\n${courses.map((c) => `- ${c.name}: ${BASE}${c.repo}/`).join("\n")}\n- 전체 주소 목록: ${BASE}sitemap.xml\n`);
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
 fs.writeFileSync(path.join(OUT, "README.md"), `# ${SITE}\n\n고등학교 과학 12과목의 **학생용 화면만** 모은 공개 사이트입니다: ${BASE}\n\n- 이 저장소는 자동으로 만들어집니다(원본: 과학 수업 허브 \`_tools/build_student.mjs\`). 여기서 직접 고치지 마세요.\n- 교사용 자료(지도안·교사 화면·반 연결)는 들어 있지 않습니다.\n- 이용 조건: LICENSE (CC BY-NC-SA)\n`);
-fs.mkdirSync(path.join(OUT, ".github", "workflows"), { recursive: true });
-fs.writeFileSync(path.join(OUT, ".github", "workflows", "pages.yml"), `# 학생용 배포판: 저장소를 그대로 GitHub Pages 에 올립니다(빌드 없음)
-name: 학생용 사이트 배포
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: \${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
-`);
+fs.writeFileSync(path.join(OUT, "_headers"), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n`); /* Cloudflare Pages 머리글 */
 
 /* 4. 검사(알 수 없는 파일 종류·교사용 흔적이 하나라도 있으면 실패) */
 const bad = [];
-if (patchCount[0] < 1 || patchCount[1] < 1) bad.push(`교사 모드 끄기 패치가 맞지 않음(${patchCount.join("/")}) — theme.js 가 바뀌었으면 PATCH 를 고칠 것`);
+if (patchCount.some((n) => n < 1)) bad.push(`교사 모드 끄기 패치가 맞지 않음(${patchCount.join("/")}) — theme.js 가 바뀌었으면 PATCH 를 고칠 것`);
+/* LICENSE 의 github.com/wmfsljy-coder/science-hub-open 은 CC BY-NC-SA 저작자 표시(누구나 복사하는 공개 템플릿)라 허용. 금지는 비공개 원본(-xxxxxx 붙은 과목 저장소·수업 허브) */
 const FORBID = [/웅천/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/i, /AKfycb[0-9A-Za-z_-]{10,}/, /AIzaSy/, /-(m5s9xt|yt735f|ha7iz5|wc25wp|vm2vds|n87d3q|yd8mc7|89nvyr|v7c45w|unsp9m|t8ryq8|ux3gtk)\b/i];
 const NOT_ALLOWED = /(^|\/)(lesson\.md|class|records|class-kit|connect|resources|changelog|site|_tools|share-backend[^/]*)(\/|$)|^(pwa\.js|sw\.js|offline-manifest\.json|kit\.md|claude\.md|changelog\.md|agents\.md)$/i;
 const OK_EXT = /\.(html|js|css|json|webp|png|jpe?g|svg|gif|kml|txt|xml|yml)$/i;
-const OK_ROOT = new Set(["LICENSE", "SOURCES.md", "README.md", ".nojekyll"]);
+const OK_ROOT = new Set(["LICENSE", "SOURCES.md", "README.md", ".nojekyll", "_headers"]);
 let files = 0, bytes = 0;
 (function scan(dir) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -218,9 +198,9 @@ let files = 0, bytes = 0;
       if (/\.html$/i.test(f.name)) {
         if (!/<script src="(\.\.\/)*student-only\.js"/.test(s.slice(0, 2000))) bad.push(`${rel}: student-only.js 가 머리 맨 앞에 없음`);
         if (/teacher-note|[?&]open=1/i.test(s)) bad.push(`${rel}: 교사 안내·교사 미리 보기 링크`);
-        if (/<aside class="script">\s*[^<\s]/i.test(s)) bad.push(`${rel}: 칠판 선생님 대본`);
+        if (/<aside class="script">(?!<\/aside>)/i.test(s)) bad.push(`${rel}: 칠판 선생님 대본(비어 있지 않음)`);
       }
-      if (/\.js$/i.test(f.name) && /getItem\("sth-(teacher|class-conn)"\)/.test(s)) bad.push(`${rel}: 교사 표시·반 연결을 기기에서 읽음`);
+      if (/\.(js|html)$/i.test(f.name) && /getItem\(["']sth-(teacher|class-conn)["']\)|\[\?&\]open=1\/\.test|get\(["']open["']\)/.test(s)) bad.push(`${rel}: 교사 표시·반 연결·교사 미리 보기를 읽는 코드`);
     }
   }
 })(OUT);if (bad.length) { console.error(bad.slice(0, 40).join("\n")); die(`검사에 걸린 곳 ${bad.length}개`); }
