@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+/*
+ * 학생용 배포판(science-hub-student) 만들기 — 2026-12-05 회장님 "학생용 배포판으로만 따로 경로를 만들어"
+ *   배포판(build_open.mjs 결과)에서 학생이 쓰는 화면만 골라 따로 된 공개 사이트를 만듭니다. 교사용 파일은 아예 넣지 않습니다.
+ *
+ *   node _tools/build_open.mjs --out <임시>                       (먼저 최신 배포판을 임시 폴더로)
+ *   node _tools/build_student.mjs --from <임시> [--out ../science-hub-student] [--base https://…/science-hub-student/]
+ *
+ * 하는 일
+ *   1) 넣는 것(허용 목록): 과목·묶음 폴더(지도안 LESSON.md 등 .md 는 뺌), assets/, data/videos.json·sections.js, maps/, phet/,
+ *      class-config.js(반 연결 꺼짐), LICENSE, SOURCES.md. 빼는 것: class/ records/ class-kit/ connect/ resources/ changelog/ site/ _tools/,
+ *      pwa.js·sw.js·offline-manifest.json(교사 파일 목록이 들어 있음), README·KIT·CLAUDE·CHANGELOG.
+ *   2) 모든 화면(.html) 머리에 student-only.js 를 맨 먼저 넣음: 교사 미리 보기·정답 보기 꼬리(open·teacher·key·mode·show·mock·api)를 떼고,
+ *      교사 기기 표시(localStorage sth-teacher)를 지우고, 칠판 강의는 학생 복습판(?s=1)으로 열고(선생님 대본 글은 빌드 때 비움), 과목 전체 보기(all=1)로 엶. pwa.js 줄은 뺌.
+ *   3) 학생용 첫 화면(index.html), 공유 카드(og.jpg), 검색·AI 안내(robots.txt·sitemap.xml·llms.txt), Pages 작업 흐름을 씀.
+ *      화면마다 설명(description)·공유 카드 태그가 없으면 넣음(web-app-stack 스킬 9-7: 공개 앱은 검색·AI 에 잘 읽히게).
+ *   4) 마지막 검사: 지도안·교사 폴더·금지 문자열(학교 이름·원본 주소·웹 앱 id·지도 키)이 하나라도 있으면 실패(종료 코드 1).
+ * 커밋·푸시는 하지 않습니다(.git 은 그대로 둠).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const args = process.argv.slice(2);
+const opt = (n, d) => (args.indexOf(n) >= 0 ? args[args.indexOf(n) + 1] : d);
+const FROM = path.resolve(opt("--from", path.join(HUB, "..", "science-hub-open")));
+const OUT = path.resolve(opt("--out", path.join(HUB, "..", "science-hub-student")));
+const BASE = opt("--base", "https://wmfsljy-coder.github.io/science-hub-student/").replace(/\/?$/, "/");
+const TPL = path.join(HUB, "_tools", "student-template");
+const die = (m) => { console.error("멈춤: " + m); process.exit(1); };
+
+const courses = JSON.parse(fs.readFileSync(path.join(HUB, "site", "lib", "courses.json"), "utf8"));
+const SUBJECTS = courses.map((c) => c.repo);
+const LANDINGS = [...new Set(courses.map((c) => c.landing).filter(Boolean))];
+if (!fs.existsSync(path.join(FROM, SUBJECTS[0]))) die(`배포판 폴더가 아니에요: ${FROM}`);
+
+/* 1. 비우기(.git 은 남김) → 허용 목록만 복사 */
+fs.mkdirSync(OUT, { recursive: true });
+for (const f of fs.readdirSync(OUT)) if (f !== ".git") fs.rmSync(path.join(OUT, f), { recursive: true, force: true });
+const SKIP_FILE = /\.md$/i;
+function copy(rel) {
+  const s = path.join(FROM, rel), t = path.join(OUT, rel);
+  if (!fs.existsSync(s)) return;
+  const st = fs.statSync(s);
+  if (st.isDirectory()) { for (const f of fs.readdirSync(s)) copy(path.join(rel, f)); return; }
+  if (SKIP_FILE.test(rel) && !/^(SOURCES\.md)$/.test(rel)) return;
+  fs.mkdirSync(path.dirname(t), { recursive: true });
+  fs.copyFileSync(s, t);
+}
+for (const d of [...SUBJECTS, ...LANDINGS, "assets", "maps", "phet"]) copy(d);
+for (const f of ["data/videos.json", "data/sections.js", "class-config.js", "LICENSE", "SOURCES.md"]) copy(f);
+
+const esc = (s) => String(s).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
+/* 1-2. 묶음 첫 화면(통합과학·과학탐구실험 …)은 원래 '선생님이 고르는 곳'이라 학생을 막는다 → 학생판에서는 그 묶음의 과목 목록으로 바꾼다 */
+const STYLE = `:root{--bg:#F4F9FB;--card:#fff;--ink:#16302B;--muted:#5B6F6A;--teal:#0F8A7E;--line:rgba(22,48,43,.12)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}main{max-width:960px;margin:0 auto;padding:40px 20px 56px}.eyebrow{color:var(--teal);font-weight:800;letter-spacing:.12em;font-size:13px}h1{font-size:clamp(30px,6vw,46px);line-height:1.2;margin:8px 0 12px;font-weight:900}.lead{font-size:18px;color:var(--muted);margin:0 0 28px}h2{font-size:20px;margin:28px 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.card{display:flex;align-items:center;gap:12px;min-height:64px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;color:inherit;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.04)}.card:hover,.card:focus-visible{border-color:var(--teal);outline:none}.card b{font-size:18px}.card small{margin-left:auto;color:var(--muted)}.emo{font-size:26px}.back{display:inline-block;margin-bottom:18px;color:var(--teal);font-weight:700;text-decoration:none}.note{margin-top:36px;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:15px}.note b{color:var(--ink)}`;
+for (const land of LANDINGS) {
+  const list = courses.filter((c) => c.landing === land);
+  const fam = list[0]?.family || land;
+  fs.mkdirSync(path.join(OUT, land), { recursive: true });
+  fs.writeFileSync(path.join(OUT, land, "index.html"), `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(fam)} — 과학 수업 허브 · 학생용</title>
+<meta name="description" content="${esc(fam)}(${list.map((c) => esc(c.name)).join("·")}) 학생용 수업 화면 — 이야기·수준별 문제·응용 실험·실제 자료">
+<link rel="icon" href="../assets/hub-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../assets/hub-icon-192.png">
+<style>${STYLE}</style>
+</head>
+<body><main>
+<a class="back" href="../">← 모든 과목</a>
+<div class="eyebrow">고등학교 과학 · 학생용</div>
+<h1>${esc(fam)}</h1>
+<p class="lead">공부할 과목을 고르세요.</p>
+<div class="grid">${list.map((c) => `<a class="card" href="../${c.repo}/?all=1"><span class="emo" aria-hidden="true">${c.emoji || "📘"}</span><b>${esc(c.name)}</b><small>${esc(c.grade || "")}</small></a>`).join("")}</div>
+</main></body>
+</html>
+`);
+}
+/* 2. 화면 고치기 */
+const SITE = "과학 수업 허브 · 학생용";
+const DESC = "고등학교 과학(통합과학·과학탐구실험·지구과학 등 12과목) 학생용 수업 자료. 이야기·수준별 문제·응용 실험·실제 자료로 혼자 공부하고, 기록은 내 기기에만 남아요.";
+const urls = [];
+let htmlCount = 0;
+function walk(dir) {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (f.name === ".git") continue;
+    const p = path.join(dir, f.name);
+    if (f.isDirectory()) { walk(p); continue; }
+    if (!/\.html$/i.test(f.name)) continue;
+    const rel = path.relative(OUT, p).split(path.sep).join("/");
+    const up = "../".repeat(rel.split("/").length - 1);
+    let s = fs.readFileSync(p, "utf8");
+    s = s.replace(/<script src="[^"]*pwa\.js"[^>]*><\/script>\s*/g, "");
+    if (/(^|\/)board-\d+\.html$/.test(rel)) s = s.replace(/<aside class="script">[\s\S]*?<\/aside>/g, `<aside class="script"></aside>`); /* 선생님 대본 글은 학생판에 넣지 않음 */
+    const title = (s.match(/<title>([^<]*)<\/title>/) || [])[1] || SITE;
+    let head = `<script src="${up}student-only.js"></script>`;
+    if (!/name="description"/.test(s)) head += `<meta name="description" content="${esc(title.replace(/\s*—\s*관측 스테이션$/, "") + " — 고등학교 과학 학생용 수업 자료(이야기·문제·실험)")}">`;
+    if (!/property="og:/.test(s)) head += `<meta property="og:type" content="website"><meta property="og:site_name" content="${SITE}"><meta property="og:title" content="${esc(title)}"><meta property="og:image" content="${BASE}og.jpg"><meta name="twitter:card" content="summary_large_image">`;
+    if (!/<meta charset="utf-8">/i.test(s)) die(`${rel}: <meta charset="utf-8"> 자리가 없어요`);
+    s = s.replace(/<meta charset="utf-8">/i, (m) => m + "\n" + head);
+    fs.writeFileSync(p, s);
+    htmlCount++;
+    if (/^[^/]+\/(?:[^/]+\/)?index\.html$/.test(rel) && !/^(assets|maps|phet)\//.test(rel)) urls.push(rel.replace(/index\.html$/, ""));
+  }
+}
+walk(OUT);
+
+/* 3. 학생용 첫 화면·공유 카드·검색 안내·Pages */
+for (const f of fs.readdirSync(TPL)) fs.copyFileSync(path.join(TPL, f), path.join(OUT, f));
+const groups = {};
+for (const c of courses) (groups[c.category || "과목"] ||= []).push(c);
+const cards = Object.entries(groups).map(([cat, list]) =>
+  `<section><h2>${esc(cat)}</h2><div class="grid">` +
+  list.map((c) => `<a class="card" href="${c.repo}/?all=1"><span class="emo" aria-hidden="true">${c.emoji || "📘"}</span><b>${esc(c.name)}</b><small>${esc(c.grade || "")}</small></a>`).join("") +
+  `</div></section>`).join("\n");
+const ld = { "@context": "https://schema.org", "@graph": [
+  { "@type": "WebSite", name: SITE, url: BASE, inLanguage: "ko", description: DESC },
+  ...courses.map((c) => ({ "@type": "Course", name: c.name, url: `${BASE}${c.repo}/`, inLanguage: "ko", educationalLevel: `고등학교 ${c.grade || ""}`.trim(), isAccessibleForFree: true, provider: { "@type": "Organization", name: "과학 수업 허브" } })),
+] };
+const index = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script src="student-only.js" data-noall="1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${SITE} — 고등학교 과학 12과목</title>
+<meta name="description" content="${esc(DESC)}">
+<link rel="canonical" href="${BASE}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${SITE}"><meta property="og:title" content="${SITE}"><meta property="og:description" content="${esc(DESC)}"><meta property="og:image" content="${BASE}og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/hub-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/hub-icon-192.png">
+<script type="application/ld+json">${JSON.stringify(ld)}</script>
+<style>
+${STYLE}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">고등학교 과학 · 학생용</div>
+<h1>과학 수업 허브</h1>
+<p class="lead">공부할 과목을 고르세요. 이야기로 들어가서, 수준별 문제·응용 실험·실제 자료로 혼자 끝까지 공부할 수 있어요.</p>
+${cards}
+<p class="note"><b>알아 둘 점</b> · 공부 기록은 이 기기(브라우저)에만 남고 서버로 보내지 않아요. · 선생님이 QR로 알려 준 단원이 있으면 그 QR로 들어가면 바로 그 단원이 열려요. · 자료는 비영리로만 쓸 수 있어요(CC BY-NC-SA). 출처는 <a href="SOURCES.md">출처 목록</a>.</p>
+</main>
+</body>
+</html>
+`;
+fs.writeFileSync(path.join(OUT, "index.html"), index);
+htmlCount++;
+const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  ["", ...urls.sort()].map((u) => `<url><loc>${BASE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n") + `\n</urlset>\n`);
+fs.writeFileSync(path.join(OUT, "robots.txt"), `# 학생용 공개 자료: 검색·AI 모두 허용\nUser-agent: *\nAllow: /\n\nSitemap: ${BASE}sitemap.xml\n`);
+fs.writeFileSync(path.join(OUT, "llms.txt"), `# ${SITE}\n\n> ${DESC}\n\n## 무엇인가\n- 고등학교 과학 12과목(${courses.map((c) => c.name).join(", ")})의 학생용 수업 화면 모음입니다.\n- 단원마다 이야기(들어가기)·수준별 문제·응용 실험실·실제 자료·정리하기·혼자 복습하기·개념정리 학습지·형성평가가 있습니다.\n- 기준 교과서: 2022 개정 교육과정 고등학교 과학 교과서. 모델은 단순화되어 있으니 수업 보조 자료로 씁니다.\n- 로그인·개인정보 수집 없음. 공부 기록은 학생 기기에만 남습니다.\n- 이용 조건: CC BY-NC-SA(비영리, 출처 표시, 같은 조건).\n\n## 어디서부터 보면 되나\n- 첫 화면: ${BASE}\n${courses.map((c) => `- ${c.name}: ${BASE}${c.repo}/`).join("\n")}\n- 전체 주소 목록: ${BASE}sitemap.xml\n`);
+fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
+fs.writeFileSync(path.join(OUT, "README.md"), `# ${SITE}\n\n고등학교 과학 12과목의 **학생용 화면만** 모은 공개 사이트입니다: ${BASE}\n\n- 이 저장소는 자동으로 만들어집니다(원본: 과학 수업 허브 \`_tools/build_student.mjs\`). 여기서 직접 고치지 마세요.\n- 교사용 자료(지도안·교사 화면·반 연결)는 들어 있지 않습니다.\n- 이용 조건: LICENSE (CC BY-NC-SA)\n`);
+fs.mkdirSync(path.join(OUT, ".github", "workflows"), { recursive: true });
+fs.writeFileSync(path.join(OUT, ".github", "workflows", "pages.yml"), `# 학생용 배포판: 저장소를 그대로 GitHub Pages 에 올립니다(빌드 없음)
+name: 학생용 사이트 배포
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
+`);
+
+/* 4. 검사 */
+const bad = [];
+const FORBID = [/웅천/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/, /AKfycb/, /AIzaSy/, /-(m5s9xt|yt735f|ha7iz5|wc25wp|vm2vds|n87d3q|yd8mc7|89nvyr|v7c45w|unsp9m|t8ryq8|ux3gtk)\b/];
+const NOT_ALLOWED = /(^|\/)(LESSON\.md|class|records|class-kit|connect|resources|changelog|site|_tools)(\/|$)|^(pwa\.js|sw\.js|offline-manifest\.json|KIT\.md|CLAUDE\.md|CHANGELOG\.md)$/;
+let files = 0, bytes = 0;
+(function scan(dir) {
+  for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (f.name === ".git" || f.name === ".github") continue;
+    const p = path.join(dir, f.name), rel = path.relative(OUT, p).split(path.sep).join("/");
+    if (f.isDirectory()) { if (NOT_ALLOWED.test(rel)) bad.push(rel + "/ (교사 폴더)"); scan(p); continue; }
+    files++; bytes += fs.statSync(p).size;
+    if (NOT_ALLOWED.test(rel)) bad.push(rel + " (교사·앱 파일)");
+    if (/\.(html|js|json|css|txt|xml|md|kml|svg)$/i.test(f.name)) {
+      const s = fs.readFileSync(p, "utf8");
+      for (const re of FORBID) { const m = s.match(re); if (m) bad.push(`${rel}: ${m[0]}`); }
+      if (/\.html$/i.test(f.name) && !s.includes("student-only.js")) bad.push(`${rel}: student-only.js 없음`);
+    }
+  }
+})(OUT);
+if (bad.length) { console.error(bad.slice(0, 40).join("\n")); die(`검사에 걸린 곳 ${bad.length}개`); }
+console.log(`학생용 배포판 완성: ${OUT}\n화면 ${htmlCount}개 · 파일 ${files}개 · ${(bytes / 1048576).toFixed(1)}MB · 사이트 지도 주소 ${urls.length + 1}개 · 검사 0건`);
