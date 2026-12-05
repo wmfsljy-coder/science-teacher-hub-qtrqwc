@@ -7,7 +7,8 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import vm from "node:vm";
+const NORM = (s) => String(s || "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+const SAFE_URL = (u) => /^https:\/\/([a-z-]+\.)?wikipedia\.org\//.test(String(u || "")) ? u : "";
 
 const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const MERGE = { "ㄲ": "ㄱ", "ㄸ": "ㄷ", "ㅃ": "ㅂ", "ㅆ": "ㅅ", "ㅉ": "ㅈ" };
@@ -29,9 +30,12 @@ export function buildDictionary({ OUT, courses, BASE, SITE, esc }) {
   for (const c of courses) {
     const f = path.join(OUT, c.repo, "assets", "people-data.js");
     if (!fs.existsSync(f)) continue;
-    const ctx = { window: {} };
-    vm.runInNewContext(fs.readFileSync(f, "utf8"), ctx, { timeout: 2000 });
-    const P = ctx.window.STH_PEOPLE || {};
+    /* 코드로 실행하지 않고 JSON 부분만 읽는다(make_people.py 가 쓰는 "window.STH_PEOPLE = {…};" 꼴) */
+    const src = fs.readFileSync(f, "utf8"), at = src.indexOf("window.STH_PEOPLE");
+    if (at < 0) continue;
+    const json = src.slice(src.indexOf("=", at) + 1).trim().replace(/;\s*$/, "");
+    let P; try { P = JSON.parse(json); } catch (err) { throw new Error(`${c.repo}/assets/people-data.js 를 JSON 으로 읽지 못함: ${err.message}`); }
+    if (!P || typeof P !== "object") continue;
     /* 이 과목 단원 파일들(한 번만 읽음) */
     const units = fs.readdirSync(path.join(OUT, c.repo), { withFileTypes: true })
       .filter((d) => d.isDirectory() && d.name !== "assets" && fs.existsSync(path.join(OUT, c.repo, d.name, "index.html")))
@@ -61,7 +65,7 @@ export function buildDictionary({ OUT, courses, BASE, SITE, esc }) {
     const years = isP && (e.b || e.e) ? `${yt(e.b) || "?"} ~ ${e.e ? yt(e.e) : ""}` : "";
     const meta = [years, (e.c || []).join("·"), e.nobel ? "노벨상" : ""].filter(Boolean).join(" · ");
     const d = e.d ? String(e.d) : firstSentence(e.x);
-    const txt = [e.t, k, e.d || "", e.x || "", (e.c || []).join(" ")].join(" ").toLowerCase();
+    const txt = NORM([e.t, k, e.d || "", e.x || "", (e.c || []).join(" ")].join(" "));
     const img = isP && /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(e.img || "")
       ? `<img class="ph" src="${esc(e.img)}" alt="${esc(e.t)} 사진(위키미디어 공용)" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="56" height="56">`
       : `<span class="ph ic" aria-hidden="true">${isP ? "👤" : "📐"}</span>`;
@@ -69,7 +73,7 @@ export function buildDictionary({ OUT, courses, BASE, SITE, esc }) {
 <details><summary>${img}<span class="hd"><b class="nm">${esc(e.t)}</b><span class="kd ${isP ? "kp" : "kl"}">${isP ? "인물" : "법칙·개념"}</span>${meta ? `<small class="mt">${esc(meta)}</small>` : ""}<span class="d">${esc(d)}</span></span><span class="chev" aria-hidden="true">＋</span></summary>
 <div class="bd"><p>${esc(e.x || "")}</p>
 <div class="un"><b>나오는 단원</b>${[...v.units].map(([h, l]) => `<a href="${esc(h)}">${esc(l)}</a>`).join("")}</div>
-<p class="src">출처: <a href="${esc(e.url)}" rel="noopener" target="_blank">위키백과 「${esc(e.t)}」</a> (CC BY-SA 4.0), 받은 날 ${esc(e.at || "")} · <a href="#${esc(idOf(k))}" class="perma">이 항목 주소</a></p></div></details></article>`;
+<p class="src">출처: ${SAFE_URL(e.url) ? `<a href="${esc(SAFE_URL(e.url))}" rel="noopener" target="_blank">위키백과 「${esc(e.t)}」</a>` : `위키백과 「${esc(e.t)}」`} (CC BY-SA 4.0), 받은 날 ${esc(e.at || "")} · <a href="#${esc(idOf(k))}" class="perma">이 항목 주소</a></p></div></details></article>`;
   };
   const groups = {};
   for (const it of list) (groups[initial(it[1].e.t)] ||= []).push(it);
@@ -160,7 +164,7 @@ ${body}
   var q = document.getElementById("q"), cnt = document.getElementById("cnt"), none = document.getElementById("none");
   var terms = [].slice.call(document.querySelectorAll(".term")), grps = [].slice.call(document.querySelectorAll(".grp"));
   var kind = "all", subj = "all";
-  function norm(s) { return String(s || "").toLowerCase().replace(/\\s+/g, " ").trim(); }
+  function norm(s) { s = String(s || ""); if (s.normalize) s = s.normalize("NFC"); return s.toLowerCase().replace(/\\s+/g, " ").trim(); }
   function apply() {
     var w = norm(q.value), n = 0;
     terms.forEach(function (t) {
@@ -182,8 +186,8 @@ ${body}
   group(".row.subj", function (v) { subj = v; });
   q.addEventListener("input", apply);
   function openHash() {
-    var id = decodeURIComponent(location.hash.slice(1)); if (!id) return;
-    var t = document.getElementById(id); if (!t) return;
+    var id; try { id = decodeURIComponent(location.hash.slice(1)); } catch (err) { return; } if (!id) return;
+    var t = document.getElementById(id); if (!t || !t.classList.contains("term")) return;
     q.value = ""; kind = "all"; subj = "all";
     [].forEach.call(document.querySelectorAll(".row button"), function (x) { x.setAttribute("aria-pressed", x.getAttribute("data-v") === "all" ? "true" : "false"); });
     apply(); var d = t.querySelector("details"); if (d) d.open = true; t.scrollIntoView();
