@@ -49,7 +49,18 @@ function copy(rel) {
   fs.copyFileSync(s, t);
 }
 for (const d of [...SUBJECTS, ...LANDINGS, "assets", "maps", "phet"]) copy(d);
-for (const f of ["data/videos.json", "data/sections.js", "class-config.js", "LICENSE", "SOURCES.md"]) copy(f);
+for (const f of ["data/videos.json", "data/sections.js", "LICENSE", "SOURCES.md"]) copy(f);
+/* 반 연결은 학생판에서 늘 꺼짐: class-config.js 를 고정 파일로(이 기기 저장 연결 sth-class-conn 을 읽지 않음, STH_CONN_FROM 을 채워 share-config.js 의 복원도 막음) */
+fs.writeFileSync(path.join(OUT, "class-config.js"), `/* 학생용 배포판: 반 연결·로그인·공유는 늘 꺼짐(고치지 마세요). 학습 기록은 이 기기에만 남습니다. */\nwindow.STH_SHARE_URL = "";\nwindow.STH_CLASSES = [];\nwindow.STH_LOGIN = false;\nwindow.STH_CONN_FROM = "student-off";\n`);
+/* 교사 모드·반 연결 복원 코드를 학생판 사본에서 끈다(같은 주소 wmfsljy-coder.github.io 를 쓰는 수업 허브의 기기 값은 건드리지 않고, 읽지만 않게) */
+const PATCH = [
+  [/localStorage\.getItem\("sth-teacher"\) === "1"/g, "false"],
+  [/\/\[\?&\]open=1\/\.test\(location\.search\)/g, "false"],
+  [/JSON\.parse\(localStorage\.getItem\("sth-class-conn"\) \|\| "null"\)/g, "null"],
+];
+const patchCount = PATCH.map(() => 0);
+function patchText(s) { PATCH.forEach(([re, to], i) => { s = s.replace(re, () => { patchCount[i]++; return to; }); }); return s; }
+(function pjs(dir) { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, f.name); if (f.isDirectory()) { if (f.name !== ".git") pjs(p); } else if (/\.js$/i.test(f.name)) fs.writeFileSync(p, patchText(fs.readFileSync(p, "utf8"))); } })(OUT);
 
 const esc = (s) => String(s).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
 /* 1-2. 묶음 첫 화면(통합과학·과학탐구실험 …)은 원래 '선생님이 고르는 곳'이라 학생을 막는다 → 학생판에서는 그 묶음의 과목 목록으로 바꾼다 */
@@ -93,6 +104,7 @@ function walk(dir) {
     const up = "../".repeat(rel.split("/").length - 1);
     let s = fs.readFileSync(p, "utf8");
     s = s.replace(/<script src="[^"]*pwa\.js"[^>]*><\/script>\s*/g, "");
+    s = patchText(s.replace(/<p class="teacher-note">[\s\S]*?<\/p>\s*/g, "")); /* 교사용 안내 줄(교사 미리 보기·칠판·정답 링크)은 학생판에 넣지 않음 */
     if (/(^|\/)board-\d+\.html$/.test(rel)) s = s.replace(/<aside class="script">[\s\S]*?<\/aside>/g, `<aside class="script"></aside>`); /* 선생님 대본 글은 학생판에 넣지 않음 */
     const title = (s.match(/<title>([^<]*)<\/title>/) || [])[1] || SITE;
     let head = `<script src="${up}student-only.js"></script>`;
@@ -184,24 +196,32 @@ jobs:
         uses: actions/deploy-pages@v4
 `);
 
-/* 4. 검사 */
+/* 4. 검사(알 수 없는 파일 종류·교사용 흔적이 하나라도 있으면 실패) */
 const bad = [];
-const FORBID = [/웅천/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/, /AKfycb/, /AIzaSy/, /-(m5s9xt|yt735f|ha7iz5|wc25wp|vm2vds|n87d3q|yd8mc7|89nvyr|v7c45w|unsp9m|t8ryq8|ux3gtk)\b/];
-const NOT_ALLOWED = /(^|\/)(LESSON\.md|class|records|class-kit|connect|resources|changelog|site|_tools)(\/|$)|^(pwa\.js|sw\.js|offline-manifest\.json|KIT\.md|CLAUDE\.md|CHANGELOG\.md)$/;
+if (patchCount[0] < 1 || patchCount[1] < 1) bad.push(`교사 모드 끄기 패치가 맞지 않음(${patchCount.join("/")}) — theme.js 가 바뀌었으면 PATCH 를 고칠 것`);
+const FORBID = [/웅천/, /ungcheon|woongcheon/i, /science-teacher-hub-qtrqwc/i, /AKfycb[0-9A-Za-z_-]{10,}/, /AIzaSy/, /-(m5s9xt|yt735f|ha7iz5|wc25wp|vm2vds|n87d3q|yd8mc7|89nvyr|v7c45w|unsp9m|t8ryq8|ux3gtk)\b/i];
+const NOT_ALLOWED = /(^|\/)(lesson\.md|class|records|class-kit|connect|resources|changelog|site|_tools|share-backend[^/]*)(\/|$)|^(pwa\.js|sw\.js|offline-manifest\.json|kit\.md|claude\.md|changelog\.md|agents\.md)$/i;
+const OK_EXT = /\.(html|js|css|json|webp|png|jpe?g|svg|gif|kml|txt|xml|yml)$/i;
+const OK_ROOT = new Set(["LICENSE", "SOURCES.md", "README.md", ".nojekyll"]);
 let files = 0, bytes = 0;
 (function scan(dir) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (f.name === ".git" || f.name === ".github") continue;
+    if (f.name === ".git") continue;
     const p = path.join(dir, f.name), rel = path.relative(OUT, p).split(path.sep).join("/");
     if (f.isDirectory()) { if (NOT_ALLOWED.test(rel)) bad.push(rel + "/ (교사 폴더)"); scan(p); continue; }
     files++; bytes += fs.statSync(p).size;
     if (NOT_ALLOWED.test(rel)) bad.push(rel + " (교사·앱 파일)");
-    if (/\.(html|js|json|css|txt|xml|md|kml|svg)$/i.test(f.name)) {
+    if (!OK_EXT.test(f.name) && !OK_ROOT.has(rel)) { bad.push(rel + " (알 수 없는 파일 종류)"); continue; }
+    if (/\.(html|js|json|css|txt|xml|md|kml|svg|yml)$/i.test(f.name) || OK_ROOT.has(rel)) {
       const s = fs.readFileSync(p, "utf8");
       for (const re of FORBID) { const m = s.match(re); if (m) bad.push(`${rel}: ${m[0]}`); }
-      if (/\.html$/i.test(f.name) && !s.includes("student-only.js")) bad.push(`${rel}: student-only.js 없음`);
+      if (/\.html$/i.test(f.name)) {
+        if (!/<script src="(\.\.\/)*student-only\.js"/.test(s.slice(0, 2000))) bad.push(`${rel}: student-only.js 가 머리 맨 앞에 없음`);
+        if (/teacher-note|[?&]open=1/i.test(s)) bad.push(`${rel}: 교사 안내·교사 미리 보기 링크`);
+        if (/<aside class="script">\s*[^<\s]/i.test(s)) bad.push(`${rel}: 칠판 선생님 대본`);
+      }
+      if (/\.js$/i.test(f.name) && /getItem\("sth-(teacher|class-conn)"\)/.test(s)) bad.push(`${rel}: 교사 표시·반 연결을 기기에서 읽음`);
     }
   }
-})(OUT);
-if (bad.length) { console.error(bad.slice(0, 40).join("\n")); die(`검사에 걸린 곳 ${bad.length}개`); }
+})(OUT);if (bad.length) { console.error(bad.slice(0, 40).join("\n")); die(`검사에 걸린 곳 ${bad.length}개`); }
 console.log(`학생용 배포판 완성: ${OUT}\n화면 ${htmlCount}개 · 파일 ${files}개 · ${(bytes / 1048576).toFixed(1)}MB · 사이트 지도 주소 ${urls.length + 1}개 · 검사 0건`);
