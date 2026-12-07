@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04",
+ "updated": "2026-12-07",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다. role: 핵심(성취기준과 바로 맞음)·도입(흥미 끌기·적용). 영상당 최대 3곳. beyond: 교육과정 밖 내용 안내(있을 때만).",
  "videos": [
   {
@@ -957,6 +957,203 @@
     }
    ],
    "beyond": "무지개가 42도 원뿔이라는 계산은 교육과정 밖 심화예요."
+  },
+  {
+   "id": "eYhyFYRPLc4",
+   "url": "https://youtube.com/shorts/eYhyFYRPLc4",
+   "title": "셔틀콕은 거꾸로 던져도, 왜 늘 머리부터 떨어질까?",
+   "label": "셔틀콕(무게중심과 공기 저항) 영상",
+   "dur": "1분 12초",
+   "note": "셔틀콕을 거꾸로 던져도 코르크부터 떨어지는 까닭을, 무게중심은 코르크 쪽에 있고 공기 저항은 깃털 치마에 걸려 셔틀콕을 돌려세우는 원리로 설명합니다. 공기가 없을 때의 낙하와 비교하며 중력과 공기 저항이 운동에 주는 영향을 다룹니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-2",
+     "n": "01",
+     "role": "도입"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-2",
+     "n": "02",
+     "role": "도입"
+    },
+    {
+     "repo": "science-inquiry-1",
+     "pages": "science-inquiry-1-ha7iz5",
+     "unit": "1-3",
+     "n": "01",
+     "role": "도입"
+    }
+   ],
+   "beyond": "무게중심과 공기 힘의 중심이 만드는 돌림힘은 교육과정 밖 심화예요."
+  },
+  {
+   "id": "Qt-4hf_hrEs",
+   "url": "https://youtube.com/shorts/Qt-4hf_hrEs",
+   "title": "고데기는 하루, 파마는 몇 달… 머리카락 속 '황 다리'의 비밀",
+   "label": "파마(머리카락 속 산화·환원) 영상",
+   "dur": "1분 7초",
+   "note": "고데기 열은 머리카락 속 약한 수소 결합만 잠깐 바꾸지만, 파마는 첫 번째 약(환원제)으로 이황화 결합을 끊고 두 번째 약(산화제)으로 휜 자리에서 다시 잇기 때문에 몇 달씩 간다는 것을 다룹니다. 생활 속 산화·환원 반응의 예입니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-2",
+     "pages": "integrated-science-2-yt735f",
+     "unit": "1-2",
+     "n": "01",
+     "role": "핵심"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "2-2",
+     "n": "02",
+     "role": "도입"
+    }
+   ],
+   "beyond": "이황화 결합·티오글리콜산염 같은 이름은 교과서보다 한 걸음 더 나간 내용이에요."
+  },
+  {
+   "id": "mVRMDdI3Czc",
+   "url": "https://youtube.com/shorts/mVRMDdI3Czc",
+   "title": "2억 5천만 년 뒤, 한반도는 어디에 있을까?",
+   "label": "한반도의 미래(판 운동과 초대륙) 영상",
+   "dur": "1분 19초",
+   "note": "한반도가 지금도 1년에 3cm 넘게 동남동쪽으로 움직인다는 GPS 관측에서 출발해, 판 운동이 이어지면 약 2억 5천만 년 뒤 대륙이 다시 모여 초대륙이 될 때 한반도가 어디에 있을지 여러 모델을 비교합니다. 베게너의 대륙 이동설과 판구조론을 함께 다룹니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-1",
+     "n": "03",
+     "role": "핵심"
+    },
+    {
+     "repo": "earth-system-1",
+     "pages": "earth-system-1-n87d3q",
+     "unit": "1-2",
+     "n": "02",
+     "role": "핵심"
+    },
+    {
+     "repo": "earth-system-1",
+     "pages": "earth-system-1-n87d3q",
+     "unit": "1-2",
+     "n": "01",
+     "role": "도입"
+    }
+   ],
+   "beyond": "판게아 울티마·아마시아 같은 미래 초대륙 모델과 포유류가 살 땅 8~16% 계산은 교육과정 밖 내용이에요."
+  },
+  {
+   "id": "txLdxZ37ixs",
+   "url": "https://youtube.com/shorts/txLdxZ37ixs",
+   "title": "일본 지진, 부산엔 흔들림보다 문자가 먼저 올까? #shorts",
+   "label": "지진 조기경보(P파와 S파) 영상",
+   "dur": "1분 4초",
+   "note": "지진이 나면 빠르고 약한 P파가 먼저, 크게 흔드는 S파가 나중에 도착하고, 진원 근처 관측소가 P파를 잡아 보낸 경보가 전파로 S파를 앞지를 수 있다는 지진 조기경보의 원리를 다룹니다. 진원 가까운 곳은 경보보다 흔들림이 먼저 닿을 수 있다는 한계와 대피 요령도 정리합니다.",
+   "targets": [
+    {
+     "repo": "earth-system-1",
+     "pages": "earth-system-1-n87d3q",
+     "unit": "1-2",
+     "n": "04",
+     "role": "핵심"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-1",
+     "n": "03",
+     "role": "도입"
+    }
+   ],
+   "beyond": "지진 조기경보 시스템은 교과서 밖 적용 사례예요."
+  },
+  {
+   "id": "bqVzmiSTeVc",
+   "url": "https://youtube.com/shorts/bqVzmiSTeVc",
+   "title": "'공을 끝까지 봐라', 메이저리거는 어디까지 따라볼까? #shorts",
+   "label": "야구공(빠른 공과 눈의 추적 한계) 영상",
+   "dur": "36초",
+   "note": "빠른 공이 홈까지 오는 약 0.4초 동안 타자가 눈으로 공을 어디까지 따라갈 수 있는지를 다룹니다. 공이 가까워질수록 시선 방향을 바꿔야 하는 속도가 너무 빨라져 끝까지 따라볼 수 없다는 점을 1984년 실험 사례로 보여 줍니다.",
+   "targets": [
+    {
+     "repo": "science-inquiry-2",
+     "pages": "science-inquiry-2-wc25wp",
+     "unit": "2-1",
+     "n": "01",
+     "role": "도입"
+    }
+   ],
+   "beyond": "눈 운동(시선 추적)의 한계는 교육과정 밖 이야기예요."
+  },
+  {
+   "id": "KPWDAtmVzjI",
+   "url": "https://youtube.com/shorts/KPWDAtmVzjI",
+   "title": "구름 하나가 500톤인데, 왜 안 떨어질까? #shorts",
+   "label": "구름 무게(구름 물방울의 크기와 낙하 속도) 영상",
+   "dur": "37초",
+   "note": "뭉게구름 하나에 물이 약 500톤 들어 있어도 떠 있는 까닭을 다룹니다. 구름 물방울은 지름 0.02mm 정도로 아주 작아 1초에 약 1cm로 천천히 떨어지고 상승 기류에 쉽게 떠받쳐지며, 빗방울만큼 커져야 비로 떨어진다는 점을 정리합니다.",
+   "targets": [
+    {
+     "repo": "earth-system-2",
+     "pages": "earth-system-2-yd8mc7",
+     "unit": "2-2",
+     "n": "02",
+     "role": "핵심"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-2",
+     "n": "01",
+     "role": "도입"
+    }
+   ]
+  },
+  {
+   "id": "dgL8XU_BFPY",
+   "url": "https://youtube.com/shorts/dgL8XU_BFPY",
+   "title": "별이 비처럼 쏟아졌는데, 다음 날 별은 그대로였다 #shorts",
+   "label": "1833년 유성 폭풍(혜성 먼지와 유성우) 영상",
+   "dur": "32초",
+   "note": "1833년 11월 별똥별이 비처럼 쏟아졌지만 다음 날 별은 그대로였던 까닭을 다룹니다. 유성은 별이 아니라 혜성이 남긴 먼지가 대기에 빠르게 들어오며 타는 빛줄기이고, 지구가 템펠-터틀 혜성의 먼지 띠를 지날 때 사자자리 유성우가 생긴다는 점을 정리합니다.",
+   "targets": [
+    {
+     "repo": "planet-space-1",
+     "pages": "planet-space-1-89nvyr",
+     "unit": "1-2",
+     "n": "02",
+     "role": "핵심"
+    },
+    {
+     "repo": "planet-space-1",
+     "pages": "planet-space-1-89nvyr",
+     "unit": "1-1",
+     "n": "03",
+     "role": "도입"
+    }
+   ]
+  },
+  {
+   "id": "c7ZIKhAWNIM",
+   "url": "https://youtube.com/shorts/c7ZIKhAWNIM",
+   "title": "나무에 닿은 전깃줄 하나가 5천만 명의 불을 껐다고?",
+   "label": "2003 북미 대정전(전력망의 수요·공급 균형) 영상",
+   "dur": "38초",
+   "note": "2003년 8월 오하이오에서 늘어진 송전선이 나무에 닿은 일이 북미 5천만 명 정전으로 번진 과정을 다룹니다. 전기는 거의 저장되지 않아 발전량과 소비량이 늘 맞아야 하고, 한 송전선이 끊기면 전력이 다른 선으로 몰려 연쇄적으로 차단된다는 전력망의 원리를 정리합니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-2",
+     "pages": "integrated-science-2-yt735f",
+     "unit": "2-2",
+     "n": "02",
+     "role": "핵심"
+    }
+   ]
   }
  ]
 }
