@@ -5,6 +5,8 @@ import type { ResourceRow } from "@/lib/content";
 import { card } from "@/lib/ui";
 
 const PAGE = 24;
+/* 시뮬레이션 종류(자료실 #sim=저장소/단원[/소단원] 바로가기에서 모아 보는 것) */
+const SIM_KINDS = new Set(["PhET", "다른 시뮬레이션", "CSAi 가상실험"]);
 
 function subscribeHash(cb: () => void) {
   window.addEventListener("hashchange", cb);
@@ -80,14 +82,29 @@ export default function ResourceBrowser({ rows, subjects }: { rows: ResourceRow[
   }, [rows]);
   /* 주소 끝 #PhET · #인물 카드 처럼 종류 이름이 오면 그 종류만(옛 자료실과 같은 약속) */
   const kind = kindPick ?? (kinds.some(([k]) => k === hash) ? hash : "");
+  /* 단원 카드·칠판모드의 '🧪 시뮬레이션' 단추: #sim=저장소/단원 또는 #sim=저장소/단원/소단원 → 그 단원 시뮬레이션만(과목·종류 단추는 잠시 무시) */
+  const simM = hash.match(/^sim=([\w-]+)\/([\w-]+)(?:\/(\d\d))?$/);
+  const simKey = simM ? `${simM[1]}/${simM[2]}` : "";
+  const simSec = simM?.[3] || "";
+  const clearSim = () => {
+    if (simKey) history.pushState(null, "", location.pathname + location.search);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  };
 
   const hay = useMemo(() => rows.map((r) => [r.s, r.unitLabel, r.tab, r.kind, r.word, r.open, r.note, ...r.links.map((l) => l.text)].join(" ").toLowerCase()), [rows]);
   const shown = useMemo(() => {
     const tokens = q.split(/\s+/).filter(Boolean);
+    if (simKey) {
+      return rows
+        .filter((r, i) => r.key === simKey && (!simSec || r.sec === simSec) && SIM_KINDS.has(r.g) && tokens.every((t) => hay[i].includes(t)))
+        .sort((a, b) => (a.sec || "").localeCompare(b.sec || ""));
+    }
     return rows.filter((r, i) => (!subj || r.s === subj) && (!kind || r.g === kind) && tokens.every((t) => hay[i].includes(t)));
-  }, [rows, hay, subj, kind, q]);
+  }, [rows, hay, subj, kind, q, simKey, simSec]);
+  const simUnit = simKey ? rows.find((r) => r.key === simKey) : undefined;
 
   const reset = (fn: () => void) => {
+    clearSim();
     fn();
     setPages(1);
   };
@@ -121,6 +138,27 @@ export default function ResourceBrowser({ rows, subjects }: { rows: ResourceRow[
         <Chips label="종류" value={kind} onChange={(v) => reset(() => setKind(v))} options={[{ v: "", t: "전체", n: rows.length }, ...kinds.map(([k, n]) => ({ v: k, t: k, n }))]} />
       </div>
 
+      {simKey && (
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 border-teal-600 bg-teal-50 p-3 dark:border-teal-400 dark:bg-teal-950/40">
+          <p className="text-base font-extrabold">
+            🧪 {simUnit ? `${simUnit.s} ${simUnit.unitLabel}` : simKey}
+            {simSec ? ` · 소단원 ${simSec}` : ""} 시뮬레이션
+          </p>
+          {simUnit?.play && (
+            <a href={simUnit.play} className="text-sm font-bold underline underline-offset-4 hover:text-teal-700">
+              단원 화면
+            </a>
+          )}
+          {simSec && (
+            <button type="button" onClick={() => { location.hash = `sim=${simKey}`; }} className="min-h-10 rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600 dark:bg-slate-900">
+              이 단원 전체
+            </button>
+          )}
+          <button type="button" onClick={() => reset(() => {})} className="min-h-10 rounded-xl border-2 border-slate-300 bg-white px-3 text-sm font-bold hover:border-teal-600 dark:border-slate-600 dark:bg-slate-900">
+            자료실 전체 보기
+          </button>
+        </div>
+      )}
       <p aria-live="polite" className="mb-2 mt-4 text-sm font-bold text-slate-600 dark:text-slate-300">
         {shown.length}곳{shown.length > limit ? ` 중 ${limit}곳 보기` : ""}
       </p>
@@ -131,6 +169,7 @@ export default function ResourceBrowser({ rows, subjects }: { rows: ResourceRow[
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="rounded-lg bg-slate-100 px-2 py-0.5 font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">{r.kind}</span>
               <span className="font-semibold text-slate-500 dark:text-slate-400">{r.s}</span>
+              {simKey && r.tab && <span className="font-semibold text-teal-700 dark:text-teal-300">{r.tab}</span>}
             </div>
             <p className="line-clamp-2 text-base font-extrabold leading-snug" title={r.word || r.open}>{r.word || r.open}</p>
             {r.note && <p className="line-clamp-1 text-[13px] leading-relaxed sm:line-clamp-2 text-slate-600 dark:text-slate-300" title={r.note}>{r.note}</p>}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import BoardSims from "@/components/BoardSims";
 import BoardVideos from "@/components/BoardVideos";
 import { TeacherMark } from "@/components/DeviceMode";
-import { getBoardAllCourses, getCourse, type Unit } from "@/lib/content";
+import { BASE, getBoardAllCourses, getCourse, type Unit } from "@/lib/content";
 import { card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -122,6 +123,14 @@ export default async function BoardCoursePage({ params }: PageProps<"/board/[rep
                   <a href={u.play} className="text-sm font-bold underline underline-offset-4 hover:text-teal-700 dark:hover:text-teal-300">
                     단원 화면 열기
                   </a>
+                  {(u.simCount ?? 0) > 0 && (
+                    <a
+                      href={`${BASE}/resources/#sim=${course.repo}/${u.slug}`}
+                      className="text-sm font-bold text-teal-800 underline underline-offset-4 hover:text-teal-600 dark:text-teal-300"
+                    >
+                      🧪 이 단원 시뮬레이션 {u.simCount}개 (자료실)
+                    </a>
+                  )}
                 </div>
                 <ul className="mt-3 grid gap-3 lg:grid-cols-2">
                   {u.boards.map((b) => (
@@ -140,6 +149,7 @@ export default async function BoardCoursePage({ params }: PageProps<"/board/[rep
                             .map((v) => ({ id: ytId(v.url), url: v.url, title: v.title, label: v.label, role: v.role, beyond: v.beyond }))
                             .filter((v) => v.id)}
                         />
+                        <BoardSims name={`${u.chapter} ${b.n} ${b.name}`} sims={b.sims || []} />
                         <a href={`${u.play}${b.board}?s=1`} target="_blank" rel="noopener" className={pill}>
                           🔁 혼자 복습
                         </a>

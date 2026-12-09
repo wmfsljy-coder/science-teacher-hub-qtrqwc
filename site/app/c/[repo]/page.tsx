@@ -153,6 +153,11 @@ export default async function CoursePage({ params }: PageProps<"/c/[repo]">) {
                   <Link href={`/u/${course.repo}/${u.slug}/plan/`} className={btnSecondary} data-teacher>
                     지도안·QR
                   </Link>
+                  {(u.simCount ?? 0) > 0 && (
+                    <a href={`${BASE}/resources/#sim=${course.repo}/${u.slug}`} className={btnSecondary} title="이 단원과 관련된 시뮬레이션을 자료실에서 모아 보기">
+                      🧪 시뮬레이션 {u.simCount}
+                    </a>
+                  )}
                 </UnitVideos>
               </li>
             ))}

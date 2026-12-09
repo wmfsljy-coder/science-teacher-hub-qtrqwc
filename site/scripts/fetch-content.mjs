@@ -35,6 +35,9 @@ const OPEN_SITE = (
 const HUB_DIR = path.resolve(ROOT, process.env.HUB_DIR || "..");
 /* 유튜브 「교실 너머 과학」(옛 와이랩) 영상 ↔ 소단원 연결(허브 data/videos.json). 단원 화면은 assets/video-links.js 가 같은 목록을 읽음 */
 const VIDEOS = (() => { try { return JSON.parse(fs.readFileSync(path.join(HUB_DIR, "data", "videos.json"), "utf8")).videos || []; } catch { return []; } })();
+/* 소단원별 시뮬레이션(허브 data/sims.json — _tools/make_sims.mjs). 칠판모드 '🧪 시뮬레이션' 단추·자료실 단원 바로가기 */
+const SIMS = (() => { try { return JSON.parse(fs.readFileSync(path.join(HUB_DIR, "data", "sims.json"), "utf8")).sims || []; } catch { return []; } })();
+const simsOf = (repo, unit, n) => SIMS.filter((s) => (s.targets || []).some((t) => t.repo === repo && t.unit === unit && (!n || t.n === n)));
 /* 저장소 이름(=GitHub Pages 주소)은 pages, 폴더 이름은 repo (2026-11-09 주소 변경) */
 const pg = (c) => c.pages || c.repo;
 const courses = JSON.parse(fs.readFileSync(path.join(ROOT, "lib", "courses.json"), "utf8"));
@@ -240,7 +243,8 @@ for (const c of courses) {
         for (const x of videos) { const hit = VIDEOS.find((v) => v.url === x.url); if (hit && hit.label) x.label = hit.label; }
         /* 연결 종류(role): 핵심(성취기준과 바로 맞음) 먼저, 도입(흥미 끌기·적용)은 뒤로 */
         videos.sort((a, b) => (a.role === "도입" ? 1 : 0) - (b.role === "도입" ? 1 : 0));
-        return { n, name, board: m[0], sheet, form, video, videoTitle, videos };
+        const sims = simsOf(c.repo, slug, n).map((s) => ({ title: s.title, site: s.site, url: s.url, open: s.open || s.url, note: s.note || "" }));
+        return { n, name, board: m[0], sheet, form, video, videoTitle, videos, sims };
       });
 
     /* 대표 그림: 단원 화면에 처음 나오는 img/ 그림 */
@@ -286,6 +290,8 @@ for (const c of courses) {
       periods: lesson.periods,
       flow,
       boards,
+      /* 이 단원에 걸린 시뮬레이션 수(자료실 #sim=저장소/단원 바로가기) */
+      simCount: simsOf(c.repo, slug).length,
       lesson: lesson.body,
     });
   }
@@ -328,7 +334,7 @@ console.log(`완료: 과목 ${out.courses.length}개, 단원 ${unitTotal}개 →
 
 /* 단원 화면 옮겨 담기 */
 /* 자료실 목록 */
-buildResources(OPEN ? { root: ROOT, hubDir: HUB_DIR, base: OPEN_BASE } : { root: ROOT, hubDir: HUB_DIR });
+buildResources({ root: ROOT, hubDir: HUB_DIR, ...(OPEN ? { base: OPEN_BASE } : {}), courses: [...out.courses, ...out.boardCourses], sims: SIMS });
 if (OPEN) console.log(`배포판 모드: basePath="${OPEN_BASE}", 학생 QR 주소 앞부분="${OPEN_SITE || "(상대 주소 — NEXT_PUBLIC_SITE_URL 을 주면 절대 주소)"}"`);
 
 /* 예전 빌드(science-hub-next 시절)가 남긴 복사본이 있으면 지움 — 이제 단원·엔진은 복사하지 않음 */

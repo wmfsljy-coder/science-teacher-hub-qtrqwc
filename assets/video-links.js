@@ -161,6 +161,86 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
     }, true);
   }
 
+  /* ── 시뮬레이션(허브 data/sims.json — _tools/make_sims.mjs 가 만듦) ──
+     칠판 강의 화면: 왼쪽 아래 '🧪 시뮬레이션' 단추 → 칠판 위에 크게 띄워 교사가 바로 조작(영상 단추와 같은 방식).
+     단원 화면 칠판 탭 줄: '🧪 시뮬레이션 N' → 자료실에서 그 소단원 시뮬레이션만 모아 보기. */
+  function boardSims(list) {
+    if (!list.length || document.querySelector(".bs-btn")) return;
+    var st = document.createElement("style");
+    st.textContent =
+      ".bs-btn{position:fixed;bottom:22px;z-index:60;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;border:0;border-radius:999px;background:#0d9488;color:#fff;font:800 18px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}" +
+      ".bs-btn:hover{background:#0f766e}.bs-btn:focus-visible{outline:4px solid #fde68a;outline-offset:3px}" +
+      ".bs-ov{position:fixed;inset:0;z-index:80;background:#020617;display:flex;gap:16px;padding:16px 16px 16px 16px}" +
+      ".bs-ov[hidden]{display:none}.bs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}" +
+      ".bs-player{flex:1;min-height:0;background:#fff;border-radius:14px;overflow:hidden}.bs-player iframe{width:100%;height:100%;border:0;display:block}" +
+      ".bs-cap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;color:#e2e8f0;font-size:16px;line-height:1.4;padding-right:64px}" +
+      ".bs-cap b{font-size:20px}.bs-cap a{color:#5eead4;font-weight:800}.bs-cap span{color:#94a3b8;font-size:14px}" +
+      ".bs-side{width:290px;flex:none;display:flex;flex-direction:column;gap:8px;overflow:auto;padding-top:60px}" +
+      ".bs-pick{display:block;width:100%;padding:10px 12px;border:2px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font:700 15px/1.35 inherit;font-family:inherit;text-align:left;cursor:pointer;word-break:keep-all}" +
+      ".bs-pick small{display:block;margin-top:3px;color:#94a3b8;font-size:12px;font-weight:700}" +
+      ".bs-pick[aria-current=true]{border-color:#2dd4bf;background:#134e4a}" +
+      ".bs-x{position:absolute;top:14px;right:18px;width:52px;height:52px;border:0;border-radius:50%;background:#1e293b;color:#fff;font-size:26px;cursor:pointer;z-index:2}" +
+      "@media (max-width:800px){.bs-ov{flex-direction:column}.bs-side{width:auto;max-height:30vh;padding-top:0}}" +
+      "@media print{.bs-btn,.bs-ov{display:none!important}}";
+    document.head.appendChild(st);
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "bs-btn";
+    btn.textContent = "\uD83E\uDDEA \uC2DC\uBBAC\uB808\uC774\uC158" + (list.length > 1 ? " " + list.length : "");
+    btn.title = list.map(function (s) { return s.title + " (" + s.site + ")"; }).join("\n");
+    function place() { var vb = document.querySelector(".bv-btn"); btn.style.left = vb ? (vb.getBoundingClientRect().right + 12) + "px" : "22px"; }
+    var ov = document.createElement("div");
+    ov.className = "bs-ov"; ov.hidden = true; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "\uC2DC\uBBAC\uB808\uC774\uC158");
+    ov.innerHTML = '<div class="bs-main"><div class="bs-cap"></div><div class="bs-player"></div></div>' + (list.length > 1 ? '<div class="bs-side"></div>' : "") + '<button type="button" class="bs-x" aria-label="\uB2EB\uAE30">\u2715</button>';
+    document.body.appendChild(btn); document.body.appendChild(ov);
+    place(); setTimeout(place, 600); setTimeout(place, 2000); window.addEventListener("resize", place);
+    var player = ov.querySelector(".bs-player"), cap = ov.querySelector(".bs-cap"), side = ov.querySelector(".bs-side");
+    function show(i) {
+      var s = list[i];
+      player.innerHTML = '<iframe src="' + esc(s.url) + '" title="' + esc(s.title) + '" allow="fullscreen; autoplay" allowfullscreen></iframe>';
+      cap.innerHTML = "<b>" + esc(s.title) + "</b><span>" + esc(s.site) + "</span>" + '<a href="' + esc(s.open || s.url) + '" target="_blank" rel="noopener">\uC0C8 \uCC3D\uC5D0\uC11C \uC5F4\uAE30 \u2197</a>' +
+        (s.note ? '<span style="flex-basis:100%;color:#cbd5e1">' + esc(s.note) + "</span>" : "");
+      if (side) {
+        var h = "";
+        list.forEach(function (o, j) { h += '<button type="button" class="bs-pick" data-i="' + j + '"' + (j === i ? ' aria-current="true"' : "") + ">" + esc(o.title) + "<small>" + esc(o.site) + "</small></button>"; });
+        side.innerHTML = h;
+      }
+    }
+    function open() { var vo = document.querySelector(".bv-ov"); if (vo && !vo.hidden) return; ov.hidden = false; show(0); ov.querySelector(".bs-x").focus(); }
+    function close() { ov.hidden = true; player.innerHTML = ""; btn.focus(); }
+    btn.addEventListener("click", open);
+    ov.addEventListener("click", function (e) {
+      var p = e.target.closest(".bs-pick"); if (p) { show(+p.getAttribute("data-i")); return; }
+      if (e.target.closest(".bs-x")) close();
+    });
+    /* 열려 있을 때 칠판 넘기기 자판을 막는다(시뮬레이션 안 자판은 iframe 이 따로 받음) */
+    window.addEventListener("keydown", function (e) {
+      if (ov.hidden) return;
+      if (e.key === "Escape") close();
+      if (e.key !== "Tab") { e.stopImmediatePropagation(); if (e.key !== "Enter" && e.key !== " ") e.preventDefault(); }
+    }, true);
+    if (/[?&]sim=1/.test(location.search)) open();
+  }
+  function runSims(d) {
+    if (!d || !d.sims) return;
+    var bm = location.pathname.match(/board-(\d\d)\.html$/);
+    var mine = function (n) { return d.sims.filter(function (s) { return (s.targets || []).some(function (t) { return t.pages === pages && t.unit === unit && t.n === n; }); }); };
+    if (bm) { boardSims(mine(bm[1])); return; }
+    var rows = document.querySelectorAll("#board-wrap .board-row");
+    Array.prototype.forEach.call(rows, function (row, i) {
+      var n = (i < 9 ? "0" : "") + (i + 1), l = mine(n);
+      if (!l.length || row.querySelector(".bs-link")) return;
+      var repo = (l[0].targets.filter(function (t) { return t.pages === pages; })[0] || {}).repo || pages;
+      var br = row.querySelector(".btn-row") || row;
+      var a = document.createElement("a");
+      a.className = "btn bs-link"; a.target = "_blank"; a.rel = "noopener"; a.style.textDecoration = "none";
+      a.href = HUB + "resources/#sim=" + repo + "/" + unit + "/" + n;
+      a.textContent = "\uD83E\uDDEA \uC2DC\uBBAC\uB808\uC774\uC158 " + l.length;
+      a.title = l.map(function (s) { return s.title; }).join("\n");
+      br.appendChild(a);
+    });
+  }
+  try { fetch(HUB + "data/sims.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(runSims).catch(function () {}); } catch (e) {}
+
   function run(d) {
     if (!d || !d.videos) return;
     var bm = location.pathname.match(/board-(\d\d)\.html$/);

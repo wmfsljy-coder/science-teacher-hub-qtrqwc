@@ -27,7 +27,9 @@ export const KIT_URL = OPEN ? (GITHUB ? `${GITHUB}/blob/HEAD/KIT.md` : `${BASE}/
 export type FlowStep = { label: string; kind: "intro" | "story" | "step" };
 /** 칠판모드 한 소단원: 번호(01…), 소단원 이름, 단원 폴더 안 파일 이름(칠판 강의 화면 · 같은 번호의 개념정리 학습지 · 형성평가) */
 /** video: 정리 영상(유튜브) 주소 · videoTitle: 영상 제목 — board-0N.html 의 sth-video 메타에서 읽음 */
-export type Board = { n: string; name: string; board: string; sheet: string | null; form?: string | null; video?: string | null; videoTitle?: string | null; videos?: { url: string; title: string; label: string; role?: string; beyond?: string }[] };
+export type Board = { n: string; name: string; board: string; sheet: string | null; form?: string | null; video?: string | null; videoTitle?: string | null; videos?: { url: string; title: string; label: string; role?: string; beyond?: string }[]; sims?: BoardSim[] };
+/** 소단원 시뮬레이션(허브 data/sims.json): url 은 화면에 띄울 주소, open 은 새 창 주소 */
+export type BoardSim = { title: string; site: string; url: string; open: string; note: string };
 export type Standard = { code: string; text: string };
 export type Period = { n: number; title: string; topic: string; terms: string[] };
 export type Counts = {
@@ -57,6 +59,8 @@ export type Unit = {
   sections: [string, string][];
   thumb: string | null;
   thumbAlt: string;
+  /** 이 단원에 걸린 시뮬레이션 수(자료실 #sim=저장소/단원) */
+  simCount?: number;
   counts: Counts;
   standards: Standard[];
   periods: Period[];
@@ -162,6 +166,9 @@ export type ResourceRow = {
   links: { href: string; text: string }[];
   open: string;
   note: string;
+  /** 저장소/단원 · 소단원 번호(자료실 #sim= 바로가기) */
+  key?: string;
+  sec?: string;
 };
 
 export function getResources(): { intro: string; rows: ResourceRow[] } {

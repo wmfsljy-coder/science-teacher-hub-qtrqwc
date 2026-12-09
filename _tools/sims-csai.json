@@ -1,0 +1,2513 @@
+{
+ "about": "CSAi 과학 가상실험실(csai.kr) 시뮬레이션을 교과서 소단원에 짝지은 목록. \"모든 시뮬레이션은 수업에서 자유롭게 사용할 수 있습니다\"(csai.kr/contact). 수업용만, 판매물·견본에는 쓰지 않음. 2026-12-10 후보를 모두 열어 점검(그림·조작·원리 설명·교과서 수치). 뺀 것: terra/core-discovery(화면 P파 암영대 97°가 교과서 103°와 다름). _tools/make_sims.mjs 가 이 파일과 단원 try-items.js 를 합쳐 data/sims.json 을 만든다.",
+ "sims": {
+  "biome/biodiversity": {
+   "title": "다양성을 숫자로",
+   "url": "https://csai.kr/sim/BIOME/#lab/biodiversity",
+   "page": "https://csai.kr/sims/biome/biodiversity/",
+   "note": "종의 수와 고른 분포를 함께 보기"
+  },
+  "biome/blood-sugar": {
+   "title": "혈당량 조절",
+   "url": "https://csai.kr/sim/BIOME/#lab/blood-sugar",
+   "page": "https://csai.kr/sims/biome/blood-sugar/",
+   "note": "인슐린과 글루카곤의 음성 피드백"
+  },
+  "biome/breathing": {
+   "title": "들숨과 날숨",
+   "url": "https://csai.kr/sim/BIOME/#lab/breathing",
+   "page": "https://csai.kr/sims/biome/breathing/",
+   "note": "가로막이 만드는 압력 차이"
+  },
+  "biome/cell": {
+   "title": "세포 안으로",
+   "url": "https://csai.kr/sim/BIOME/#lab/cell",
+   "page": "https://csai.kr/sims/biome/cell/",
+   "note": "작은 공간에 모인 생명의 기능"
+  },
+  "biome/cell-size": {
+   "title": "세포는 왜 작을까?",
+   "url": "https://csai.kr/sim/BIOME/#lab/cell-size",
+   "page": "https://csai.kr/sims/biome/cell-size/",
+   "note": "나눈 세포에 물질이 퍼져 들어가는 시간"
+  },
+  "biome/circulation": {
+   "title": "두 개의 순환 고리",
+   "url": "https://csai.kr/sim/BIOME/#lab/circulation",
+   "page": "https://csai.kr/sims/biome/circulation/",
+   "note": "심장·허파·온몸을 잇는 흐름 · 내 맥박 재기"
+  },
+  "biome/classification": {
+   "title": "생물 분류 탐정",
+   "url": "https://csai.kr/sim/BIOME/#lab/classification",
+   "page": "https://csai.kr/sims/biome/classification/",
+   "note": "특징으로 5계 분류 · 분류 순서 만들기 · 절지동물 검색표"
+  },
+  "biome/diffusion": {
+   "title": "확산의 속도",
+   "url": "https://csai.kr/sim/BIOME/#lab/diffusion",
+   "page": "https://csai.kr/sims/biome/diffusion/",
+   "note": "무작위 운동에서 생기는 방향성"
+  },
+  "biome/digestion": {
+   "title": "소화관을 따라",
+   "url": "https://csai.kr/sim/BIOME/#lab/digestion",
+   "page": "https://csai.kr/sims/biome/digestion/",
+   "note": "큰 영양소를 흡수 가능한 크기로 · 위상으로 본 소화관"
+  },
+  "biome/diversity": {
+   "title": "자손의 다양한 조합",
+   "url": "https://csai.kr/sim/BIOME/#lab/diversity",
+   "page": "https://csai.kr/sims/biome/diversity/",
+   "note": "같은 부모에게서 다른 조합이"
+  },
+  "biome/dna": {
+   "title": "DNA의 이중나선",
+   "url": "https://csai.kr/sim/BIOME/#lab/dna",
+   "page": "https://csai.kr/sims/biome/dna/",
+   "note": "상보적인 염기가 정보를 잇다"
+  },
+  "biome/ecosystem": {
+   "title": "작은 생태계",
+   "url": "https://csai.kr/sim/BIOME/#lab/ecosystem",
+   "page": "https://csai.kr/sims/biome/ecosystem/",
+   "note": "먹이와 포식자가 만드는 변화"
+  },
+  "biome/enzyme": {
+   "title": "효소의 작용",
+   "url": "https://csai.kr/sim/BIOME/#lab/enzyme",
+   "page": "https://csai.kr/sims/biome/enzyme/",
+   "note": "온도·pH·기질 농도와 반응 속도"
+  },
+  "biome/epidemic": {
+   "title": "감염병의 확산",
+   "url": "https://csai.kr/sim/BIOME/#lab/epidemic",
+   "page": "https://csai.kr/sims/biome/epidemic/",
+   "note": "백신·거리 두기·마스크와 감염 곡선"
+  },
+  "biome/immunity": {
+   "title": "면역 반응과 백신",
+   "url": "https://csai.kr/sim/BIOME/#lab/immunity",
+   "page": "https://csai.kr/sims/biome/immunity/",
+   "note": "1차·2차 면역 반응과 기억 세포"
+  },
+  "biome/meiosis": {
+   "title": "감수분열",
+   "url": "https://csai.kr/sim/BIOME/#lab/meiosis",
+   "page": "https://csai.kr/sims/biome/meiosis/",
+   "note": "염색체 수는 절반, 조합은 다양하게"
+  },
+  "biome/mitosis": {
+   "title": "체세포분열",
+   "url": "https://csai.kr/sim/BIOME/#lab/mitosis",
+   "page": "https://csai.kr/sims/biome/mitosis/",
+   "note": "같은 정보를 두 세포에 나누기"
+  },
+  "biome/neuron": {
+   "title": "뉴런의 신호",
+   "url": "https://csai.kr/sim/BIOME/#lab/neuron",
+   "page": "https://csai.kr/sims/biome/neuron/",
+   "note": "뉴런을 이어 신경 회로 만들기 · AND·OR·NOT"
+  },
+  "biome/pcr": {
+   "title": "PCR 증폭 실험",
+   "url": "https://csai.kr/sim/BIOME/#lab/pcr",
+   "page": "https://csai.kr/sims/biome/pcr/",
+   "note": "온도 순서로 DNA 늘리기"
+  },
+  "biome/photosynthesis": {
+   "title": "광합성의 제한 요인",
+   "url": "https://csai.kr/sim/BIOME/#lab/photosynthesis",
+   "page": "https://csai.kr/sims/biome/photosynthesis/",
+   "note": "빛이 많으면 언제나 더 빠를까?"
+  },
+  "biome/plant-respiration": {
+   "title": "식물의 낮과 밤",
+   "url": "https://csai.kr/sim/BIOME/#lab/plant-respiration",
+   "page": "https://csai.kr/sims/biome/plant-respiration/",
+   "note": "광합성과 호흡이 함께 일어날 때"
+  },
+  "biome/population": {
+   "title": "개체군의 성장",
+   "url": "https://csai.kr/sim/BIOME/#lab/population",
+   "page": "https://csai.kr/sims/biome/population/",
+   "note": "무한 성장과 환경의 한계"
+  },
+  "biome/protein": {
+   "title": "유전 정보의 흐름",
+   "url": "https://csai.kr/sim/BIOME/#lab/protein",
+   "page": "https://csai.kr/sims/biome/protein/",
+   "note": "DNA → mRNA → 단백질, 그리고 돌연변이"
+  },
+  "biome/reaction": {
+   "title": "자극에서 반응까지",
+   "url": "https://csai.kr/sim/BIOME/#lab/reaction",
+   "page": "https://csai.kr/sims/biome/reaction/",
+   "note": "신호를 알아차리고 행동하는 시간"
+  },
+  "biome/selection": {
+   "title": "자연선택의 세대",
+   "url": "https://csai.kr/sim/BIOME/#lab/selection",
+   "page": "https://csai.kr/sims/biome/selection/",
+   "note": "환경이 달라지면 빈도도 달라질까?"
+  },
+  "biome/thermo": {
+   "title": "체온 조절",
+   "url": "https://csai.kr/sim/BIOME/#lab/thermo",
+   "page": "https://csai.kr/sims/biome/thermo/",
+   "note": "열 생산과 열 방출의 균형"
+  },
+  "cosmos/earth-moon-scale": {
+   "title": "지구와 달의 실제 크기와 거리",
+   "url": "https://csai.kr/sim/cosmos/#embed/earth-moon-scale",
+   "page": "https://csai.kr/sims/cosmos/earth-moon-scale/",
+   "note": "같은 비율로 줄인 지구와 달, 그리고 둘 사이의 거리를 봅니다."
+  },
+  "cosmos/earth-size": {
+   "title": "지구의 크기 측정",
+   "url": "https://csai.kr/sim/cosmos/#embed/earth-size",
+   "page": "https://csai.kr/sims/cosmos/earth-size/",
+   "note": "에라토스테네스처럼 그림자 각과 거리로 지구 둘레를 구하고, 공 모형으로도 재어 봅니다."
+  },
+  "cosmos/eclipse": {
+   "title": "일식과 월식",
+   "url": "https://csai.kr/sim/cosmos/#embed/eclipse",
+   "page": "https://csai.kr/sims/cosmos/eclipse/",
+   "note": "달의 궤도가 5° 기울어 있어 일식과 월식은 가끔만 일어납니다."
+  },
+  "cosmos/equatorial-coords": {
+   "title": "적도 좌표계",
+   "url": "https://csai.kr/sim/cosmos/#embed/equatorial-coords",
+   "page": "https://csai.kr/sims/cosmos/equatorial-coords/",
+   "note": "적경과 적위는 하늘이 돌아도 바뀌지 않습니다."
+  },
+  "cosmos/galaxy-types": {
+   "title": "은하의 분류",
+   "url": "https://csai.kr/sim/cosmos/#embed/galaxy-types",
+   "page": "https://csai.kr/sims/cosmos/galaxy-types/",
+   "note": "허블의 소리굽쇠 그림으로 타원·렌즈형·나선·막대 나선·불규칙 은하를 나누고, 모양만 보고 직접 분류해 봅니다."
+  },
+  "cosmos/galilean-moons": {
+   "title": "갈릴레이 위성 관측",
+   "url": "https://csai.kr/sim/cosmos/#embed/galilean-moons",
+   "page": "https://csai.kr/sims/cosmos/galilean-moons/",
+   "note": "목성 둘레 네 위성의 위치를 밤마다 기록해 공전 주기를 찾고, 목성의 질량을 구합니다."
+  },
+  "cosmos/geo-helio": {
+   "title": "지구 중심설과 태양 중심설",
+   "url": "https://csai.kr/sim/cosmos/#embed/geo-helio",
+   "page": "https://csai.kr/sims/cosmos/geo-helio/",
+   "note": "두 우주관이 행성의 역행과 금성의 위상을 어떻게 설명하는지 나란히 비교합니다."
+  },
+  "cosmos/horizontal-coords": {
+   "title": "지평 좌표계",
+   "url": "https://csai.kr/sim/cosmos/#embed/horizontal-coords",
+   "page": "https://csai.kr/sims/cosmos/horizontal-coords/",
+   "note": "방위각과 고도로 관측자가 보는 별의 위치를 나타냅니다."
+  },
+  "cosmos/hr-diagram": {
+   "title": "H-R도",
+   "url": "https://csai.kr/sim/cosmos/#embed/hr-diagram",
+   "page": "https://csai.kr/sims/cosmos/hr-diagram/",
+   "note": "별을 표면 온도와 광도로 늘어놓아 주계열성·거성·초거성·백색 왜성을 찾고, 별의 크기를 읽습니다."
+  },
+  "cosmos/hubble-law": {
+   "title": "허블 법칙과 우주 팽창",
+   "url": "https://csai.kr/sim/cosmos/#embed/hubble-law",
+   "page": "https://csai.kr/sims/cosmos/hubble-law/",
+   "note": "고무줄과 풍선 모형으로 멀리 있는 은하일수록 빨리 멀어지는 까닭을 알고, 은하의 적색 편이로 허블 상수와 우주의 나이를 구합니다."
+  },
+  "cosmos/magnitude": {
+   "title": "겉보기 등급과 절대 등급",
+   "url": "https://csai.kr/sim/cosmos/#embed/magnitude",
+   "page": "https://csai.kr/sims/cosmos/magnitude/",
+   "note": "등급 1의 차이가 밝기 약 2.5배임을 확인하고, 거리에 따라 밝기가 줄어드는 정도로 절대 등급을 구합니다."
+  },
+  "cosmos/mars-retrograde": {
+   "title": "화성의 역행",
+   "url": "https://csai.kr/sim/cosmos/#embed/mars-retrograde",
+   "page": "https://csai.kr/sims/cosmos/mars-retrograde/",
+   "note": "지구가 화성을 앞지를 때 화성이 별자리 사이에서 거꾸로 움직이는 모습을 실제 위치로 봅니다."
+  },
+  "cosmos/milky-way": {
+   "title": "우리은하의 구조와 태양의 위치",
+   "url": "https://csai.kr/sim/cosmos/#embed/milky-way",
+   "page": "https://csai.kr/sims/cosmos/milky-way/",
+   "note": "위와 옆에서 본 우리은하, 지구에서 본 은하수를 견주어 태양이 어디쯤 있는지 찾고, 은하가 어떻게 도는지 알아봅니다."
+  },
+  "cosmos/moon-phase": {
+   "title": "달의 위상",
+   "url": "https://csai.kr/sim/cosmos/#embed/moon-phase",
+   "page": "https://csai.kr/sims/cosmos/moon-phase/",
+   "note": "우주에서 본 달, 지구에서 본 모양, 시각별 하늘의 위치를 함께 봅니다."
+  },
+  "cosmos/parsec": {
+   "title": "1파섹의 거리",
+   "url": "https://csai.kr/sim/cosmos/#embed/parsec",
+   "page": "https://csai.kr/sims/cosmos/parsec/",
+   "note": "1 AU를 밑변으로 1″의 각을 이루는 거리, 1파섹이 얼마나 먼지 여러 단위와 비유로 느껴 봅니다."
+  },
+  "cosmos/solar-structure": {
+   "title": "태양의 구조와 에너지",
+   "url": "https://csai.kr/sim/cosmos/#embed/solar-structure",
+   "page": "https://csai.kr/sims/cosmos/solar-structure/",
+   "note": "중심의 핵융합에서 만든 에너지가 태양 바깥으로 빠져나오는 길을 따라갑니다."
+  },
+  "cosmos/solar-system": {
+   "title": "태양계 행성 탐험",
+   "url": "https://csai.kr/sim/cosmos/#embed/solar-system",
+   "page": "https://csai.kr/sims/cosmos/solar-system/",
+   "note": "여덟 행성의 크기·밀도·위성을 살펴보고 지구형 행성과 목성형 행성으로 나눕니다."
+  },
+  "cosmos/solar-system-making": {
+   "title": "태양계 만들기",
+   "url": "https://csai.kr/sim/cosmos/#embed/solar-system-making",
+   "page": "https://csai.kr/sims/cosmos/solar-system-making/",
+   "note": "태양 둘레에 행성을 던져 넣어 궤도를 만들고, 공전 주기와 거리의 관계를 찾습니다."
+  },
+  "cosmos/solar-system-scale": {
+   "title": "태양계의 규모",
+   "url": "https://csai.kr/sim/cosmos/#embed/solar-system-scale",
+   "page": "https://csai.kr/sims/cosmos/solar-system-scale/",
+   "note": "행성까지의 거리를 같은 비율로 줄여 보고, 빛과 탐사선으로 가는 데 걸리는 시간을 잽니다."
+  },
+  "cosmos/solar-wind": {
+   "title": "태양풍과 오로라",
+   "url": "https://csai.kr/sim/cosmos/#embed/solar-wind",
+   "page": "https://csai.kr/sims/cosmos/solar-wind/",
+   "note": "지구 자기장이 태양풍을 막아 내는 모습과 극지방 하늘의 오로라를 봅니다."
+  },
+  "cosmos/star-color": {
+   "title": "별의 색과 표면 온도",
+   "url": "https://csai.kr/sim/cosmos/#embed/star-color",
+   "page": "https://csai.kr/sims/cosmos/star-color/",
+   "note": "흑체 복사 곡선과 흡수선으로 별의 색·표면 온도·분광형(OBAFGKM)의 관계를 알아봅니다."
+  },
+  "cosmos/stellar-evolution": {
+   "title": "별의 일생",
+   "url": "https://csai.kr/sim/cosmos/#embed/stellar-evolution",
+   "page": "https://csai.kr/sims/cosmos/stellar-evolution/",
+   "note": "처음 질량에 따라 별이 어떻게 자라고 죽는지, 성단의 H-R도로 나이를 어떻게 아는지 살펴봅니다."
+  },
+  "cosmos/stellar-parallax": {
+   "title": "별의 연주 시차",
+   "url": "https://csai.kr/sim/cosmos/#embed/stellar-parallax",
+   "page": "https://csai.kr/sims/cosmos/stellar-parallax/",
+   "note": "지구가 공전하는 동안 가까운 별이 먼 별들 사이에서 그리는 작은 타원을 사진으로 재어 거리를 구합니다."
+  },
+  "cosmos/sunspots": {
+   "title": "흑점 관측과 태양의 자전",
+   "url": "https://csai.kr/sim/cosmos/#embed/sunspots",
+   "page": "https://csai.kr/sims/cosmos/sunspots/",
+   "note": "흑점의 위치를 날마다 기록해 태양이 자전한다는 것과 자전 주기를 알아냅니다."
+  },
+  "cosmos/venus-motion": {
+   "title": "내행성의 시운동과 최대 이각",
+   "url": "https://csai.kr/sim/cosmos/#embed/venus-motion",
+   "page": "https://csai.kr/sims/cosmos/venus-motion/",
+   "note": "해가 진 뒤 서쪽 하늘에서 금성·수성의 위치를 기록하고, 최대 이각으로 궤도 반지름을 구합니다."
+  },
+  "cosmos/venus-phase": {
+   "title": "금성의 위상과 크기",
+   "url": "https://csai.kr/sim/cosmos/#embed/venus-phase",
+   "page": "https://csai.kr/sims/cosmos/venus-phase/",
+   "note": "망원경으로 본 금성의 모양과 크기가 지구와의 거리에 따라 바뀌는 까닭을 알아봅니다."
+  },
+  "electric-lab/capacitor": {
+   "title": "평행판 축전기와 유전체",
+   "url": "https://csai.kr/sim/electric-lab/#lab/capacitor",
+   "page": "https://csai.kr/sims/electric-lab/capacitor/",
+   "note": "전지 연결 여부에 따라 전하와 전압 중 무엇이 일정한지 비교합니다."
+  },
+  "electric-lab/charge-flow": {
+   "title": "전류의 모형과 도체·부도체",
+   "url": "https://csai.kr/sim/electric-lab/#lab/charge-flow",
+   "page": "https://csai.kr/sims/electric-lab/charge-flow/",
+   "note": "전자 이동과 관습적인 전류 방향을 구별하며 물질을 비교합니다."
+  },
+  "electric-lab/coil": {
+   "title": "코일과 솔레노이드의 자기장",
+   "url": "https://csai.kr/sim/electric-lab/#lab/coil",
+   "page": "https://csai.kr/sims/electric-lab/coil/",
+   "note": "입체 공간에서 자침과 센서를 움직이며 보이지 않는 장을 읽어 보세요."
+  },
+  "electric-lab/crt": {
+   "title": "음극선관과 전자의 비전하",
+   "url": "https://csai.kr/sim/electric-lab/#lab/crt",
+   "page": "https://csai.kr/sims/electric-lab/crt/",
+   "note": "전기장과 자기장으로 전자선을 휘게 하고, 두 힘을 비기게 해 e/m을 구합니다. 브라운관의 주사 원리도 봅니다."
+  },
+  "electric-lab/dielectric": {
+   "title": "축전기 속에 유전체 밀어 넣기",
+   "url": "https://csai.kr/sim/electric-lab/#lab/dielectric",
+   "page": "https://csai.kr/sims/electric-lab/dielectric/",
+   "note": "평행판 축전기 사이로 유전체 판을 밀어 넣으며 전기 용량·전하·전압의 변화를 전원을 연결했을 때와 뗐을 때로 나누어 비교하고, 유전체가 끌려 들어가는 힘을 봅니다."
+  },
+  "electric-lab/diode": {
+   "title": "반도체와 다이오드",
+   "url": "https://csai.kr/sim/electric-lab/#lab/diode",
+   "page": "https://csai.kr/sims/electric-lab/diode/",
+   "note": "순·역방향 전압과 도핑을 바꾸며 전류와 접합, LED의 빛을 살펴봅니다."
+  },
+  "electric-lab/doping": {
+   "title": "도핑: n형과 p형 반도체 만들기",
+   "url": "https://csai.kr/sim/electric-lab/#lab/doping",
+   "page": "https://csai.kr/sims/electric-lab/doping/",
+   "note": "규소 결정에 인(P)과 붕소(B)를 넣어 자유 전자와 정공을 만들고, 전지와 빛을 걸어 움직임을 관찰합니다."
+  },
+  "electric-lab/earth-field": {
+   "title": "지구 자기장: 복각과 오로라",
+   "url": "https://csai.kr/sim/electric-lab/#lab/earth-field",
+   "page": "https://csai.kr/sims/electric-lab/earth-field/",
+   "note": "지구를 큰 막대자석으로 보고 위도에 따른 복각과 세기를 재고, 자기권이 태양풍을 막는 모습을 봅니다."
+  },
+  "electric-lab/electroscope": {
+   "title": "정전기 유도와 검전기",
+   "url": "https://csai.kr/sim/electric-lab/#lab/electroscope",
+   "page": "https://csai.kr/sims/electric-lab/electroscope/",
+   "note": "대전체를 가까이하고 접지의 순서를 바꾸며 남는 전하를 추적합니다."
+  },
+  "electric-lab/energy-bands": {
+   "title": "고체의 에너지 띠",
+   "url": "https://csai.kr/sim/electric-lab/#lab/energy-bands",
+   "page": "https://csai.kr/sims/electric-lab/energy-bands/",
+   "note": "원자들이 가까워지면 에너지 준위가 갈라져 띠가 되는 과정을 보고, 금속·반도체·부도체를 띠로 구별합니다."
+  },
+  "electric-lab/energy-use": {
+   "title": "전력량과 효율적인 전기 사용",
+   "url": "https://csai.kr/sim/electric-lab/#lab/energy-use",
+   "page": "https://csai.kr/sims/electric-lab/energy-use/",
+   "note": "하루 사용 계획을 구성하고 같은 사용 시간의 절약 시나리오와 비교합니다."
+  },
+  "electric-lab/es-induction": {
+   "title": "정전기 유도와 도체·부도체",
+   "url": "https://csai.kr/sim/electric-lab/#lab/es-induction",
+   "page": "https://csai.kr/sims/electric-lab/es-induction/",
+   "note": "대전체를 가까이 하면 도체 속 전자가 어떻게 움직이는지, 부도체와는 무엇이 다른지 확인합니다."
+  },
+  "electric-lab/faraday": {
+   "title": "패러데이 법칙: 코일 감은 방향과 검류계",
+   "url": "https://csai.kr/sim/electric-lab/#lab/faraday",
+   "page": "https://csai.kr/sims/electric-lab/faraday/",
+   "note": "자석을 코일에 넣고 빼거나 코일 옆에서 돌리며 검류계 바늘과 꼬마전구로 유도 전류를 봅니다. 코일 감은 방향과 자석의 극을 바꾸어 전류의 방향을 비교합니다."
+  },
+  "electric-lab/field": {
+   "title": "전기력선과 전위 지도",
+   "url": "https://csai.kr/sim/electric-lab/#lab/field",
+   "page": "https://csai.kr/sims/electric-lab/field/",
+   "note": "점전하의 장, 풍선 사이의 힘, 문지르기와 중성 벽의 분극을 탐구하세요."
+  },
+  "electric-lab/generator": {
+   "title": "3D 교류 발전기",
+   "url": "https://csai.kr/sim/electric-lab/#lab/generator",
+   "page": "https://csai.kr/sims/electric-lab/generator/",
+   "note": "코일을 직접 돌리고 파형·전력·반작용을 같은 순간에 관찰하세요."
+  },
+  "electric-lab/hall-effect": {
+   "title": "홀 효과와 홀 센서",
+   "url": "https://csai.kr/sim/electric-lab/#lab/hall-effect",
+   "page": "https://csai.kr/sims/electric-lab/hall-effect/",
+   "note": "자석의 두 극 사이에 눕힌 얇은 판에 전류를 흘려, 운반자가 한쪽 가장자리로 몰리며 홀 전압이 생기는 모습을 입체로 봅니다. 홀 전압의 크기와 부호로 운반자의 종류와 밀도를 알아냅니다."
+  },
+  "electric-lab/induction": {
+   "title": "자석과 전자기 유도",
+   "url": "https://csai.kr/sim/electric-lab/#lab/induction",
+   "page": "https://csai.kr/sims/electric-lab/induction/",
+   "note": "코일을 통과하는 자석을 잡고 움직여 유도 전류를 만들어 보세요."
+  },
+  "electric-lab/led-principle": {
+   "title": "LED의 원리",
+   "url": "https://csai.kr/sim/electric-lab/#lab/led-principle",
+   "page": "https://csai.kr/sims/electric-lab/led-principle/",
+   "note": "LED에 순방향 전압을 걸면 접합에서 전자와 정공이 만나 띠틈만큼의 에너지를 빛으로 내놓습니다. LED의 색마다 켜지기 시작하는 전압과 빛의 파장이 어떻게 다른지 비교합니다."
+  },
+  "electric-lab/magnetization": {
+   "title": "강자성체의 자화와 자기 구역",
+   "url": "https://csai.kr/sim/electric-lab/#lab/magnetization",
+   "page": "https://csai.kr/sims/electric-lab/magnetization/",
+   "note": "자기 구역의 정렬로 쇠가 자석이 되는 과정과 자성을 잃는 과정을 비교합니다."
+  },
+  "electric-lab/magnets": {
+   "title": "자석의 자기장과 물질의 자성",
+   "url": "https://csai.kr/sim/electric-lab/#lab/magnets",
+   "page": "https://csai.kr/sims/electric-lab/magnets/",
+   "note": "두 자석의 극성과 간격을 바꾸고 탐침 위치의 합성 자기장을 읽습니다."
+  },
+  "electric-lab/motor": {
+   "title": "3D 직류 전동기",
+   "url": "https://csai.kr/sim/electric-lab/#lab/motor",
+   "page": "https://csai.kr/sims/electric-lab/motor/",
+   "note": "정류자와 부하를 바꾸어, 전기가 회전으로 바뀌는 과정을 탐구하세요."
+  },
+  "electric-lab/ohm": {
+   "title": "전압·전류·저항의 관계",
+   "url": "https://csai.kr/sim/electric-lab/#lab/ohm",
+   "page": "https://csai.kr/sims/electric-lab/ohm/",
+   "note": "회로에서 전압을 바꾸며 I–V 관계와 저항의 소비 전력을 비교하세요."
+  },
+  "electric-lab/potential-map": {
+   "title": "전위 높이 지도와 키르히호프 전압 법칙",
+   "url": "https://csai.kr/sim/electric-lab/#lab/potential-map",
+   "page": "https://csai.kr/sims/electric-lab/potential-map/",
+   "note": "회로의 각 지점을 전위만큼 높여 그려, 전지가 올리고 저항이 내리는 모습을 봅니다."
+  },
+  "electric-lab/power": {
+   "title": "소비 전력과 에너지 전환",
+   "url": "https://csai.kr/sim/electric-lab/#lab/power",
+   "page": "https://csai.kr/sims/electric-lab/power/",
+   "note": "회로에서 전압을 바꾸며 I–V 관계와 저항의 소비 전력을 비교하세요."
+  },
+  "electric-lab/rc": {
+   "title": "축전기의 충전과 방전",
+   "url": "https://csai.kr/sim/electric-lab/#lab/rc",
+   "page": "https://csai.kr/sims/electric-lab/rc/",
+   "note": "스위치를 바꾸면서 전압과 전하가 이어지는 과정을 관찰하세요."
+  },
+  "electric-lab/series-parallel": {
+   "title": "직렬과 병렬 나란히 비교",
+   "url": "https://csai.kr/sim/electric-lab/#lab/series-parallel",
+   "page": "https://csai.kr/sims/electric-lab/series-parallel/",
+   "note": "같은 전지와 전구로 만든 직렬 회로와 병렬 회로를 나란히 놓고, 전구를 하나씩 더하거나 빼며 밝기와 전류를 비교합니다."
+  },
+  "electric-lab/solar-cell": {
+   "title": "태양전지의 전류-전압 곡선",
+   "url": "https://csai.kr/sim/electric-lab/#lab/solar-cell",
+   "page": "https://csai.kr/sims/electric-lab/solar-cell/",
+   "note": "60셀 태양광 모듈의 I-V·P-V 곡선을 빛·온도·그늘에 따라 보고, 바이패스 다이오드와 최대 전력점 추적을 탐구합니다."
+  },
+  "electric-lab/solar-wind": {
+   "title": "태양풍과 오로라",
+   "url": "https://csai.kr/sim/electric-lab/#lab/solar-wind",
+   "page": "https://csai.kr/sims/electric-lab/solar-wind/",
+   "note": "태양에서 날아오는 대전 입자(태양풍)를 지구 자기장이 막아 비켜 가게 하는 모습과, 오로라가 극지방 하늘에서 주로 보이는 까닭을 봅니다."
+  },
+  "electric-lab/touch-screen": {
+   "title": "터치스크린의 원리",
+   "url": "https://csai.kr/sim/electric-lab/#lab/touch-screen",
+   "page": "https://csai.kr/sims/electric-lab/touch-screen/",
+   "note": "저항막 방식은 전압 분배로, 정전식은 손가락이 바꾸는 정전 용량으로 위치를 찾습니다."
+  },
+  "electric-lab/transformer": {
+   "title": "변압기의 전압·전류·전력",
+   "url": "https://csai.kr/sim/electric-lab/#lab/transformer",
+   "page": "https://csai.kr/sims/electric-lab/transformer/",
+   "note": "권수비와 부하를 바꾸어 승압·강압과 전력 보존을 비교합니다."
+  },
+  "electric-lab/transmission": {
+   "title": "고압 송전과 에너지 손실",
+   "url": "https://csai.kr/sim/electric-lab/#lab/transmission",
+   "page": "https://csai.kr/sims/electric-lab/transmission/",
+   "note": "같은 전력을 보내는 두 송전선을 설계하고 손실·효율을 비교하세요."
+  },
+  "electric-lab/tribo": {
+   "title": "문지르기와 유전 분극",
+   "url": "https://csai.kr/sim/electric-lab/#lab/tribo",
+   "page": "https://csai.kr/sims/electric-lab/tribo/",
+   "note": "점전하의 장, 풍선 사이의 힘, 문지르기와 중성 벽의 분극을 탐구하세요."
+  },
+  "electric-lab/uniform-field": {
+   "title": "균일 전기장 속 입자",
+   "url": "https://csai.kr/sim/electric-lab/#lab/uniform-field",
+   "page": "https://csai.kr/sims/electric-lab/uniform-field/",
+   "note": "평행판 전압과 입자의 부호를 바꾸어 편향과 에너지 변화를 확인합니다."
+  },
+  "electric-lab/wind-generator": {
+   "title": "바람으로 돌리는 교류 발전기",
+   "url": "https://csai.kr/sim/electric-lab/#lab/wind-generator",
+   "page": "https://csai.kr/sims/electric-lab/wind-generator/",
+   "note": "바람이 날개를 돌리면 같은 축의 코일이 자석 사이에서 돌며 교류를 만듭니다. 전구·검류계·오실로스코프를 연결해 교류의 모습과, 전기를 꺼내 쓸수록 날개가 무거워지는 까닭을 봅니다."
+  },
+  "electric-lab/wire": {
+   "title": "직선 전류의 자기장",
+   "url": "https://csai.kr/sim/electric-lab/#lab/wire",
+   "page": "https://csai.kr/sims/electric-lab/wire/",
+   "note": "입체 공간에서 자침과 센서를 움직이며 보이지 않는 장을 읽어 보세요."
+  },
+  "electric-lab/wire-force": {
+   "title": "자기장 속 도선이 받는 힘",
+   "url": "https://csai.kr/sim/electric-lab/#lab/wire-force",
+   "page": "https://csai.kr/sims/electric-lab/wire-force/",
+   "note": "전류·자기장·도선 각도를 바꾸어 힘의 크기와 방향을 연결합니다."
+  },
+  "lumen/bench": {
+   "title": "두 렌즈 광학 벤치",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/bench",
+   "page": "https://csai.kr/sims/lumen/bench/",
+   "note": "렌즈 두 장으로 평행광을 모으거나 다시 평행하게 만들어 보세요."
+  },
+  "lumen/blue-sky": {
+   "title": "산란과 하늘·노을의 색",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/blue-sky",
+   "page": "https://csai.kr/sims/lumen/blue-sky/",
+   "note": "태양 고도를 바꾸며 대기를 지나는 길이, 하늘의 색, 태양 빛의 색을 함께 비교하세요."
+  },
+  "lumen/brewster": {
+   "title": "반사광의 편광과 브루스터 각",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/brewster",
+   "page": "https://csai.kr/sims/lumen/brewster/",
+   "note": "수면이나 유리의 반사광이 어떤 각도에서 완전히 편광되는지 프레넬 식으로 확인하세요."
+  },
+  "lumen/chords": {
+   "title": "화음·순정률·평균율",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/chords",
+   "page": "https://csai.kr/sims/lumen/chords/",
+   "note": "두 조율법의 진동수 비와 겹치는 배음의 맥놀이를 비교하세요."
+  },
+  "lumen/fiber": {
+   "title": "광섬유의 빛 가두기",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/fiber",
+   "page": "https://csai.kr/sims/lumen/fiber/",
+   "note": "굴절률과 입사 방향으로 빛이 섬유 안에 갇히는 조건을 찾으세요."
+  },
+  "lumen/film": {
+   "title": "얇은 막의 무지개",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/film",
+   "page": "https://csai.kr/sims/lumen/film/",
+   "note": "나노미터 두께의 차이가 만들어 내는 색을 탐구하세요."
+  },
+  "lumen/grating": {
+   "title": "회절 격자 스펙트럼",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/grating",
+   "page": "https://csai.kr/sims/lumen/grating/",
+   "note": "슬릿 수가 늘수록 날카로워지는 회절 최대를 살펴보세요."
+  },
+  "lumen/gravitational-lens": {
+   "title": "중력 렌즈",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/gravitational-lens",
+   "page": "https://csai.kr/sims/lumen/gravitational-lens/",
+   "note": "무거운 은하 근처를 지나는 빛이 휘어 한 광원이 여러 개의 상이나 아인슈타인 고리로 보이는 과정을 추적하세요."
+  },
+  "lumen/group-velocity": {
+   "title": "맥놀이와 군속도",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/group-velocity",
+   "page": "https://csai.kr/sims/lumen/group-velocity/",
+   "note": "진동수가 조금 다른 두 파동을 더해 맥놀이 묶음이 마루와 다른 속력으로 이동하는 것을 보세요."
+  },
+  "lumen/hydrogen": {
+   "title": "수소 원자의 에너지 준위와 스펙트럼",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/hydrogen",
+   "page": "https://csai.kr/sims/lumen/hydrogen/",
+   "note": "전자가 준위 사이를 뛰어오르고 떨어질 때 흡수·방출하는 빛의 파장을 계산하고 스펙트럼에서 찾으세요."
+  },
+  "lumen/lcd-polarizers": {
+   "title": "편광으로 조절하는 LCD 픽셀",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/lcd-polarizers",
+   "page": "https://csai.kr/sims/lumen/lcd-polarizers/",
+   "note": "편광의 회전과 색 필터를 조합해 LCD 픽셀의 밝기를 조절하세요."
+  },
+  "lumen/lens": {
+   "title": "렌즈와 상의 탄생",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/lens",
+   "page": "https://csai.kr/sims/lumen/lens/",
+   "note": "물체를 움직이며 실상과 허상, 확대와 축소의 경계를 찾으세요."
+  },
+  "lumen/microscope": {
+   "title": "광학 현미경과 분해능의 한계",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/microscope",
+   "page": "https://csai.kr/sims/lumen/microscope/",
+   "note": "대물렌즈의 실상과 접안렌즈의 허상을 따라가 뒤집힌 상을 확인하고, 빛의 파장으로 볼 수 있는 가장 작은 크기를 찾으세요."
+  },
+  "lumen/olbers": {
+   "title": "밤하늘이 어두운 이유와 별의 밝기",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/olbers",
+   "page": "https://csai.kr/sims/lumen/olbers/",
+   "note": "거리에 따라 별빛이 어두워지는 역제곱 법칙과 별의 등급을 확인하고, 별이 무수히 많은데도 밤하늘이 어두운 까닭을 찾으세요."
+  },
+  "lumen/photoelectric": {
+   "title": "광전 효과",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/photoelectric",
+   "page": "https://csai.kr/sims/lumen/photoelectric/",
+   "note": "빛의 세기와 진동수를 따로 바꾸며 광전자의 개수와 에너지가 무엇에 따라 정해지는지 찾으세요."
+  },
+  "lumen/polarization": {
+   "title": "편광판 사이의 빛",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/polarization",
+   "page": "https://csai.kr/sims/lumen/polarization/",
+   "note": "빛의 진동 방향을 회전시켜 투과 세기를 제어하세요."
+  },
+  "lumen/prism": {
+   "title": "프리즘의 색 분산",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/prism",
+   "page": "https://csai.kr/sims/lumen/prism/",
+   "note": "파장별 굴절률을 적용해 프리즘이 빛을 나누는 정도를 비교하세요."
+  },
+  "lumen/propagation": {
+   "title": "입자 운동과 파동의 전파",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/propagation",
+   "page": "https://csai.kr/sims/lumen/propagation/",
+   "note": "파원에서 출발한 파면이 매질을 건너가는 동안, 표시한 입자는 제자리에서만 진동하는 것을 그래프로 확인하세요."
+  },
+  "lumen/rainbow-colors": {
+   "title": "무지개의 파장과 색 순서",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/rainbow-colors",
+   "page": "https://csai.kr/sims/lumen/rainbow-colors/",
+   "note": "파장별 물의 굴절률로 1차·2차 무지개의 반지름을 계산하세요."
+  },
+  "lumen/redshift": {
+   "title": "별빛의 도플러 효과와 적색 편이",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/redshift",
+   "page": "https://csai.kr/sims/lumen/redshift/",
+   "note": "멀어지는 은하의 스펙트럼선이 빨간 쪽으로 밀려나는 정도를 실험실 스펙트럼과 비교해 속도와 거리를 구하세요."
+  },
+  "lumen/refraction": {
+   "title": "빛의 굴절과 전반사",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/refraction",
+   "page": "https://csai.kr/sims/lumen/refraction/",
+   "note": "두 매질 사이에서 빛의 경로와 에너지 흐름을 살펴보세요."
+  },
+  "lumen/resolution": {
+   "title": "회절 한계와 분해능",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/resolution",
+   "page": "https://csai.kr/sims/lumen/resolution/",
+   "note": "두 점광원의 에어리 원반이 겹치는 모습으로 망원경이 구별할 수 있는 한계를 찾으세요."
+  },
+  "lumen/ripple": {
+   "title": "두 파원의 수면",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/ripple",
+   "page": "https://csai.kr/sims/lumen/ripple/",
+   "note": "간섭무늬를 평면이 아닌 입체적인 수면으로 탐험하세요."
+  },
+  "lumen/shm": {
+   "title": "단진동: 용수철, 진자, 중력 열차",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/shm",
+   "page": "https://csai.kr/sims/lumen/shm/",
+   "note": "용수철·진자·지구 관통 터널에서 복원력이 변위에 비례할 때 나타나는 단진동의 주기와 에너지 변화를 비교하세요."
+  },
+  "lumen/slit": {
+   "title": "이중 슬릿의 무늬",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/slit",
+   "page": "https://csai.kr/sims/lumen/slit/",
+   "note": "파장과 슬릿 간격을 바꾸며 빛의 세기 그래프를 읽으세요."
+  },
+  "lumen/sound-wave": {
+   "title": "소리의 높이와 크기",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/sound-wave",
+   "page": "https://csai.kr/sims/lumen/sound-wave/",
+   "note": "소리의 진동수와 진폭을 바꾸며 파형과 입자의 압축을 연결하세요."
+  },
+  "lumen/spectrum": {
+   "title": "선 스펙트럼과 연속 스펙트럼",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/spectrum",
+   "page": "https://csai.kr/sims/lumen/spectrum/",
+   "note": "온도를 바꾼 흑체와 수소의 가시광선 방출선을 비교하세요."
+  },
+  "lumen/spring-wave": {
+   "title": "스프링의 파동과 끝 반사",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/spring-wave",
+   "page": "https://csai.kr/sims/lumen/spring-wave/",
+   "note": "스프링을 따라 가는 펄스가 고정단과 자유단에서 어떻게 돌아오는지 보세요."
+  },
+  "lumen/standing-boundaries": {
+   "title": "줄과 관의 경계 조건",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/standing-boundaries",
+   "page": "https://csai.kr/sims/lumen/standing-boundaries/",
+   "note": "양 끝이 같은 경우와 한쪽만 닫힌 경우의 고유진동을 비교하세요."
+  },
+  "lumen/standing-synthesis": {
+   "title": "반대 방향 파동의 정상파 합성",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/standing-synthesis",
+   "page": "https://csai.kr/sims/lumen/standing-synthesis/",
+   "note": "반대 방향 두 파동이 합쳐질 때 생기는 마디·배·포락선을 측정하고, 반사가 불완전하거나 진동수가 어긋나면 어떻게 무너지는지 보세요."
+  },
+  "lumen/string": {
+   "title": "현 위의 정상파",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/string",
+   "page": "https://csai.kr/sims/lumen/string/",
+   "note": "장력과 진동 모드를 바꾸며 마디와 배의 수를 찾아보세요."
+  },
+  "lumen/superposition": {
+   "title": "파동의 중첩",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/superposition",
+   "page": "https://csai.kr/sims/lumen/superposition/",
+   "note": "두 파동과 합성파를 같은 시간축에서 비교하세요."
+  },
+  "lumen/telescope": {
+   "title": "망원경의 구조와 배율",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/telescope",
+   "page": "https://csai.kr/sims/lumen/telescope/",
+   "note": "네 가지 망원경에서 별빛이 모이고 다시 평행광이 되는 경로를 추적해 배율·상의 방향·경통 길이를 비교하세요."
+  },
+  "lumen/water-wave": {
+   "title": "물결파와 입자의 궤도",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/water-wave",
+   "page": "https://csai.kr/sims/lumen/water-wave/",
+   "note": "수심이 달라질 때 파속과 수면 입자의 궤도가 어떻게 바뀌는지 보세요."
+  },
+  "lumen/wave-tank": {
+   "title": "2D 파동 수조",
+   "url": "https://csai.kr/sim/lumen/?embed=1#lab/wave-tank",
+   "page": "https://csai.kr/sims/lumen/wave-tank/",
+   "note": "파동 방정식을 직접 풀어 회절·간섭·굴절·집속을 하나의 수조에서 관찰하세요."
+  },
+  "molecule/activity-series": {
+   "title": "금속의 반응성",
+   "url": "https://csai.kr/sim/molecule/#lab/activity-series",
+   "page": "https://csai.kr/sims/molecule/activity-series/",
+   "note": "금속판을 다른 금속 이온의 수용액에 넣어 반응 여부와 전자 이동을 확인합니다."
+  },
+  "molecule/alkane-builder": {
+   "title": "알칸(알케인) 탄화수소 화합물",
+   "url": "https://csai.kr/sim/molecule/#lab/alkane-builder",
+   "page": "https://csai.kr/sims/molecule/alkane-builder/",
+   "note": "버튼으로 탄소와 수소를 붙여 3차원 알케인을 조립하고 끓는점 경향을 확인합니다."
+  },
+  "molecule/avogadro": {
+   "title": "아보가드로의 법칙",
+   "url": "https://csai.kr/sim/molecule/#lab/avogadro",
+   "page": "https://csai.kr/sims/molecule/avogadro/",
+   "note": "종류가 다른 두 기체를 같은 입자 수로 넣고 부피와 질량을 비교합니다."
+  },
+  "molecule/boiling-point": {
+   "title": "끓는점 (물, 에탄올)",
+   "url": "https://csai.kr/sim/molecule/#lab/boiling-point",
+   "page": "https://csai.kr/sims/molecule/boiling-point/",
+   "note": "두 비커의 물질과 양을 바꾸어 끓는점과 끓기까지 걸리는 시간을 구별합니다."
+  },
+  "molecule/boyle": {
+   "title": "보일의 법칙",
+   "url": "https://csai.kr/sim/molecule/#lab/boyle",
+   "page": "https://csai.kr/sims/molecule/boyle/",
+   "note": "피스톤을 직접 밀고 당겨 압력과 부피의 반비례를 확인합니다."
+  },
+  "molecule/buffer": {
+   "title": "완충 용액",
+   "url": "https://csai.kr/sim/molecule/#lab/buffer",
+   "page": "https://csai.kr/sims/molecule/buffer/",
+   "note": "물과 완충 용액에 같은 양의 산·염기를 넣어 pH 변화를 비교합니다."
+  },
+  "molecule/candle": {
+   "title": "양초에서 일어나는 화학 변화",
+   "url": "https://csai.kr/sim/molecule/#lab/candle",
+   "page": "https://csai.kr/sims/molecule/candle/",
+   "note": "돋보기로 양초를 훑어 융해·기화(물리 변화)와 연소(화학 변화)가 일어나는 곳을 구별합니다."
+  },
+  "molecule/carnot": {
+   "title": "카르노 기관",
+   "url": "https://csai.kr/sim/molecule/#lab/carnot",
+   "page": "https://csai.kr/sims/molecule/carnot/",
+   "note": "고온과 저온의 온도를 바꾸며 네 과정의 사이클과 최대 효율을 확인합니다."
+  },
+  "molecule/catalyst-energy": {
+   "title": "반응 경로와 촉매",
+   "url": "https://csai.kr/sim/molecule/#lab/catalyst-energy",
+   "page": "https://csai.kr/sims/molecule/catalyst-energy/",
+   "note": "반응 경로의 활성화 에너지와 반응열을 끌어 바꾸고, 속도 상수와 평형의 차이를 구별합니다."
+  },
+  "molecule/charles": {
+   "title": "샤를의 법칙",
+   "url": "https://csai.kr/sim/molecule/#lab/charles",
+   "page": "https://csai.kr/sims/molecule/charles/",
+   "note": "피스톤이 자유로운 용기를 가열하며 온도와 부피의 직선 관계를 확인합니다."
+  },
+  "molecule/colligative": {
+   "title": "끓는점 오름과 어는점 내림",
+   "url": "https://csai.kr/sim/molecule/#lab/colligative",
+   "page": "https://csai.kr/sims/molecule/colligative/",
+   "note": "용질의 입자 수를 늘려 끓는점과 어는점이 얼마나 벌어지는지 측정합니다."
+  },
+  "molecule/concentration": {
+   "title": "용액의 희석과 몰 농도",
+   "url": "https://csai.kr/sim/molecule/#lab/concentration",
+   "page": "https://csai.kr/sims/molecule/concentration/",
+   "note": "희석 전후의 몰수와 몰 농도를 비교합니다."
+  },
+  "molecule/covalent-bonds": {
+   "title": "공유 결합",
+   "url": "https://csai.kr/sim/molecule/#lab/covalent-bonds",
+   "page": "https://csai.kr/sims/molecule/covalent-bonds/",
+   "note": "원자를 끌어 가까이 하면 전자쌍을 공유하는 과정과 단일·이중·삼중 결합을 관찰합니다."
+  },
+  "molecule/definite-h2o": {
+   "title": "일정 성분비의 법칙",
+   "url": "https://csai.kr/sim/molecule/#lab/definite-h2o",
+   "page": "https://csai.kr/sims/molecule/definite-h2o/",
+   "note": "수소와 산소 분자를 하나씩 넣고 합성·분해하며 언제나 2 : 1로 결합함을 확인합니다."
+  },
+  "molecule/eq-constant": {
+   "title": "평형 상수",
+   "url": "https://csai.kr/sim/molecule/#lab/eq-constant",
+   "page": "https://csai.kr/sims/molecule/eq-constant/",
+   "note": "입자를 더 넣거나 빼도 평형에서 농도비 K가 일정한지 입자로 직접 셉니다."
+  },
+  "molecule/equilibrium": {
+   "title": "동적 평형과 정·역반응 속도",
+   "url": "https://csai.kr/sim/molecule/#lab/equilibrium",
+   "page": "https://csai.kr/sims/molecule/equilibrium/",
+   "note": "A만 있는 상태에서 시작해 정반응과 역반응 속도가 같아지는 과정을 기록합니다."
+  },
+  "molecule/four-stroke": {
+   "title": "4 행정 기관",
+   "url": "https://csai.kr/sim/molecule/#lab/four-stroke",
+   "page": "https://csai.kr/sims/molecule/four-stroke/",
+   "note": "크랭크를 돌리며 흡입·압축·폭발·배기와 P–V 그래프의 위치를 맞춰 봅니다."
+  },
+  "molecule/fuel-cell": {
+   "title": "연료 전지",
+   "url": "https://csai.kr/sim/molecule/#lab/fuel-cell",
+   "page": "https://csai.kr/sims/molecule/fuel-cell/",
+   "note": "수소가 전자를 내놓고 산소와 만나 물이 되는 흐름을 추적하고 전력을 계산합니다."
+  },
+  "molecule/galvanic": {
+   "title": "농도와 전지 전압 (네른스트 식)",
+   "url": "https://csai.kr/sim/molecule/#lab/galvanic",
+   "page": "https://csai.kr/sims/molecule/galvanic/",
+   "note": "다니엘 전지의 이온 농도와 저항을 바꾸어 전압과 전류를 재어 봅니다."
+  },
+  "molecule/gas-partition": {
+   "title": "기체 분자 운동 모형",
+   "url": "https://csai.kr/sim/molecule/#lab/gas-partition",
+   "page": "https://csai.kr/sims/molecule/gas-partition/",
+   "note": "칸막이로 나눈 두 기체의 입자 수와 온도를 바꾸고, 칸막이를 풀어 압력 평형을 관찰합니다."
+  },
+  "molecule/gas-reaction-water": {
+   "title": "기체 반응의 법칙 – 수증기 합성",
+   "url": "https://csai.kr/sim/molecule/#lab/gas-reaction-water",
+   "page": "https://csai.kr/sims/molecule/gas-reaction-water/",
+   "note": "수소와 산소의 부피를 정해 반응시키고 수증기의 부피비를 확인합니다."
+  },
+  "molecule/graham": {
+   "title": "기체의 분출 속도 (그레이엄 법칙)",
+   "url": "https://csai.kr/sim/molecule/#lab/graham",
+   "page": "https://csai.kr/sims/molecule/graham/",
+   "note": "암모니아와 염화 수소가 유리관 양 끝에서 퍼져 흰 고리가 어디에 생기는지 예측합니다."
+  },
+  "molecule/hbond-boiling": {
+   "title": "수소 결합과 끓는점",
+   "url": "https://csai.kr/sim/molecule/#lab/hbond-boiling",
+   "page": "https://csai.kr/sims/molecule/hbond-boiling/",
+   "note": "같은 족 수소 화합물의 끓는점 그래프에서 물·암모니아·HF가 튀는 이유를 찾습니다."
+  },
+  "molecule/heat-pump": {
+   "title": "에어컨과 냉장고의 원리",
+   "url": "https://csai.kr/sim/molecule/#lab/heat-pump",
+   "page": "https://csai.kr/sims/molecule/heat-pump/",
+   "note": "냉매의 순환을 따라 어디서 열을 얻고 어디로 버리는지 추적합니다."
+  },
+  "molecule/hydrocarbon": {
+   "title": "탄화수소의 공유 결합",
+   "url": "https://csai.kr/sim/molecule/#lab/hydrocarbon",
+   "page": "https://csai.kr/sims/molecule/hydrocarbon/",
+   "note": "자석처럼 칸에 붙이는 탄소·수소·산소·질소로 공유 결합을 맞추고 화합물 이름을 확인합니다."
+  },
+  "molecule/ionic-bond-2": {
+   "title": "이온 결합",
+   "url": "https://csai.kr/sim/molecule/#lab/ionic-bond-2",
+   "page": "https://csai.kr/sims/molecule/ionic-bond-2/",
+   "note": "금속과 비금속 원자에서 전자가 몇 개 옮겨 가는지, 이온식과 함께 비교합니다."
+  },
+  "molecule/le-chatelier": {
+   "title": "르 샤틀리에의 원리",
+   "url": "https://csai.kr/sim/molecule/#lab/le-chatelier",
+   "page": "https://csai.kr/sims/molecule/le-chatelier/",
+   "note": "NO₂–N₂O₄ 주사기를 눌러 압축하고, 색 변화와 분자 수 변화로 평형 이동을 확인합니다."
+  },
+  "molecule/lewis-builder": {
+   "title": "간단한 화학 결합 시뮬레이션",
+   "url": "https://csai.kr/sim/molecule/#lab/lewis-builder",
+   "page": "https://csai.kr/sims/molecule/lewis-builder/",
+   "note": "원소를 끌어 놓아 전자를 공유하거나 주고받게 하고, 옥텟 규칙을 만족하는지 확인합니다."
+  },
+  "molecule/linear-water": {
+   "title": "만약 물 분자가 직선형 구조라면?",
+   "url": "https://csai.kr/sim/molecule/#lab/linear-water",
+   "page": "https://csai.kr/sims/molecule/linear-water/",
+   "note": "대전체를 물줄기에 가까이 대어 굽은 물과 가상의 직선형 물의 차이를 봅니다."
+  },
+  "molecule/metal-ductility": {
+   "title": "금속의 연성과 전성",
+   "url": "https://csai.kr/sim/molecule/#lab/metal-ductility",
+   "page": "https://csai.kr/sims/molecule/metal-ductility/",
+   "note": "망치로 금속판과 소금 결정을 두드려 왜 금속은 펴지고 이온 결정은 부서지는지 비교합니다."
+  },
+  "molecule/molecular-shape": {
+   "title": "전자쌍 반발과 분자 모양",
+   "url": "https://csai.kr/sim/molecule/#lab/molecular-shape",
+   "page": "https://csai.kr/sims/molecule/molecular-shape/",
+   "note": "분자를 끌어 돌리며 전자쌍 배치와 결합각을 비교합니다."
+  },
+  "molecule/nacl-transfer": {
+   "title": "염화 나트륨의 이온 결합",
+   "url": "https://csai.kr/sim/molecule/#lab/nacl-transfer",
+   "page": "https://csai.kr/sims/molecule/nacl-transfer/",
+   "note": "Na와 Cl 원자를 끌어 놓아 전자가 옮겨 가고 이온 결정이 쌓이는 모습을 봅니다."
+  },
+  "molecule/neutralization": {
+   "title": "중화 적정 곡선",
+   "url": "https://csai.kr/sim/molecule/#lab/neutralization",
+   "page": "https://csai.kr/sims/molecule/neutralization/",
+   "note": "뷰렛을 열어 한 방울씩 떨어뜨리며 pH 곡선과 지시약 색 변화를 기록합니다. 약산도 비교합니다."
+  },
+  "molecule/neutralization-model": {
+   "title": "중화 반응 모형",
+   "url": "https://csai.kr/sim/molecule/#lab/neutralization-model",
+   "page": "https://csai.kr/sims/molecule/neutralization-model/",
+   "note": "산과 염기를 입자로 넣어 H⁺와 OH⁻가 1 : 1로 만나는 것과 구경꾼 이온을 관찰합니다."
+  },
+  "molecule/osmosis": {
+   "title": "삼투",
+   "url": "https://csai.kr/sim/molecule/#lab/osmosis",
+   "page": "https://csai.kr/sims/molecule/osmosis/",
+   "note": "반투막 양쪽의 농도를 바꾸고, 물이 이동해 수면 높이 차가 생기는 과정을 봅니다."
+  },
+  "molecule/partial-pressure": {
+   "title": "혼합 기체의 분압",
+   "url": "https://csai.kr/sim/molecule/#lab/partial-pressure",
+   "page": "https://csai.kr/sims/molecule/partial-pressure/",
+   "note": "두 기체를 한 용기에 넣고 각 기체의 압력이 어떻게 더해지는지 측정합니다."
+  },
+  "molecule/pendulum-entropy": {
+   "title": "진자의 에너지는 어디로 갔을까? (열역학 제2법칙과 비가역 현상)",
+   "url": "https://csai.kr/sim/molecule/#lab/pendulum-entropy",
+   "page": "https://csai.kr/sims/molecule/pendulum-entropy/",
+   "note": "공기 분자와 충돌하는 진자의 역학적 에너지가 입자의 열운동으로 바뀌는 것을 추적합니다."
+  },
+  "molecule/periodic-trends": {
+   "title": "주기율표 경향과 전자 배치",
+   "url": "https://csai.kr/sim/molecule/#lab/periodic-trends",
+   "page": "https://csai.kr/sims/molecule/periodic-trends/",
+   "note": "원소를 눌러 전자 껍질을 보고, 원자 반지름·이온화 에너지·전기 음성도의 주기성을 비교합니다."
+  },
+  "molecule/phase-diagram": {
+   "title": "상평형",
+   "url": "https://csai.kr/sim/molecule/#lab/phase-diagram",
+   "page": "https://csai.kr/sims/molecule/phase-diagram/",
+   "note": "압력–온도 그림에서 점을 끌어 고체·액체·기체 영역과 삼중점을 탐색합니다."
+  },
+  "molecule/polarity": {
+   "title": "극성 분자와 무극성 분자",
+   "url": "https://csai.kr/sim/molecule/#lab/polarity",
+   "page": "https://csai.kr/sims/molecule/polarity/",
+   "note": "두 용기에 전기장을 걸어 극성 분자와 무극성 분자의 움직임을 비교합니다."
+  },
+  "molecule/polymerization": {
+   "title": "첨가 중합",
+   "url": "https://csai.kr/sim/molecule/#lab/polymerization",
+   "page": "https://csai.kr/sims/molecule/polymerization/",
+   "note": "단위체를 늘려 이중 결합이 열리며 긴 사슬이 되는 과정과 곁가지에 따른 물질을 비교합니다."
+  },
+  "molecule/pv-diagram": {
+   "title": "PV 다이어그램",
+   "url": "https://csai.kr/sim/molecule/#lab/pv-diagram",
+   "page": "https://csai.kr/sims/molecule/pv-diagram/",
+   "note": "시작점과 끝점을 끌어 등온·등압·등적·단열 과정의 일과 열을 비교합니다."
+  },
+  "molecule/pvnrt": {
+   "title": "이상 기체 법칙 계산기",
+   "url": "https://csai.kr/sim/molecule/#lab/pvnrt",
+   "page": "https://csai.kr/sims/molecule/pvnrt/",
+   "note": "네 값 가운데 모르는 하나를 고르고, 단위를 바꾸어 PV = nRT를 풉니다."
+  },
+  "molecule/reaction-curve": {
+   "title": "반응 속도",
+   "url": "https://csai.kr/sim/molecule/#lab/reaction-curve",
+   "page": "https://csai.kr/sims/molecule/reaction-curve/",
+   "note": "합성 반응을 시작해 농도 곡선을 그리고 그 기울기가 반응 속도임을 확인합니다."
+  },
+  "molecule/reaction-rate": {
+   "title": "온도와 반응 속도",
+   "url": "https://csai.kr/sim/molecule/#lab/reaction-rate",
+   "page": "https://csai.kr/sims/molecule/reaction-rate/",
+   "note": "두 온도의 입자 충돌을 나란히 돌려 활성화 에너지를 넘는 충돌 수를 비교합니다."
+  },
+  "molecule/recrystallization": {
+   "title": "재결정 (석출의 원리)",
+   "url": "https://csai.kr/sim/molecule/#lab/recrystallization",
+   "page": "https://csai.kr/sims/molecule/recrystallization/",
+   "note": "질산 칼륨과 염화 나트륨 혼합물을 식혀 석출한 결정을 거름종이로 거르고 순도를 확인합니다."
+  },
+  "molecule/reduction-potentials": {
+   "title": "표준 환원 전위 (표준 전극 전위)",
+   "url": "https://csai.kr/sim/molecule/#lab/reduction-potentials",
+   "page": "https://csai.kr/sims/molecule/reduction-potentials/",
+   "note": "두 반쪽 전지를 고르면 어느 쪽이 산화되고 전압이 얼마인지 계산하고 확인합니다."
+  },
+  "molecule/specific-heat": {
+   "title": "비열",
+   "url": "https://csai.kr/sim/molecule/#lab/specific-heat",
+   "page": "https://csai.kr/sims/molecule/specific-heat/",
+   "note": "같은 질량의 두 물질에 같은 열을 주고 온도 변화를 비교합니다."
+  },
+  "molecule/stoichiometry": {
+   "title": "한계 반응물",
+   "url": "https://csai.kr/sim/molecule/#lab/stoichiometry",
+   "page": "https://csai.kr/sims/molecule/stoichiometry/",
+   "note": "수소와 산소의 양을 바꾸고 한계 반응물을 찾아봅니다."
+  },
+  "molecule/thermal-expansion": {
+   "title": "열팽창",
+   "url": "https://csai.kr/sim/molecule/#lab/thermal-expansion",
+   "page": "https://csai.kr/sims/molecule/thermal-expansion/",
+   "note": "눈에 잘 보이지 않는 열팽창을 수치와 확대 모형으로 관찰합니다."
+  },
+  "molecule/vapor-lowering": {
+   "title": "용액의 증기 압력 내림",
+   "url": "https://csai.kr/sim/molecule/#lab/vapor-lowering",
+   "page": "https://csai.kr/sims/molecule/vapor-lowering/",
+   "note": "증류수와 설탕물의 표면에서 빠져나가는 물 분자 수를 세어 증기 압력을 비교합니다."
+  },
+  "molecule/voltaic-daniell": {
+   "title": "화학전지 (볼타전지, 다니엘전지)",
+   "url": "https://csai.kr/sim/molecule/#lab/voltaic-daniell",
+   "page": "https://csai.kr/sims/molecule/voltaic-daniell/",
+   "note": "볼타 전지와 다니엘 전지를 나란히 돌려 전자와 이온의 이동, 전압 유지의 차이를 봅니다."
+  },
+  "molecule/water-electrolysis": {
+   "title": "물의 전기 분해",
+   "url": "https://csai.kr/sim/molecule/#lab/water-electrolysis",
+   "page": "https://csai.kr/sims/molecule/water-electrolysis/",
+   "note": "묽은 NaOH 수용액에 전류를 흘려 수소와 산소의 부피비가 2 : 1인 까닭을 분자로 확인합니다."
+  },
+  "molecule/water-states": {
+   "title": "물의 상태",
+   "url": "https://csai.kr/sim/molecule/#lab/water-states",
+   "page": "https://csai.kr/sims/molecule/water-states/",
+   "note": "두 병의 온도를 각각 바꾸어 물 분자의 배열과 운동을 나란히 비교합니다."
+  },
+  "motus/circular-condition": {
+   "title": "등속 원운동의 조건",
+   "url": "https://csai.kr/sim/motus/#embed/circular-condition",
+   "page": "https://csai.kr/sims/motus/circular-condition/",
+   "note": "한 단계씩 짧은 힘을 주며, 힘이 속도와 수직일 때만 속력이 일정한 원이 됨을 봅니다."
+  },
+  "motus/collision": {
+   "title": "충돌",
+   "url": "https://csai.kr/sim/motus/#embed/collision",
+   "page": "https://csai.kr/sims/motus/collision/",
+   "note": "질량비를 바꿔 가벼운 공·무거운 공이 부딪치는 세 경우의 속도 변화를 봅니다."
+  },
+  "motus/collision-2d": {
+   "title": "2차원 충돌 (에어하키)",
+   "url": "https://csai.kr/sim/motus/#embed/collision-2d",
+   "page": "https://csai.kr/sims/motus/collision-2d/",
+   "note": "퍽을 끌어 쏘고 운동량 벡터 그림으로 충돌 전후의 합이 같음을 확인합니다."
+  },
+  "motus/conical-pendulum": {
+   "title": "원뿔 진자 (등속원운동)",
+   "url": "https://csai.kr/sim/motus/#embed/conical-pendulum",
+   "page": "https://csai.kr/sims/motus/conical-pendulum/",
+   "note": "3D로 도는 원뿔 진자의 중력·장력·구심력을 보고 주기 2π√(L cosθ/g)를 확인합니다."
+  },
+  "motus/constant-velocity": {
+   "title": "등속 운동",
+   "url": "https://csai.kr/sim/motus/#embed/constant-velocity",
+   "page": "https://csai.kr/sims/motus/constant-velocity/",
+   "note": "속력을 정해 달리게 하고 1초 간격 위치와 x–t, v–t 그래프를 읽습니다."
+  },
+  "motus/coriolis": {
+   "title": "회전 원판 위의 공: 코리올리 효과",
+   "url": "https://csai.kr/sim/motus/#embed/coriolis",
+   "page": "https://csai.kr/sims/motus/coriolis/",
+   "note": "돌고 있는 원판 위로 굴린 공의 경로를 바깥에서 본 모습과 원판 위에서 본 모습으로 비교합니다."
+  },
+  "motus/energy-efficiency": {
+   "title": "에너지 전환과 효율",
+   "url": "https://csai.kr/sim/motus/#embed/energy-efficiency",
+   "page": "https://csai.kr/sims/motus/energy-efficiency/",
+   "note": "전구·자동차·발전소에 들어간 에너지가 쓸모 있는 에너지와 열로 나뉘는 흐름도를 보고 효율을 비교합니다."
+  },
+  "motus/f-ma": {
+   "title": "F = ma (뉴턴의 운동 법칙)",
+   "url": "https://csai.kr/sim/motus/#embed/f-ma",
+   "page": "https://csai.kr/sims/motus/f-ma/",
+   "note": "용수철 저울로 끄는 두 쇼핑 카트의 힘·질량을 바꿔 1초 간격 위치와 가속도를 비교합니다."
+  },
+  "motus/force-addition": {
+   "title": "힘의 합력",
+   "url": "https://csai.kr/sim/motus/#embed/force-addition",
+   "page": "https://csai.kr/sims/motus/force-addition/",
+   "note": "세 사람이 고리를 당기는 방향과 힘을 끌어 바꾸고, 평행사변형 보조선으로 합력을 찾습니다."
+  },
+  "motus/free-fall-analysis": {
+   "title": "자유 낙하 운동 분석",
+   "url": "https://csai.kr/sim/motus/#embed/free-fall-analysis",
+   "page": "https://csai.kr/sims/motus/free-fall-analysis/",
+   "note": "무거운 공과 가벼운 공, 진공과 공기 중 낙하를 자취·데이터 표·그래프로 분석합니다."
+  },
+  "motus/free-fall-energy": {
+   "title": "낙하하는 공의 역학적 에너지",
+   "url": "https://csai.kr/sim/motus/#embed/free-fall-energy",
+   "page": "https://csai.kr/sims/motus/free-fall-energy/",
+   "note": "탑에서 떨어뜨리거나 위로 던진 공의 높이–에너지 그래프를 그리고 공기 저항의 효과를 봅니다."
+  },
+  "motus/free-falling": {
+   "title": "자유 낙하 실험",
+   "url": "https://csai.kr/sim/motus/#embed/free-falling",
+   "page": "https://csai.kr/sims/motus/free-falling/",
+   "note": "공을 원하는 높이로 끌어 올려 떨어뜨리고, 광센서 위치에서 통과 속력을 잽니다."
+  },
+  "motus/friction": {
+   "title": "정지 마찰력과 운동 마찰력",
+   "url": "https://csai.kr/sim/motus/#embed/friction",
+   "page": "https://csai.kr/sims/motus/friction/",
+   "note": "끄는 힘을 서서히 키우며 힘 센서 그래프에서 최대 정지 마찰력과 운동 마찰력을 찾습니다."
+  },
+  "motus/geostationary": {
+   "title": "정지 궤도 위성",
+   "url": "https://csai.kr/sim/motus/#embed/geostationary",
+   "page": "https://csai.kr/sims/motus/geostationary/",
+   "note": "고도에 따라 달라지는 공전 주기를 3D 지구 위에서 보고 정지 궤도 고도를 찾습니다."
+  },
+  "motus/gravitational-lensing": {
+   "title": "중력 렌즈",
+   "url": "https://csai.kr/sim/motus/#embed/gravitational-lensing",
+   "page": "https://csai.kr/sims/motus/gravitational-lensing/",
+   "note": "퀘이사를 끌어 옮기며 은하의 중력이 휘게 만든 빛의 경로와 겹상·아인슈타인 고리를 봅니다."
+  },
+  "motus/gravity-assist": {
+   "title": "중력 도움",
+   "url": "https://csai.kr/sim/motus/#embed/gravity-assist",
+   "page": "https://csai.kr/sims/motus/gravity-assist/",
+   "note": "움직이는 달 곁을 지나는 우주선의 속력 변화를 달 기준과 지면 기준 경로로 비교합니다."
+  },
+  "motus/gravity-range": {
+   "title": "중력의 범위와 세기",
+   "url": "https://csai.kr/sim/motus/#embed/gravity-range",
+   "page": "https://csai.kr/sims/motus/gravity-range/",
+   "note": "지구에서 멀어질수록 중력이 거리의 제곱에 반비례해 약해지는 모습을 화살표와 그래프로 봅니다."
+  },
+  "motus/gravity-simulator": {
+   "title": "중력 시뮬레이터",
+   "url": "https://csai.kr/sim/motus/#embed/gravity-simulator",
+   "page": "https://csai.kr/sims/motus/gravity-simulator/",
+   "note": "물체를 끌어 던지면 지구 중력으로 떨어지거나 공전합니다. 줌·흔적·힘·달 추가."
+  },
+  "motus/horizontal-throw": {
+   "title": "“자유 낙하” 또는 “수평 방향으로 던진 물체”",
+   "url": "https://csai.kr/sim/motus/#embed/horizontal-throw",
+   "page": "https://csai.kr/sims/motus/horizontal-throw/",
+   "note": "절벽 위에서 공을 끌어 던지거나 떨어뜨려, 수평 속도와 관계없이 낙하 시간이 같음을 확인합니다."
+  },
+  "motus/impulse": {
+   "title": "충격",
+   "url": "https://csai.kr/sim/motus/#embed/impulse",
+   "page": "https://csai.kr/sims/motus/impulse/",
+   "note": "부드러운 면과 딱딱한 면에 부딪친 공의 힘–시간 그래프 넓이(충격량)와 최대 힘을 비교합니다."
+  },
+  "motus/inertia": {
+   "title": "관성",
+   "url": "https://csai.kr/sim/motus/#embed/inertia",
+   "page": "https://csai.kr/sims/motus/inertia/",
+   "note": "버스 속 승객, 카드 위 동전, 줄에 매단 추 — 질량을 바꾸며 관성을 비교합니다."
+  },
+  "motus/kepler": {
+   "title": "케플러 법칙",
+   "url": "https://csai.kr/sim/motus/#embed/kepler",
+   "page": "https://csai.kr/sims/motus/kepler/",
+   "note": "타원 궤도에서 같은 시간 동안 쓸고 지나간 넓이가 같고, T²∝a³임을 측정합니다."
+  },
+  "motus/loop": {
+   "title": "수직 원운동: 루프 열차",
+   "url": "https://csai.kr/sim/motus/#embed/loop",
+   "page": "https://csai.kr/sims/motus/loop/",
+   "note": "출발 높이를 바꿔 루프 꼭대기를 통과하는 최소 높이(2.5R)와 수직항력을 찾습니다."
+  },
+  "motus/monkey-hunting": {
+   "title": "포물선 운동 (몽키 헌팅)",
+   "url": "https://csai.kr/sim/motus/#embed/monkey-hunting",
+   "page": "https://csai.kr/sims/motus/monkey-hunting/",
+   "note": "원숭이가 떨어지는 순간 겨눈 화살을 쏘면 왜 언제나 맞을까요? 운동 1·2를 나누어 봅니다."
+  },
+  "motus/newton-cannon": {
+   "title": "인공위성의 원리",
+   "url": "https://csai.kr/sim/motus/#embed/newton-cannon",
+   "page": "https://csai.kr/sims/motus/newton-cannon/",
+   "note": "높은 산에서 쏜 포탄의 속력을 키우면 떨어지는 궤도가 원·타원·탈출 궤도로 바뀝니다."
+  },
+  "motus/oblique-throw": {
+   "title": "비스듬히 던져 올린 물체의 운동",
+   "url": "https://csai.kr/sim/motus/#embed/oblique-throw",
+   "page": "https://csai.kr/sims/motus/oblique-throw/",
+   "note": "끌어서 던질 속도와 각도를 정하고 수평·연직 성분과 도달 거리·최고점을 측정합니다."
+  },
+  "motus/orbit-game": {
+   "title": "인공위성 원 궤도 만들기 게임",
+   "url": "https://csai.kr/sim/motus/#embed/orbit-game",
+   "page": "https://csai.kr/sims/motus/orbit-game/",
+   "note": "위성을 끌어 놓아 가장 둥근 궤도를 만드세요. 이심률로 점수를 매기고 반 점수판에 기록합니다."
+  },
+  "motus/pendulum-energy": {
+   "title": "진자의 역학적 에너지",
+   "url": "https://csai.kr/sim/motus/#embed/pendulum-energy",
+   "page": "https://csai.kr/sims/motus/pendulum-energy/",
+   "note": "추를 끌어 놓고 높이·속력과 에너지 막대를 비교합니다. 못에 걸린 진자와 공기 저항도 봅니다."
+  },
+  "motus/pendulum-period": {
+   "title": "물리 진자의 주기",
+   "url": "https://csai.kr/sim/motus/#embed/pendulum-period",
+   "page": "https://csai.kr/sims/motus/pendulum-period/",
+   "note": "길이와 진폭을 바꿔 주기를 재고, 진폭이 클 때 근사식에서 벗어나는 정도를 그래프로 봅니다."
+  },
+  "motus/projectile-3d": {
+   "title": "공기 저항과 바람 속의 포물선",
+   "url": "https://csai.kr/sim/motus/#embed/projectile-3d",
+   "page": "https://csai.kr/sims/motus/projectile-3d/",
+   "note": "3D 운동장에서 공기 저항·바람을 바꾸며 최적 발사각이 45°에서 벗어나는 이유를 봅니다."
+  },
+  "motus/rocket-propulsion": {
+   "title": "로켓의 원리: 운동량 보존",
+   "url": "https://csai.kr/sim/motus/#embed/rocket-propulsion",
+   "page": "https://csai.kr/sims/motus/rocket-propulsion/",
+   "note": "가스를 뿜을수록 빨라지는 로켓 — 분사 속도와 연료 비율로 최종 속도를 봅니다."
+  },
+  "motus/roller-coaster": {
+   "title": "롤러코스터와 역학적 에너지",
+   "url": "https://csai.kr/sim/motus/#embed/roller-coaster",
+   "page": "https://csai.kr/sims/motus/roller-coaster/",
+   "note": "트랙을 끌어 만들고, 열차의 위치 에너지·운동 에너지·열을 막대와 그래프로 따라갑니다."
+  },
+  "motus/spacetime": {
+   "title": "중력에 대한 일반 상대성 이론",
+   "url": "https://csai.kr/sim/motus/#embed/spacetime",
+   "page": "https://csai.kr/sims/motus/spacetime/",
+   "note": "질량이 휘게 만든 3D 시공간 면 위에서 작은 천체의 출발 위치·속력·방향을 정해 궤도를 봅니다."
+  },
+  "motus/spring-horizontal": {
+   "title": "스프링 진자(수평)",
+   "url": "https://csai.kr/sim/motus/#embed/spring-horizontal",
+   "page": "https://csai.kr/sims/motus/spring-horizontal/",
+   "note": "용수철 상수와 질량을 바꾸며 변위·탄성력·속도와 주기를 관찰합니다."
+  },
+  "motus/spring-vertical": {
+   "title": "스프링 진자(수직)",
+   "url": "https://csai.kr/sim/motus/#embed/spring-vertical",
+   "page": "https://csai.kr/sims/motus/spring-vertical/",
+   "note": "매단 추의 평형 위치와 주기를 측정하고 주기가 중력과 무관함을 확인합니다."
+  },
+  "motus/tides": {
+   "title": "밀물과 썰물: 조석력",
+   "url": "https://csai.kr/sim/motus/#embed/tides",
+   "page": "https://csai.kr/sims/motus/tides/",
+   "note": "달의 중력이 지구의 가까운 쪽과 먼 쪽을 다르게 당겨 두 개의 부풂이 생기는 이유를 봅니다."
+  },
+  "motus/torque-balance": {
+   "title": "지레와 돌림힘",
+   "url": "https://csai.kr/sim/motus/#embed/torque-balance",
+   "page": "https://csai.kr/sims/motus/torque-balance/",
+   "note": "시소 위에 추를 놓아 돌림힘이 같아지는 조건을 찾고 받침점의 힘을 확인합니다."
+  },
+  "motus/uniform-acceleration": {
+   "title": "등가속 운동",
+   "url": "https://csai.kr/sim/motus/#embed/uniform-acceleration",
+   "page": "https://csai.kr/sims/motus/uniform-acceleration/",
+   "note": "가속도와 처음 속도를 정해 x–t, v–t, a–t 그래프와 넓이·기울기 관계를 확인합니다."
+  },
+  "motus/video-pointing": {
+   "title": "동영상 운동 분석 (화면 포인팅)",
+   "url": "https://csai.kr/sim/motus/#embed/video-pointing",
+   "page": "https://csai.kr/sims/motus/video-pointing/",
+   "note": "프레임을 넘기며 물체 위치를 클릭하고, 축척을 맞춰 x–t·y–t 그래프와 데이터를 얻습니다."
+  },
+  "motus/video-strobe": {
+   "title": "동영상 운동 분석 (다중섬광사진, 스트로보스코프)",
+   "url": "https://csai.kr/sim/motus/#embed/video-strobe",
+   "page": "https://csai.kr/sims/motus/video-strobe/",
+   "note": "동영상에서 구간과 간격을 정하면 움직이는 물체만 골라 겹친 다중 섬광 사진을 만듭니다."
+  },
+  "motus/webcam-strobe": {
+   "title": "운동 분석 (웹캠 이용)",
+   "url": "https://csai.kr/sim/motus/#embed/webcam-strobe",
+   "page": "https://csai.kr/sims/motus/webcam-strobe/",
+   "note": "웹캠 영상에서 움직이는 부분만 일정 간격으로 겹쳐 실시간 다중 섬광 사진을 만듭니다."
+  },
+  "quanta/atom-models": {
+   "title": "원자 모형의 변천",
+   "url": "https://csai.kr/sim/quanta/#embed/atom-models",
+   "page": "https://csai.kr/sims/quanta/atom-models/",
+   "note": "돌턴·톰슨·러더퍼드·보어·현대 모형이 음극선, 알파 입자 산란, 수소 스펙트럼을 설명하는지 맞대어 봅니다."
+  },
+  "quanta/binding": {
+   "title": "질량 결손과 결합 에너지",
+   "url": "https://csai.kr/sim/quanta/#embed/binding",
+   "page": "https://csai.kr/sims/quanta/binding/",
+   "note": "양성자와 중성자를 저울에 달아 원자핵이 될 때 줄어드는 질량을 찾고, 핵자 하나당 결합 에너지 곡선과 액체 방울 모형으로 핵융합과 핵분열이 에너지를 내는 까닭을 알아보며, 연료 1 kg 의 에너지를 견줍니다."
+  },
+  "quanta/bohr-atom": {
+   "title": "보어 모형: 궤도와 에너지 준위",
+   "url": "https://csai.kr/sim/quanta/#embed/bohr-atom",
+   "page": "https://csai.kr/sims/quanta/bohr-atom/",
+   "note": "수소 원자에 광자를 쏘아 어떤 에너지만 흡수되는지 찾고, 전자가 떨어지며 내놓는 빛과 궤도의 크기·빠르기·에너지를 봅니다."
+  },
+  "quanta/build-atom": {
+   "title": "원자 만들기: 양성자·중성자·전자",
+   "url": "https://csai.kr/sim/quanta/#embed/build-atom",
+   "page": "https://csai.kr/sims/quanta/build-atom/",
+   "note": "입자 수를 바꿔 원소·질량수·이온·동위 원소가 어떻게 정해지는지 보고, 과제 원자를 만들어 봅니다."
+  },
+  "quanta/dating": {
+   "title": "방사성 연대 측정",
+   "url": "https://csai.kr/sim/quanta/#embed/dating",
+   "page": "https://csai.kr/sims/quanta/dating/",
+   "note": "숯·뼈·나무의 탄소-14 붕괴를 세어 나이를 구하고, 화산재의 칼륨-40과 아르곤-40으로 공룡 화석이 든 지층의 나이를 정하며, 재려는 나이에 맞는 방사성 시계를 고릅니다."
+  },
+  "quanta/de-broglie": {
+   "title": "드브로이 물질파와 정상파 궤도",
+   "url": "https://csai.kr/sim/quanta/#embed/de-broglie",
+   "page": "https://csai.kr/sims/quanta/de-broglie/",
+   "note": "전자의 물질파가 원 궤도 둘레에 꼭 맞게 들어갈 때만 남는 것을 보고, 전자와 야구공의 파장을 원자 간격과 견주어 봅니다."
+  },
+  "quanta/double-slit": {
+   "title": "전자를 하나씩 보내는 이중 슬릿",
+   "url": "https://csai.kr/sim/quanta/#embed/double-slit",
+   "page": "https://csai.kr/sims/quanta/double-slit/",
+   "note": "전자를 하나씩 이중 슬릿으로 보내 스크린에 점이 쌓여 간섭무늬가 되는 것을 보고, 한 슬릿만 열거나 어느 슬릿으로 지나는지 관측하면 무늬가 어떻게 바뀌는지 봅니다."
+  },
+  "quanta/electron-config": {
+   "title": "전자 배치 규칙: 쌓음 원리·파울리·훈트",
+   "url": "https://csai.kr/sim/quanta/#embed/electron-config",
+   "page": "https://csai.kr/sims/quanta/electron-config/",
+   "note": "오비탈 상자에 전자를 직접 넣어 원자와 이온의 전자 배치를 만들고, 세 규칙으로 바닥 상태와 들뜬 상태, 있을 수 없는 배치를 가립니다."
+  },
+  "quanta/fission": {
+   "title": "핵분열과 연쇄 반응",
+   "url": "https://csai.kr/sim/quanta/#embed/fission",
+   "page": "https://csai.kr/sims/quanta/fission/",
+   "note": "우라늄-235·238 에 느린 중성자와 빠른 중성자를 쏘아 핵분열과 조각의 질량 분포를 보고, 우라늄 공의 크기·농축도·반사체로 임계 질량을 찾으며, 감속재와 제어봉으로 원자로의 출력을 조절합니다."
+  },
+  "quanta/fusion": {
+   "title": "핵융합과 쿨롱 장벽",
+   "url": "https://csai.kr/sim/quanta/#embed/fusion",
+   "page": "https://csai.kr/sims/quanta/fusion/",
+   "note": "양전하끼리 밀어내는 쿨롱 장벽을 터널 효과로 지나는 확률을 보고, 플라스마 온도에 따른 가모프 봉우리와 반응 빠르기, 자기장으로 가두는 핵융합로의 로슨 조건(점화)을 찾습니다."
+  },
+  "quanta/half-life": {
+   "title": "방사성 붕괴와 반감기",
+   "url": "https://csai.kr/sim/quanta/#embed/half-life",
+   "page": "https://csai.kr/sims/quanta/half-life/",
+   "note": "동전·주사위를 수백 개 던져 &#39;붕괴&#39;한 것을 빼며 남은 수가 절반씩 줄어드는 것을 보고, 라돈·아이오딘·코발트·탄소·우라늄 원자핵의 붕괴와 반감기를 견줍니다."
+  },
+  "quanta/isotopes": {
+   "title": "동위 원소와 평균 원자량",
+   "url": "https://csai.kr/sim/quanta/#embed/isotopes",
+   "page": "https://csai.kr/sims/quanta/isotopes/",
+   "note": "질량 분석기로 동위 원소를 나누고, 존재 비율로 평균 원자량을 셈합니다. 원자 몇 개만 꺼내면 어떻게 될까요?"
+  },
+  "quanta/laser": {
+   "title": "레이저: 유도 방출과 밀도 반전",
+   "url": "https://csai.kr/sim/quanta/#embed/laser",
+   "page": "https://csai.kr/sims/quanta/laser/",
+   "note": "원자 하나에 광자를 보내 흡수·자발 방출·유도 방출을 견주고, 펌프와 거울로 원자 36개의 밀도 반전을 만들어 똑같은 광자가 불어나는 레이저를 만들어 봅니다."
+  },
+  "quanta/mendeleev": {
+   "title": "멘델레예프의 빈칸 예측",
+   "url": "https://csai.kr/sim/quanta/#embed/mendeleev",
+   "page": "https://csai.kr/sims/quanta/mendeleev/",
+   "note": "1871년 주기율표의 빈칸에 들어갈 원소의 원자량·밀도·산화물을 둘레 원소로 어림해 실제 원소와 견주고, 원자 번호가 왜 필요했는지 봅니다."
+  },
+  "quanta/muon": {
+   "title": "길이 수축과 뮤온",
+   "url": "https://csai.kr/sim/quanta/#embed/muon",
+   "page": "https://csai.kr/sims/quanta/muon/",
+   "note": "높은 하늘에서 생긴 뮤온이 땅까지 오는 까닭을 시간 팽창으로 찾고, 뮤온의 관점에서는 대기가 얇아지는 길이 수축으로 같은 결과가 나오는 것을 보며, 움직이는 우주선의 길이를 사진으로 잽니다."
+  },
+  "quanta/rutherford": {
+   "title": "러더퍼드의 알파 입자 산란 실험",
+   "url": "https://csai.kr/sim/quanta/#embed/rutherford",
+   "page": "https://csai.kr/sims/quanta/rutherford/",
+   "note": "금박에 알파 입자를 쏘아 산란각을 세고, 핵 가까이에서 휘는 길과 가장 가까이 다가가는 거리로 핵의 크기를 어림합니다."
+  },
+  "quanta/simultaneity": {
+   "title": "동시성의 상대성: 기차와 번개",
+   "url": "https://csai.kr/sim/quanta/#embed/simultaneity",
+   "page": "https://csai.kr/sims/quanta/simultaneity/",
+   "note": "달리는 기차의 앞과 뒤에 친 번개가 승강장에서는 동시이지만 기차에서는 앞쪽이 먼저인 것을 빛이 닿는 차례로 확인하고, 시공간 그림에서 두 기준틀의 &#39;같은 시각&#39; 선을 비교합니다."
+  },
+  "quanta/time-dilation": {
+   "title": "빛 시계와 시간 팽창",
+   "url": "https://csai.kr/sim/quanta/#embed/time-dilation",
+   "page": "https://csai.kr/sims/quanta/time-dilation/",
+   "note": "정거장과 우주선의 빛 시계를 견주어 움직이는 시계가 느리게 가는 까닭을 보고, 빛의 비스듬한 길에 피타고라스 정리를 써서 γ 를 구하며, GPS 위성·뮤온·가속기 입자의 시간 팽창을 비교합니다."
+  },
+  "quanta/tunneling": {
+   "title": "퍼텐셜 장벽과 터널 효과",
+   "url": "https://csai.kr/sim/quanta/#embed/tunneling",
+   "page": "https://csai.kr/sims/quanta/tunneling/",
+   "note": "에너지가 장벽보다 낮은 전자 파속이 장벽을 만나 나뉘는 모습을 슈뢰딩거 방정식으로 직접 풀어 보고, 장벽의 높이·폭과 질량에 따라 투과율이 어떻게 바뀌는지 봅니다."
+  },
+  "terra/adiabatic-cloud": {
+   "title": "단열 팽창과 구름, 높새바람",
+   "url": "https://csai.kr/sim/terra/#embed/adiabatic-cloud",
+   "page": "https://csai.kr/sims/terra/adiabatic-cloud/",
+   "note": "산을 넘는 공기 덩어리의 기온과 이슬점을 따라가며 구름이 생기는 높이와 푄을 봅니다."
+  },
+  "terra/air-density": {
+   "title": "높이에 따른 공기의 양",
+   "url": "https://csai.kr/sim/terra/#embed/air-density",
+   "page": "https://csai.kr/sims/terra/air-density/",
+   "note": "높이 올라갈수록 공기 밀도와 기압이 줄어드는 모습을 공기 알갱이와 과자 봉지로 확인합니다."
+  },
+  "terra/air-masses": {
+   "title": "우리나라 주변의 기단",
+   "url": "https://csai.kr/sim/terra/#embed/air-masses",
+   "page": "https://csai.kr/sims/terra/air-masses/",
+   "note": "계절마다 우리나라 날씨를 좌우하는 기단의 성질과 세력을 지도에서 봅니다."
+  },
+  "terra/atmosphere-layers": {
+   "title": "대기권의 층 구조",
+   "url": "https://csai.kr/sim/terra/#embed/atmosphere-layers",
+   "page": "https://csai.kr/sims/terra/atmosphere-layers/",
+   "note": "높이에 따른 기온 변화로 대류권·성층권·중간권·열권을 나누고 위도에 따라 비교합니다."
+  },
+  "terra/carbon-cycle": {
+   "title": "탄소 순환과 이산화 탄소 농도",
+   "url": "https://csai.kr/sim/terra/#embed/carbon-cycle",
+   "page": "https://csai.kr/sims/terra/carbon-cycle/",
+   "note": "탄소가 대기·바다·생물·땅 사이를 오가는 양과, 실제로 관측한 이산화 탄소 농도와 기온의 변화를 봅니다."
+  },
+  "terra/columnar-joint": {
+   "title": "주상 절리의 형성",
+   "url": "https://csai.kr/sim/terra/#embed/columnar-joint",
+   "page": "https://csai.kr/sims/terra/columnar-joint/",
+   "note": "두꺼운 용암이 식으며 수축해 갈라질 때 육각기둥 모양의 주상 절리가 생기는 과정을 봅니다."
+  },
+  "terra/continental-drift": {
+   "title": "대륙 이동",
+   "url": "https://csai.kr/sim/terra/#embed/continental-drift",
+   "page": "https://csai.kr/sims/terra/continental-drift/",
+   "note": "2억 5천만 년 전 판게아에서 오늘날까지 대륙의 위치를 시간 막대로 옮겨 봅니다."
+  },
+  "terra/coriolis": {
+   "title": "전향력 (코리올리 효과)",
+   "url": "https://csai.kr/sim/terra/#embed/coriolis",
+   "page": "https://csai.kr/sims/terra/coriolis/",
+   "note": "돌아가는 원판 위로 공을 굴려, 밖에서 볼 때와 원판 위에서 볼 때를 비교합니다."
+  },
+  "terra/currents": {
+   "title": "우리나라 주변 해류와 표층 순환",
+   "url": "https://csai.kr/sim/terra/#embed/currents",
+   "page": "https://csai.kr/sims/terra/currents/",
+   "note": "우리나라 주변의 난류와 한류, 조경 수역, 그리고 바람이 만드는 대양의 표층 순환을 지도에서 봅니다."
+  },
+  "terra/deep-circulation": {
+   "title": "심층 순환",
+   "url": "https://csai.kr/sim/terra/#embed/deep-circulation",
+   "page": "https://csai.kr/sims/terra/deep-circulation/",
+   "note": "차갑고 짠 바닷물이 가라앉아 생기는 심층 순환을 수온·염분·밀도로 알아봅니다."
+  },
+  "terra/dew": {
+   "title": "이슬은 어디서 왔을까?",
+   "url": "https://csai.kr/sim/terra/#embed/dew",
+   "page": "https://csai.kr/sims/terra/dew/",
+   "note": "차가운 컵 표면에 물방울이 맺히는 조건을 기온, 습도, 물 온도로 찾습니다."
+  },
+  "terra/earth-energy-budget": {
+   "title": "지구의 열수지",
+   "url": "https://csai.kr/sim/terra/#embed/earth-energy-budget",
+   "page": "https://csai.kr/sims/terra/earth-energy-budget/",
+   "note": "반사율과 대기의 흡수율을 바꾸며 지구의 복사 평형 온도를 계산합니다."
+  },
+  "terra/earth-interior": {
+   "title": "지구 내부 구조",
+   "url": "https://csai.kr/sim/terra/#embed/earth-interior",
+   "page": "https://csai.kr/sims/terra/earth-interior/",
+   "note": "한 조각을 잘라 낸 지구에서 지각·맨틀·외핵·내핵의 깊이, 밀도, 온도, 압력, 상태를 잽니다."
+  },
+  "terra/earth-spheres": {
+   "title": "지구계의 구성과 상호 작용",
+   "url": "https://csai.kr/sim/terra/#embed/earth-spheres",
+   "page": "https://csai.kr/sims/terra/earth-spheres/",
+   "note": "화산, 광합성, 태풍 같은 일에서 지권·수권·기권·생물권·외권 사이로 무엇이 오가는지 따라갑니다."
+  },
+  "terra/el-nino": {
+   "title": "엘니뇨와 라니냐",
+   "url": "https://csai.kr/sim/terra/#embed/el-nino",
+   "page": "https://csai.kr/sims/terra/el-nino/",
+   "note": "무역풍의 세기에 따라 적도 태평양의 바닷물과 대기 순환이 어떻게 바뀌는지, 실제 엘니뇨 지수와 함께 봅니다."
+  },
+  "terra/epicenter": {
+   "title": "세 관측소로 진앙 찾기",
+   "url": "https://csai.kr/sim/terra/#embed/epicenter",
+   "page": "https://csai.kr/sims/terra/epicenter/",
+   "note": "세 관측소의 PS시로 진원 거리를 구하고 원을 그려 진앙을 찾습니다."
+  },
+  "terra/fossil-puzzle": {
+   "title": "화석으로 대륙 맞추기",
+   "url": "https://csai.kr/sim/terra/#embed/fossil-puzzle",
+   "page": "https://csai.kr/sims/terra/fossil-puzzle/",
+   "note": "흩어진 남반구 대륙을 끌어 맞추고 화석 분포가 이어지는지 확인합니다."
+  },
+  "terra/fossils": {
+   "title": "화석의 생성과 시상·시준 화석",
+   "url": "https://csai.kr/sim/terra/#embed/fossils",
+   "page": "https://csai.kr/sims/terra/fossils/",
+   "note": "생물이 화석이 되어 드러나는 과정을 따라가고, 화석으로 지층의 시대와 환경을 알아냅니다."
+  },
+  "terra/fronts": {
+   "title": "한랭 전선과 온난 전선",
+   "url": "https://csai.kr/sim/terra/#embed/fronts",
+   "page": "https://csai.kr/sims/terra/fronts/",
+   "note": "전선의 단면에서 구름과 비가 생기는 곳을 보고, 전선이 지나갈 때 기온 변화를 기록합니다."
+  },
+  "terra/greenhouse": {
+   "title": "온실 효과",
+   "url": "https://csai.kr/sim/terra/#embed/greenhouse",
+   "page": "https://csai.kr/sims/terra/greenhouse/",
+   "note": "대기가 있을 때와 없을 때 지표의 온도를 비교하고, 온실 기체가 늘면 어떻게 되는지 봅니다."
+  },
+  "terra/igneous-rocks": {
+   "title": "화성암의 분류",
+   "url": "https://csai.kr/sim/terra/#embed/igneous-rocks",
+   "page": "https://csai.kr/sims/terra/igneous-rocks/",
+   "note": "마그마가 식는 빠르기와 SiO₂ 함량에 따라 결정 크기와 색이 다른 화성암이 됩니다."
+  },
+  "terra/magnitude-intensity": {
+   "title": "규모와 진도, 내진 설계",
+   "url": "https://csai.kr/sim/terra/#embed/magnitude-intensity",
+   "page": "https://csai.kr/sims/terra/magnitude-intensity/",
+   "note": "같은 지진도 거리에 따라 진도가 다르고, 내진 설계가 흔들림을 줄이는 것을 봅니다."
+  },
+  "terra/metamorphic-rocks": {
+   "title": "변성암과 엽리",
+   "url": "https://csai.kr/sim/terra/#embed/metamorphic-rocks",
+   "page": "https://csai.kr/sims/terra/metamorphic-rocks/",
+   "note": "열과 압력을 받은 암석의 광물이 다시 자라고 나란히 늘어서 변성암이 됩니다."
+  },
+  "terra/mineral-properties": {
+   "title": "광물의 성질",
+   "url": "https://csai.kr/sim/terra/#embed/mineral-properties",
+   "page": "https://csai.kr/sims/terra/mineral-properties/",
+   "note": "색·조흔색·굳기·쪼개짐·염산 반응·자성을 시험해 광물 열 가지를 구별합니다."
+  },
+  "terra/ocean-layers": {
+   "title": "해수의 층상 구조",
+   "url": "https://csai.kr/sim/terra/#embed/ocean-layers",
+   "page": "https://csai.kr/sims/terra/ocean-layers/",
+   "note": "위도·계절·바람에 따라 혼합층, 수온 약층, 심해층이 어떻게 달라지는지 보고 수조 실험도 해 봅니다."
+  },
+  "terra/plate-boundaries": {
+   "title": "판의 경계",
+   "url": "https://csai.kr/sim/terra/#embed/plate-boundaries",
+   "page": "https://csai.kr/sims/terra/plate-boundaries/",
+   "note": "발산·수렴·보존 경계에서 판이 움직이는 모습과 만들어지는 지형을 단면으로 봅니다."
+  },
+  "terra/precipitation": {
+   "title": "비와 눈이 내리는 과정",
+   "url": "https://csai.kr/sim/terra/#embed/precipitation",
+   "page": "https://csai.kr/sims/terra/precipitation/",
+   "note": "작은 구름 방울이 빗방울로 자라는 병합설과 빙정설을 비교합니다."
+  },
+  "terra/pressure-wind": {
+   "title": "기압과 바람",
+   "url": "https://csai.kr/sim/terra/#embed/pressure-wind",
+   "page": "https://csai.kr/sims/terra/pressure-wind/",
+   "note": "등압선 사이에 공기를 놓고 기압 경도력, 전향력, 마찰력에 따라 바람이 부는 방향을 봅니다."
+  },
+  "terra/radiative-equilibrium": {
+   "title": "복사 평형",
+   "url": "https://csai.kr/sim/terra/#embed/radiative-equilibrium",
+   "page": "https://csai.kr/sims/terra/radiative-equilibrium/",
+   "note": "빛을 받는 물체의 온도가 오르다 흡수와 방출이 같아지면 멈추는 까닭을 측정합니다."
+  },
+  "terra/rock-cycle": {
+   "title": "암석의 순환",
+   "url": "https://csai.kr/sim/terra/#embed/rock-cycle",
+   "page": "https://csai.kr/sims/terra/rock-cycle/",
+   "note": "한 암석 알갱이를 따라가며 풍화·퇴적·변성·용융·냉각으로 바뀌는 암석의 순환을 봅니다."
+  },
+  "terra/salinity": {
+   "title": "염분과 염분비 일정 법칙",
+   "url": "https://csai.kr/sim/terra/#embed/salinity",
+   "page": "https://csai.kr/sims/terra/salinity/",
+   "note": "여러 바다의 바닷물을 증발시켜 염분은 달라도 염류의 비율은 같다는 것을 확인합니다."
+  },
+  "terra/saturation": {
+   "title": "포화 수증기량과 이슬점",
+   "url": "https://csai.kr/sim/terra/#embed/saturation",
+   "page": "https://csai.kr/sims/terra/saturation/",
+   "note": "포화 수증기량 곡선에서 상대 습도, 이슬점, 냉각할 때의 응결량을 읽습니다."
+  },
+  "terra/sea-level": {
+   "title": "빙하와 해수면 상승",
+   "url": "https://csai.kr/sim/terra/#embed/sea-level",
+   "page": "https://csai.kr/sims/terra/sea-level/",
+   "note": "바다 얼음, 육지 빙하, 열팽창이 해수면에 주는 영향을 실험하고 앞으로의 해수면 상승을 봅니다."
+  },
+  "terra/seafloor-spreading": {
+   "title": "해저 확장과 고지자기 줄무늬",
+   "url": "https://csai.kr/sim/terra/#embed/seafloor-spreading",
+   "page": "https://csai.kr/sims/terra/seafloor-spreading/",
+   "note": "해령에서 새 해양 지각이 생기며 지구 자기장의 역전을 줄무늬로 기록합니다."
+  },
+  "terra/sedimentary-rocks": {
+   "title": "퇴적암이 만들어지는 과정",
+   "url": "https://csai.kr/sim/terra/#embed/sedimentary-rocks",
+   "page": "https://csai.kr/sims/terra/sedimentary-rocks/",
+   "note": "퇴적물이 쌓이고 다져지고 굳어 역암·사암·셰일·석회암이 되는 과정을 봅니다."
+  },
+  "terra/seismic-waves": {
+   "title": "P파와 S파",
+   "url": "https://csai.kr/sim/terra/#embed/seismic-waves",
+   "page": "https://csai.kr/sims/terra/seismic-waves/",
+   "note": "매질 입자가 흔들리는 방향과 도착 시간으로 두 지진파를 구별합니다."
+  },
+  "terra/seismometer": {
+   "title": "지진계와 관성",
+   "url": "https://csai.kr/sim/terra/#embed/seismometer",
+   "page": "https://csai.kr/sims/terra/seismometer/",
+   "note": "땅이 흔들려도 무거운 추는 제자리에 머무는 관성을 이용해 지진을 기록하는 원리를 봅니다."
+  },
+  "terra/strata-laws": {
+   "title": "지층의 순서 읽기",
+   "url": "https://csai.kr/sim/terra/#embed/strata-laws",
+   "page": "https://csai.kr/sims/terra/strata-laws/",
+   "note": "관입, 부정합, 단층이 있는 단면에서 지층과 사건이 일어난 차례를 맞힙니다."
+  },
+  "terra/strata-making": {
+   "title": "여러 모양 지층 만들기",
+   "url": "https://csai.kr/sim/terra/#embed/strata-making",
+   "page": "https://csai.kr/sims/terra/strata-making/",
+   "note": "퇴적물을 쌓아 지층을 만들고 기울이거나 습곡시킨 뒤 깎아 내어 땅 위에 드러나는 모양을 봅니다."
+  },
+  "terra/typhoon": {
+   "title": "태풍의 구조와 위험 반원",
+   "url": "https://csai.kr/sim/terra/#embed/typhoon",
+   "page": "https://csai.kr/sims/terra/typhoon/",
+   "note": "중심 기압과 이동 속도를 바꾸며 태풍의 바람과 위험 반원을 탐침으로 잽니다."
+  },
+  "terra/volcano": {
+   "title": "마그마의 점성과 화산",
+   "url": "https://csai.kr/sim/terra/#embed/volcano",
+   "page": "https://csai.kr/sims/terra/volcano/",
+   "note": "이산화 규소 함량과 기체 양을 바꾸며 화산의 모양과 분출 방식을 비교합니다."
+  },
+  "terra/water-cycle": {
+   "title": "물의 순환과 수권의 분포",
+   "url": "https://csai.kr/sim/terra/#embed/water-cycle",
+   "page": "https://csai.kr/sims/terra/water-cycle/",
+   "note": "바다와 육지, 대기 사이를 오가는 물의 양과 지구의 물이 어디에 얼마나 있는지 봅니다."
+  },
+  "terra/weather-map": {
+   "title": "온대 저기압이 지나갈 때",
+   "url": "https://csai.kr/sim/terra/#embed/weather-map",
+   "page": "https://csai.kr/sims/terra/weather-map/",
+   "note": "일기도의 온대 저기압이 도시 위를 지나갈 때 날씨, 풍향, 기온이 바뀌는 차례를 봅니다."
+  }
+ },
+ "map": {
+  "integrated-science-1/1-1/02": [
+   "cosmos/solar-system-scale",
+   "cosmos/earth-moon-scale"
+  ],
+  "integrated-science-1/1-1/01": [
+   "cosmos/earth-size"
+  ],
+  "integrated-science-1/2-1/01": [
+   "cosmos/hubble-law",
+   "lumen/spectrum",
+   "lumen/redshift"
+  ],
+  "integrated-science-1/2-1/02": [
+   "cosmos/stellar-evolution",
+   "quanta/fusion",
+   "cosmos/solar-structure"
+  ],
+  "integrated-science-1/2-1/03": [
+   "quanta/build-atom",
+   "quanta/isotopes"
+  ],
+  "integrated-science-1/2-2/01": [
+   "molecule/periodic-trends",
+   "quanta/electron-config",
+   "quanta/mendeleev"
+  ],
+  "integrated-science-1/2-2/02": [
+   "molecule/nacl-transfer",
+   "molecule/ionic-bond-2",
+   "molecule/covalent-bonds",
+   "molecule/lewis-builder"
+  ],
+  "integrated-science-1/2-2/03": [
+   "terra/mineral-properties",
+   "biome/dna",
+   "biome/protein"
+  ],
+  "integrated-science-1/2-2/04": [
+   "electric-lab/charge-flow",
+   "electric-lab/energy-bands",
+   "electric-lab/doping",
+   "electric-lab/diode"
+  ],
+  "integrated-science-1/3-1/01": [
+   "terra/earth-spheres",
+   "terra/atmosphere-layers",
+   "terra/earth-interior"
+  ],
+  "integrated-science-1/3-1/02": [
+   "terra/water-cycle",
+   "terra/earth-energy-budget",
+   "terra/radiative-equilibrium"
+  ],
+  "integrated-science-1/3-1/03": [
+   "terra/continental-drift",
+   "terra/seafloor-spreading",
+   "terra/plate-boundaries",
+   "terra/volcano"
+  ],
+  "integrated-science-1/3-2/01": [
+   "motus/free-falling",
+   "motus/free-fall-analysis",
+   "motus/horizontal-throw",
+   "motus/newton-cannon"
+  ],
+  "integrated-science-1/3-2/02": [
+   "motus/inertia",
+   "motus/f-ma",
+   "motus/friction"
+  ],
+  "integrated-science-1/3-2/03": [
+   "motus/impulse",
+   "motus/collision",
+   "motus/rocket-propulsion"
+  ],
+  "integrated-science-1/3-3/01": [
+   "biome/enzyme"
+  ],
+  "integrated-science-1/3-3/02": [
+   "biome/photosynthesis",
+   "biome/plant-respiration"
+  ],
+  "integrated-science-1/3-3/03": [
+   "biome/dna",
+   "biome/protein"
+  ],
+  "integrated-science-2/1-1/01": [
+   "terra/fossils",
+   "terra/strata-laws",
+   "quanta/dating"
+  ],
+  "integrated-science-2/1-1/02": [
+   "biome/selection"
+  ],
+  "integrated-science-2/1-1/03": [
+   "biome/biodiversity",
+   "biome/classification"
+  ],
+  "integrated-science-2/1-2/01": [
+   "molecule/activity-series",
+   "molecule/candle",
+   "molecule/voltaic-daniell"
+  ],
+  "integrated-science-2/1-2/02": [
+   "molecule/neutralization-model",
+   "molecule/neutralization"
+  ],
+  "integrated-science-2/2-1/01": [
+   "biome/photosynthesis"
+  ],
+  "integrated-science-2/2-1/02": [
+   "biome/ecosystem",
+   "biome/population"
+  ],
+  "integrated-science-2/2-1/03": [
+   "terra/greenhouse",
+   "terra/carbon-cycle",
+   "terra/el-nino",
+   "terra/sea-level"
+  ],
+  "integrated-science-2/2-2/01": [
+   "cosmos/solar-structure",
+   "quanta/binding",
+   "quanta/fusion"
+  ],
+  "integrated-science-2/2-2/02": [
+   "electric-lab/induction",
+   "electric-lab/generator",
+   "electric-lab/wind-generator",
+   "electric-lab/transformer",
+   "electric-lab/transmission",
+   "electric-lab/solar-cell",
+   "quanta/fission"
+  ],
+  "integrated-science-2/2-2/03": [
+   "motus/energy-efficiency",
+   "electric-lab/energy-use"
+  ],
+  "integrated-science-2/3-1/01": [
+   "biome/epidemic",
+   "biome/pcr",
+   "biome/immunity"
+  ],
+  "integrated-science-2/3-2/01": [
+   "electric-lab/touch-screen",
+   "electric-lab/hall-effect"
+  ],
+  "earth-science-2/1-1/01": [
+   "terra/ocean-layers",
+   "terra/salinity",
+   "terra/currents"
+  ],
+  "earth-science-2/1-1/02": [
+   "terra/deep-circulation"
+  ],
+  "earth-science-2/1-1/03": [
+   "terra/pressure-wind",
+   "terra/air-masses",
+   "terra/fronts",
+   "terra/weather-map"
+  ],
+  "earth-science-2/1-1/04": [
+   "terra/typhoon"
+  ],
+  "earth-science-2/1-2/01": [
+   "terra/el-nino",
+   "terra/coriolis"
+  ],
+  "earth-science-2/1-2/02": [
+   "terra/greenhouse",
+   "terra/earth-energy-budget",
+   "terra/radiative-equilibrium"
+  ],
+  "earth-science-2/1-2/03": [
+   "terra/carbon-cycle",
+   "terra/sea-level"
+  ],
+  "earth-science-2/2-1/01": [
+   "terra/strata-laws",
+   "terra/strata-making"
+  ],
+  "earth-science-2/2-1/02": [
+   "quanta/dating",
+   "quanta/half-life"
+  ],
+  "earth-science-2/2-1/03": [
+   "terra/fossils"
+  ],
+  "earth-science-2/2-2/01": [
+   "terra/igneous-rocks",
+   "terra/volcano"
+  ],
+  "earth-science-2/2-2/02": [
+   "terra/metamorphic-rocks",
+   "terra/rock-cycle",
+   "terra/sedimentary-rocks"
+  ],
+  "earth-science-2/2-2/03": [
+   "terra/columnar-joint"
+  ],
+  "earth-science-2/3-1/01": [
+   "cosmos/mars-retrograde",
+   "cosmos/geo-helio",
+   "cosmos/horizontal-coords",
+   "cosmos/equatorial-coords"
+  ],
+  "earth-science-2/3-1/02": [
+   "cosmos/venus-motion",
+   "cosmos/venus-phase"
+  ],
+  "earth-science-2/3-1/03": [
+   "cosmos/eclipse",
+   "cosmos/moon-phase"
+  ],
+  "earth-science-2/3-2/01": [
+   "cosmos/star-color",
+   "cosmos/hr-diagram",
+   "lumen/spectrum",
+   "cosmos/magnitude"
+  ],
+  "earth-science-2/3-2/02": [
+   "cosmos/stellar-evolution",
+   "quanta/fusion"
+  ],
+  "earth-science-2/3-2/03": [
+   "cosmos/galaxy-types"
+  ],
+  "earth-science-2/3-2/04": [
+   "cosmos/hubble-law",
+   "lumen/redshift",
+   "lumen/olbers"
+  ],
+  "earth-system-1/1-1/01": [
+   "terra/earth-interior"
+  ],
+  "earth-system-1/1-1/02": [
+   "terra/earth-spheres"
+  ],
+  "earth-system-1/1-1/03": [
+   "terra/water-cycle",
+   "terra/carbon-cycle"
+  ],
+  "earth-system-1/1-2/01": [
+   "terra/continental-drift",
+   "terra/fossil-puzzle",
+   "terra/seafloor-spreading",
+   "electric-lab/earth-field"
+  ],
+  "earth-system-1/1-2/02": [
+   "terra/plate-boundaries"
+  ],
+  "earth-system-1/1-2/03": [
+   "terra/volcano",
+   "terra/igneous-rocks",
+   "terra/rock-cycle"
+  ],
+  "earth-system-1/1-2/04": [
+   "terra/seismic-waves",
+   "terra/epicenter",
+   "terra/earth-interior"
+  ],
+  "earth-system-2/2-1/01": [
+   "terra/coriolis",
+   "motus/coriolis",
+   "terra/currents"
+  ],
+  "earth-system-2/2-1/02": [
+   "lumen/water-wave"
+  ],
+  "earth-system-2/2-1/04": [
+   "motus/tides"
+  ],
+  "earth-system-2/2-2/01": [
+   "terra/earth-energy-budget",
+   "terra/greenhouse",
+   "terra/radiative-equilibrium",
+   "lumen/blue-sky"
+  ],
+  "earth-system-2/2-2/02": [
+   "terra/adiabatic-cloud",
+   "terra/saturation",
+   "terra/dew",
+   "terra/precipitation"
+  ],
+  "earth-system-2/2-2/03": [
+   "terra/air-density"
+  ],
+  "earth-system-2/2-2/04": [
+   "terra/pressure-wind",
+   "terra/coriolis"
+  ],
+  "planet-space-1/1-1/01": [
+   "motus/gravity-assist",
+   "motus/newton-cannon",
+   "motus/orbit-game"
+  ],
+  "planet-space-1/1-1/02": [
+   "cosmos/sunspots",
+   "cosmos/solar-wind",
+   "electric-lab/solar-wind"
+  ],
+  "planet-space-1/1-1/03": [
+   "motus/gravity-simulator"
+  ],
+  "planet-space-1/1-2/01": [
+   "motus/kepler",
+   "cosmos/solar-system-making"
+  ],
+  "planet-space-1/1-2/02": [
+   "cosmos/solar-system",
+   "cosmos/solar-system-scale"
+  ],
+  "planet-space-1/1-2/03": [
+   "lumen/redshift"
+  ],
+  "planet-space-2/2-1/01": [
+   "cosmos/sunspots",
+   "cosmos/solar-structure",
+   "lumen/telescope"
+  ],
+  "planet-space-2/2-1/02": [
+   "cosmos/stellar-parallax",
+   "cosmos/parsec",
+   "cosmos/magnitude"
+  ],
+  "planet-space-2/2-1/03": [
+   "lumen/redshift",
+   "motus/kepler"
+  ],
+  "planet-space-2/2-2/01": [
+   "cosmos/milky-way",
+   "cosmos/hr-diagram"
+  ],
+  "planet-space-2/2-2/02": [
+   "lumen/blue-sky"
+  ],
+  "planet-space-2/2-2/03": [
+   "motus/gravitational-lensing",
+   "lumen/gravitational-lens"
+  ],
+  "planet-space-2/2-2/04": [
+   "cosmos/hubble-law",
+   "lumen/redshift"
+  ],
+  "climate-change-ecology/1/01": [
+   "terra/air-masses",
+   "terra/weather-map"
+  ],
+  "climate-change-ecology/1/02": [
+   "terra/earth-spheres",
+   "terra/earth-energy-budget",
+   "terra/el-nino"
+  ],
+  "climate-change-ecology/2/01": [
+   "terra/greenhouse",
+   "terra/sea-level",
+   "terra/carbon-cycle"
+  ],
+  "climate-change-ecology/2/02": [
+   "terra/typhoon"
+  ],
+  "climate-change-ecology/2/04": [
+   "biome/epidemic"
+  ],
+  "climate-change-ecology/3/03": [
+   "terra/carbon-cycle"
+  ],
+  "climate-change-ecology/3/04": [
+   "terra/carbon-cycle"
+  ],
+  "convergence-science-inquiry/1/04": [
+   "motus/video-strobe",
+   "motus/webcam-strobe"
+  ],
+  "convergence-science-inquiry/2/02": [
+   "motus/video-pointing"
+  ],
+  "science-history-culture/1/02": [
+   "cosmos/earth-size",
+   "cosmos/geo-helio"
+  ],
+  "science-history-culture/1/04": [
+   "cosmos/geo-helio",
+   "cosmos/venus-phase",
+   "cosmos/galilean-moons",
+   "motus/kepler"
+  ],
+  "science-history-culture/2/01": [
+   "quanta/atom-models",
+   "terra/continental-drift"
+  ],
+  "science-history-culture/2/03": [
+   "biome/epidemic"
+  ],
+  "science-history-culture/3/02": [
+   "lumen/chords",
+   "lumen/string",
+   "lumen/sound-wave"
+  ],
+  "science-inquiry-1/1-1/02": [
+   "quanta/rutherford"
+  ],
+  "science-inquiry-1/1-2/02": [
+   "motus/pendulum-period"
+  ],
+  "science-inquiry-1/1-3/01": [
+   "motus/free-falling",
+   "motus/free-fall-analysis"
+  ],
+  "science-inquiry-1/1-3/03": [
+   "quanta/mendeleev",
+   "molecule/periodic-trends"
+  ],
+  "science-inquiry-1/1-4/02": [
+   "lumen/prism",
+   "lumen/rainbow-colors"
+  ],
+  "science-inquiry-1/1-4/03": [
+   "terra/carbon-cycle"
+  ],
+  "science-inquiry-2/2-2/02": [
+   "electric-lab/hall-effect",
+   "electric-lab/touch-screen"
+  ],
+  "science-inquiry-2/2-3/01": [
+   "molecule/phase-diagram"
+  ],
+  "science-inquiry-2/2-3/02": [
+   "motus/loop",
+   "motus/roller-coaster"
+  ],
+  "science-inquiry-2/2-3/03": [
+   "terra/magnitude-intensity",
+   "terra/seismometer"
+  ],
+  "science-inquiry-2/2-4/03": [
+   "motus/newton-cannon",
+   "motus/geostationary",
+   "motus/rocket-propulsion"
+  ],
+  "physics/1-1/01": [
+   "motus/torque-balance",
+   "motus/force-addition"
+  ],
+  "physics/1-1/02": [
+   "motus/uniform-acceleration",
+   "motus/free-fall-analysis",
+   "motus/horizontal-throw",
+   "motus/oblique-throw"
+  ],
+  "physics/1-1/03": [
+   "motus/collision",
+   "motus/impulse",
+   "motus/rocket-propulsion",
+   "motus/collision-2d"
+  ],
+  "physics/1-2/01": [
+   "motus/roller-coaster",
+   "motus/pendulum-energy",
+   "motus/free-fall-energy"
+  ],
+  "physics/1-2/02": [
+   "molecule/pv-diagram",
+   "molecule/four-stroke"
+  ],
+  "physics/1-2/03": [
+   "molecule/carnot",
+   "molecule/heat-pump",
+   "motus/energy-efficiency"
+  ],
+  "physics/2-1/01": [
+   "electric-lab/field",
+   "electric-lab/uniform-field",
+   "electric-lab/potential-map"
+  ],
+  "physics/2-1/02": [
+   "electric-lab/series-parallel",
+   "electric-lab/ohm",
+   "electric-lab/power"
+  ],
+  "physics/2-1/03": [
+   "electric-lab/capacitor",
+   "electric-lab/rc",
+   "electric-lab/touch-screen"
+  ],
+  "physics/2-2/01": [
+   "electric-lab/magnetization",
+   "electric-lab/magnets"
+  ],
+  "physics/2-2/02": [
+   "electric-lab/wire",
+   "electric-lab/coil",
+   "electric-lab/wire-force",
+   "electric-lab/motor"
+  ],
+  "physics/2-2/03": [
+   "electric-lab/induction",
+   "electric-lab/faraday",
+   "electric-lab/generator",
+   "electric-lab/transformer"
+  ],
+  "physics/3-1/01": [
+   "lumen/slit",
+   "lumen/ripple",
+   "lumen/superposition",
+   "lumen/film"
+  ],
+  "physics/3-1/02": [
+   "lumen/refraction",
+   "lumen/fiber",
+   "lumen/lens"
+  ],
+  "physics/3-1/03": [
+   "lumen/photoelectric",
+   "quanta/double-slit",
+   "quanta/de-broglie"
+  ],
+  "physics/3-2/01": [
+   "quanta/bohr-atom",
+   "lumen/hydrogen",
+   "lumen/spectrum"
+  ],
+  "physics/3-2/02": [
+   "electric-lab/energy-bands",
+   "electric-lab/doping",
+   "electric-lab/diode",
+   "electric-lab/led-principle"
+  ],
+  "physics/3-2/03": [
+   "quanta/time-dilation",
+   "quanta/muon",
+   "quanta/simultaneity"
+  ],
+  "chemistry/1/01": [
+   "molecule/polymerization"
+  ],
+  "chemistry/1/02": [
+   "molecule/avogadro",
+   "quanta/isotopes"
+  ],
+  "chemistry/1/03": [
+   "molecule/stoichiometry",
+   "molecule/gas-reaction-water",
+   "molecule/definite-h2o"
+  ],
+  "chemistry/2/01": [
+   "molecule/water-electrolysis",
+   "molecule/nacl-transfer",
+   "molecule/ionic-bond-2"
+  ],
+  "chemistry/2/02": [
+   "molecule/polarity",
+   "molecule/periodic-trends"
+  ],
+  "chemistry/2/03": [
+   "molecule/lewis-builder",
+   "molecule/molecular-shape"
+  ],
+  "chemistry/2/04": [
+   "molecule/hbond-boiling",
+   "molecule/linear-water",
+   "molecule/polarity"
+  ],
+  "chemistry/3/01": [
+   "molecule/equilibrium"
+  ],
+  "chemistry/3/02": [
+   "molecule/eq-constant"
+  ],
+  "chemistry/3/03": [
+   "molecule/le-chatelier"
+  ],
+  "chemistry/4/01": [
+   "molecule/concentration"
+  ],
+  "chemistry/4/02": [
+   "molecule/neutralization"
+  ],
+  "chemistry/4/03": [
+   "molecule/neutralization",
+   "molecule/neutralization-model"
+  ],
+  "life-science/1-1/01": [
+   "biome/cell"
+  ],
+  "life-science/1-1/02": [
+   "biome/cell",
+   "biome/cell-size"
+  ],
+  "life-science/1-2/01": [
+   "biome/digestion",
+   "biome/breathing",
+   "biome/circulation",
+   "biome/enzyme"
+  ],
+  "life-science/2-1/01": [
+   "biome/neuron"
+  ],
+  "life-science/2-1/02": [
+   "biome/reaction"
+  ],
+  "life-science/3-1/01": [
+   "biome/dna",
+   "biome/mitosis"
+  ],
+  "life-science/3-1/02": [
+   "biome/meiosis",
+   "biome/diversity"
+  ],
+  "life-science/3-2/01": [
+   "biome/selection"
+  ],
+  "mechanics-energy/1/01": [
+   "motus/constant-velocity",
+   "motus/uniform-acceleration",
+   "motus/free-fall-analysis"
+  ],
+  "mechanics-energy/1/02": [
+   "motus/monkey-hunting",
+   "motus/projectile-3d",
+   "motus/circular-condition",
+   "motus/conical-pendulum"
+  ],
+  "mechanics-energy/1/03": [
+   "motus/kepler",
+   "motus/gravity-range",
+   "motus/gravity-simulator"
+  ],
+  "mechanics-energy/1/04": [
+   "motus/newton-cannon",
+   "motus/orbit-game",
+   "motus/geostationary"
+  ],
+  "mechanics-energy/1/05": [
+   "motus/spacetime",
+   "motus/gravitational-lensing"
+  ],
+  "mechanics-energy/2/01": [
+   "molecule/thermal-expansion",
+   "terra/adiabatic-cloud"
+  ],
+  "mechanics-energy/2/02": [
+   "molecule/boyle",
+   "molecule/charles",
+   "molecule/pvnrt",
+   "molecule/gas-partition"
+  ],
+  "mechanics-energy/2/03": [
+   "molecule/pv-diagram",
+   "molecule/four-stroke",
+   "molecule/carnot"
+  ],
+  "mechanics-energy/2/04": [
+   "molecule/pendulum-entropy",
+   "molecule/heat-pump"
+  ],
+  "mechanics-energy/3/01": [
+   "motus/spring-horizontal",
+   "motus/spring-vertical",
+   "motus/pendulum-period",
+   "lumen/shm"
+  ],
+  "mechanics-energy/3/02": [
+   "lumen/spring-wave",
+   "lumen/propagation",
+   "lumen/wave-tank"
+  ],
+  "mechanics-energy/3/04": [
+   "lumen/superposition",
+   "lumen/group-velocity"
+  ],
+  "mechanics-energy/3/05": [
+   "lumen/string",
+   "lumen/standing-boundaries",
+   "lumen/standing-synthesis"
+  ],
+  "electromagnetism-quantum/1/01": [
+   "electric-lab/field",
+   "electric-lab/electroscope",
+   "electric-lab/es-induction",
+   "electric-lab/tribo",
+   "electric-lab/dielectric"
+  ],
+  "electromagnetism-quantum/1/02": [
+   "electric-lab/wire",
+   "electric-lab/coil",
+   "electric-lab/wire-force",
+   "electric-lab/crt"
+  ],
+  "electromagnetism-quantum/2/01": [
+   "lumen/slit",
+   "lumen/grating",
+   "lumen/resolution",
+   "lumen/film"
+  ],
+  "electromagnetism-quantum/2/02": [
+   "lumen/lens",
+   "lumen/telescope",
+   "lumen/microscope",
+   "lumen/bench"
+  ],
+  "electromagnetism-quantum/2/03": [
+   "lumen/polarization",
+   "lumen/lcd-polarizers",
+   "lumen/brewster"
+  ],
+  "electromagnetism-quantum/3/01": [
+   "lumen/photoelectric",
+   "quanta/double-slit",
+   "quanta/de-broglie"
+  ],
+  "electromagnetism-quantum/3/02": [
+   "quanta/tunneling",
+   "quanta/laser",
+   "electric-lab/diode"
+  ],
+  "matter-energy/1/01": [
+   "molecule/gas-partition",
+   "molecule/partial-pressure",
+   "molecule/graham",
+   "molecule/pvnrt"
+  ],
+  "matter-energy/1/02": [
+   "molecule/hbond-boiling",
+   "molecule/boiling-point"
+  ],
+  "matter-energy/1/03": [
+   "molecule/metal-ductility",
+   "molecule/recrystallization"
+  ],
+  "matter-energy/2/01": [
+   "molecule/specific-heat",
+   "molecule/hbond-boiling",
+   "molecule/water-states"
+  ],
+  "matter-energy/2/02": [
+   "molecule/vapor-lowering",
+   "molecule/colligative"
+  ],
+  "matter-energy/2/03": [
+   "molecule/osmosis"
+  ],
+  "matter-energy/4/01": [
+   "molecule/reaction-curve"
+  ],
+  "matter-energy/4/02": [
+   "molecule/catalyst-energy"
+  ],
+  "matter-energy/4/03": [
+   "molecule/reaction-rate",
+   "molecule/catalyst-energy"
+  ],
+  "chemical-reactions/1/01": [
+   "molecule/neutralization-model"
+  ],
+  "chemical-reactions/1/02": [
+   "molecule/neutralization"
+  ],
+  "chemical-reactions/1/03": [
+   "molecule/buffer"
+  ],
+  "chemical-reactions/2/01": [
+   "molecule/reduction-potentials",
+   "molecule/activity-series"
+  ],
+  "chemical-reactions/2/02": [
+   "molecule/voltaic-daniell",
+   "molecule/galvanic",
+   "molecule/fuel-cell"
+  ],
+  "chemical-reactions/2/03": [
+   "molecule/water-electrolysis"
+  ],
+  "chemical-reactions/3/01": [
+   "molecule/hydrocarbon",
+   "molecule/alkane-builder"
+  ],
+  "life-science/1-2/02": [
+   "biome/digestion",
+   "biome/circulation",
+   "biome/breathing"
+  ],
+  "life-science/1-2/03": [
+   "biome/blood-sugar"
+  ],
+  "life-science/1-3/01": [
+   "biome/ecosystem"
+  ],
+  "life-science/1-3/02": [
+   "biome/population"
+  ],
+  "life-science/2-1/03": [
+   "biome/blood-sugar",
+   "biome/thermo"
+  ],
+  "life-science/2-2/01": [
+   "biome/immunity"
+  ],
+  "life-science/2-2/02": [
+   "biome/immunity"
+  ],
+  "life-science/3-2/02": [
+   "biome/classification"
+  ],
+  "life-science/3-2/03": [
+   "biome/biodiversity"
+  ],
+  "cell-metabolism/1/02": [
+   "biome/cell",
+   "biome/cell-size"
+  ],
+  "cell-metabolism/1/03": [
+   "biome/diffusion",
+   "molecule/osmosis"
+  ],
+  "cell-metabolism/2/01": [
+   "biome/photosynthesis",
+   "biome/plant-respiration"
+  ],
+  "cell-metabolism/2/02": [
+   "biome/enzyme"
+  ],
+  "genetics/2/01": [
+   "biome/dna",
+   "biome/protein"
+  ]
+ }
+}
