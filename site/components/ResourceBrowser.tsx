@@ -96,7 +96,7 @@ export default function ResourceBrowser({ rows, subjects }: { rows: ResourceRow[
     const tokens = q.split(/\s+/).filter(Boolean);
     if (simKey) {
       return rows
-        .filter((r, i) => r.key === simKey && (!simSec || r.sec === simSec) && SIM_KINDS.has(r.g) && tokens.every((t) => hay[i].includes(t)))
+        .filter((r, i) => r.key === simKey && (!simSec || r.sec === simSec) && SIM_KINDS.has(r.g) && !r.hideSim && tokens.every((t) => hay[i].includes(t)))
         .sort((a, b) => (a.sec || "").localeCompare(b.sec || ""));
     }
     return rows.filter((r, i) => (!subj || r.s === subj) && (!kind || r.g === kind) && tokens.every((t) => hay[i].includes(t)));

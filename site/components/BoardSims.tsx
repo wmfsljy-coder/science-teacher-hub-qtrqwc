@@ -5,7 +5,7 @@
  * 그 소단원에 연결된 시뮬레이션(허브 data/sims.json: 단원 본문 PhET·다른 시뮬레이션 + CSAi)을 이 화면 위에 크게 띄워
  * 교사가 바로 조작합니다. 여러 개면 오른쪽 목록에서 바꿉니다. 학교 망에서 안 뜨면 '새 창에서 열기'.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BoardSim } from "@/lib/content";
 
 const btn =
@@ -14,6 +14,16 @@ const btn =
 export default function BoardSims({ sims, name }: { sims: BoardSim[]; name: string }) {
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
+  /* 책 모양 CSAi(화학·생명·전기)는 띄울 자리가 950px 이상일 때 왼쪽 목차·위 머리글을 잘라 실험 화면만 크게 */
+  const box = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!open || !el) return;
+    const ro = new ResizeObserver(() => setWide(el.clientWidth >= 950));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,7 +69,21 @@ export default function BoardSims({ sims, name }: { sims: BoardSim[]; name: stri
                 새 창에서 열기 ↗
               </a>
             </div>
-            <iframe key={cur.url} src={cur.url} title={cur.title} allow="fullscreen; autoplay" allowFullScreen className="min-h-0 w-full flex-1 rounded-2xl border-0 bg-white" />
+            <div ref={box} className="relative min-h-0 w-full flex-1 overflow-hidden rounded-2xl bg-white">
+              <iframe
+                key={cur.url}
+                src={cur.url}
+                title={cur.title}
+                allow="fullscreen; autoplay"
+                allowFullScreen
+                className="absolute border-0"
+                style={
+                  cur.crop && wide
+                    ? { left: -cur.crop.l, top: -cur.crop.t, width: `calc(100% + ${cur.crop.l}px)`, height: `calc(100% + ${cur.crop.t}px)` }
+                    : { left: 0, top: 0, width: "100%", height: "100%" }
+                }
+              />
+            </div>
           </div>
           {many && (
             <div className="flex max-h-[28vh] shrink-0 flex-col gap-2 overflow-auto sm:max-h-none sm:w-72 sm:pt-14">

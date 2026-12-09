@@ -172,7 +172,7 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
       ".bs-btn:hover{background:#0f766e}.bs-btn:focus-visible{outline:4px solid #fde68a;outline-offset:3px}" +
       ".bs-ov{position:fixed;inset:0;z-index:80;background:#020617;display:flex;gap:16px;padding:16px 16px 16px 16px}" +
       ".bs-ov[hidden]{display:none}.bs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}" +
-      ".bs-player{flex:1;min-height:0;background:#fff;border-radius:14px;overflow:hidden}.bs-player iframe{width:100%;height:100%;border:0;display:block}" +
+      ".bs-player{position:relative;flex:1;min-height:0;background:#fff;border-radius:14px;overflow:hidden}.bs-player iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;display:block}" +
       ".bs-cap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;color:#e2e8f0;font-size:16px;line-height:1.4;padding-right:64px}" +
       ".bs-cap b{font-size:20px}.bs-cap a{color:#5eead4;font-weight:800}.bs-cap span{color:#94a3b8;font-size:14px}" +
       ".bs-side{width:290px;flex:none;display:flex;flex-direction:column;gap:8px;overflow:auto;padding-top:60px}" +
@@ -197,6 +197,9 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
     function show(i) {
       var s = list[i];
       player.innerHTML = '<iframe src="' + esc(s.url) + '" title="' + esc(s.title) + '" allow="fullscreen; autoplay" allowfullscreen></iframe>';
+      /* 책 모양 CSAi(화학·생명·전기): 띄울 자리가 950px 이상이면 왼쪽 목차·위 머리글을 잘라 실험 화면만 */
+      var fr = player.firstChild;
+      if (s.crop && player.clientWidth >= 950) { fr.style.left = -s.crop.l + "px"; fr.style.top = -s.crop.t + "px"; fr.style.width = "calc(100% + " + s.crop.l + "px)"; fr.style.height = "calc(100% + " + s.crop.t + "px)"; }
       cap.innerHTML = "<b>" + esc(s.title) + "</b><span>" + esc(s.site) + "</span>" + '<a href="' + esc(s.open || s.url) + '" target="_blank" rel="noopener">\uC0C8 \uCC3D\uC5D0\uC11C \uC5F4\uAE30 \u2197</a>' +
         (s.note ? '<span style="flex-basis:100%;color:#cbd5e1">' + esc(s.note) + "</span>" : "");
       if (side) {
@@ -223,8 +226,13 @@ window.STH_ROOT = window.STH_ROOT || (function (s) { try { return new URL("../",
   function runSims(d) {
     if (!d || !d.sims) return;
     var bm = location.pathname.match(/board-(\d\d)\.html$/);
-    var mine = function (n) { return d.sims.filter(function (s) { return (s.targets || []).some(function (t) { return t.pages === pages && t.unit === unit && t.n === n; }); }); };
-    if (bm) { boardSims(mine(bm[1])); return; }
+    var tgOf = function (s, n) { return (s.targets || []).filter(function (t) { return t.pages === pages && t.unit === unit && t.n === n; })[0]; };
+    /* 단원 모아 보기 수: 중복으로 뺀 것(hide) 제외 · 칠판: make_sims.mjs 가 고른 최대 3개(board 순서) */
+    var mine = function (n) { return d.sims.filter(function (s) { var t = tgOf(s, n); return t && !t.hide; }); };
+    if (bm) {
+      boardSims(d.sims.filter(function (s) { var t = tgOf(s, bm[1]); return t && t.board; }).sort(function (a, b) { return tgOf(a, bm[1]).board - tgOf(b, bm[1]).board; }));
+      return;
+    }
     var rows = document.querySelectorAll("#board-wrap .board-row");
     Array.prototype.forEach.call(rows, function (row, i) {
       var n = (i < 9 ? "0" : "") + (i + 1), l = mine(n);

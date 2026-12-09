@@ -52,6 +52,8 @@ export function buildResources({ root, hubDir, base, courses = [], sims = [] }) 
     });
   }
   const tableRows = rows.length;
+  /* 같은 소단원에 같은 개념의 더 깔끔한 시뮬레이션이 있어 단원 모아 보기(#sim=)에서 뺄 본문 링크(sims.json targets.hide) */
+  for (const s of sims) for (const tg of s.targets || []) if (tg.hide) for (const r of rows) if (r.key === `${tg.repo}/${tg.unit}` && r.sec === tg.n && r.links.some((l) => l.href === s.url)) r.hideSim = true;
   /* CSAi 과학 가상실험실 — 단원 본문에는 아직 없고 data/sims.json 에만 있는 것(소단원마다 한 줄) */
   for (const s of sims) {
     if (s.site !== "CSAi") continue;

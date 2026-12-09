@@ -29,7 +29,7 @@ export type FlowStep = { label: string; kind: "intro" | "story" | "step" };
 /** video: 정리 영상(유튜브) 주소 · videoTitle: 영상 제목 — board-0N.html 의 sth-video 메타에서 읽음 */
 export type Board = { n: string; name: string; board: string; sheet: string | null; form?: string | null; video?: string | null; videoTitle?: string | null; videos?: { url: string; title: string; label: string; role?: string; beyond?: string }[]; sims?: BoardSim[] };
 /** 소단원 시뮬레이션(허브 data/sims.json): url 은 화면에 띄울 주소, open 은 새 창 주소 */
-export type BoardSim = { title: string; site: string; url: string; open: string; note: string };
+export type BoardSim = { title: string; site: string; url: string; open: string; note: string; crop?: { l: number; t: number } };
 export type Standard = { code: string; text: string };
 export type Period = { n: number; title: string; topic: string; terms: string[] };
 export type Counts = {
@@ -169,6 +169,8 @@ export type ResourceRow = {
   /** 저장소/단원 · 소단원 번호(자료실 #sim= 바로가기) */
   key?: string;
   sec?: string;
+  /** 같은 소단원에 더 깔끔한 같은 개념 시뮬레이션이 있어 단원 모아 보기에서 뺀 */
+  hideSim?: boolean;
 };
 
 export function getResources(): { intro: string; rows: ResourceRow[] } {

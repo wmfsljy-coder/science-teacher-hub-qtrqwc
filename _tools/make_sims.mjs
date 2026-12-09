@@ -59,7 +59,48 @@ for (const [key, ids] of Object.entries(csai.map)) {
   }
 }
 
+/* ── 품질 규칙(2026-12-10 선생님 "중복되거나 퀄리티가 떨어지면 탑재하지마") ──
+ * embed: 칠판 위에 띄울 수 있는 것(CSAi·PhET). 다른 사이트는 메뉴·광고가 같이 떠서 자료실에서 새 창으로만.
+ * crop: CSAi 책 모양(화학·생명·전기)은 왼쪽 목차·위 머리글을 잘라 실험 화면만(틀 너비 1250px 이상에서 목차 너비가 일정함을 재서 정함).
+ * hide: 같은 소단원에 같은 개념의 더 깔끔한 것이 있어 모아 보기·칠판에서 뺀 본문 링크(본문·자료실 전체 목록에는 그대로).
+ * off: 본문 설명 없이 떼어 놓으면 주제와 안 맞아 보이는 것 — 칠판 단추에서만 뺀다.
+ * board: 소단원마다 칠판에 띄울 최대 3개(CSAi ↔ PhET 번갈아, 짝 목록에 적은 순서). */
+const CROP = { "/sim/molecule/": { l: 250, t: 73 }, "/sim/BIOME/": { l: 238, t: 72 }, "/sim/electric-lab/": { l: 250, t: 75 } };
+const HIDE = [
+  "earth-science-2/3-1/03|일식과 월식", "earth-science-2/3-1/01|화성의 시운동", "earth-system-1/1-2/02|판의 경계 대탐사", "integrated-science-1/3-1/03|판의 경계 대탐사",
+  "science-history-culture/1/04|케플러의 법칙", "science-inquiry-1/1-4/02|빛의 굴절 시뮬레이션", "planet-space-1/1-1/02|태양 관측", "planet-space-2/2-1/01|태양 관측",
+  "planet-space-2/2-1/02|연주 시차 시뮬레이션", "climate-change-ecology/1/02|지구계 마스터", "integrated-science-1/3-1/01|지구계 마스터", "integrated-science-2/2-2/02|자바실험실 · 교류 발전기",
+  "earth-system-2/2-1/04|기조력",
+];
+const OFF = [
+  "climate-change-ecology/2/01|부력", "earth-science-2/1-1/02|부력", "earth-science-2/3-2/02|기체의 성질", "integrated-science-1/2-1/03|기체의 성질", "earth-system-2/2-1/01|가압",
+  "science-history-culture/1/03|면적 모형", "science-history-culture/2/04|자연선택", "science-history-culture/3/01|발사체 표집", "science-history-culture/3/01|수소 원자 모형",
+  "science-inquiry-1/1-1/02|최소자승회귀", "science-history-culture/2/02|색상 보기",
+];
+const hit = (list, s, t) => s.site !== "CSAi" && list.some((x) => { const [k, w] = x.split("|"); return k === `${t.repo}/${t.unit}/${t.n}` && s.title.includes(w); });
 const sims = [...byUrl.values()];
+for (const s of sims) {
+  s.embed = s.site === "CSAi" || s.site === "PhET";
+  const c = Object.entries(CROP).find(([p]) => s.url.includes(p));
+  if (c) s.crop = c[1];
+  for (const t of s.targets) {
+    if (hit(HIDE, s, t)) t.hide = true;
+    if (hit(OFF, s, t)) t.off = true;
+  }
+}
+const BOARD_MAX = 3;
+const secKeys = [...new Set(sims.flatMap((s) => s.targets.map((t) => `${t.repo}/${t.unit}/${t.n}`)))];
+for (const k of secKeys) {
+  const tg = (s) => s.targets.find((t) => `${t.repo}/${t.unit}/${t.n}` === k);
+  const ok = (s) => s.embed && !tg(s).hide && !tg(s).off;
+  const [repo, unit, n] = k.split("/");
+  const cs = (csai.map[k] || []).map((id) => byUrl.get(csai.sims[id].url)).filter((s) => s && ok(s));
+  const ph = sims.filter((s) => s.site === "PhET" && tg(s) && ok(s));
+  const pick = [];
+  for (let i = 0; pick.length < BOARD_MAX && (i < cs.length || i < ph.length); i++) for (const s of [cs[i], ph[i]]) if (s && pick.length < BOARD_MAX && !pick.includes(s)) pick.push(s);
+  pick.forEach((s, i) => { tg(s).board = i + 1; });
+  void repo; void unit; void n;
+}
 const order = { PhET: 0, CSAi: 2 };
 sims.sort((a, b) => (order[a.site] ?? 1) - (order[b.site] ?? 1));
 const keys = new Set(sims.flatMap((s) => s.targets.map((t) => `${t.repo}/${t.unit}/${t.n}`)));
@@ -72,4 +113,6 @@ const out = {
 fs.writeFileSync(path.join(HUB, "data", "sims.json"), JSON.stringify(out, null, 1) + "\n");
 const by = {};
 for (const s of sims) by[s.site] = (by[s.site] || 0) + 1;
+const onBoard = sims.reduce((m, s) => m + s.targets.filter((t) => t.board).length, 0);
+console.log(`칠판에 띄울 것 ${onBoard}개(소단원당 최대 ${BOARD_MAX}), 모아 보기에서 뺀 본문 중복 ${sims.reduce((m, s) => m + s.targets.filter((t) => t.hide).length, 0)}개, 칠판에서만 뺀 것 ${sims.reduce((m, s) => m + s.targets.filter((t) => t.off).length, 0)}개`);
 console.log(`data/sims.json: 시뮬레이션 ${sims.length}개(${Object.entries(by).map(([k, v]) => `${k} ${v}`).join(" · ")}), 표 링크 ${fromTable}개, 소단원 ${keys.size}곳`);

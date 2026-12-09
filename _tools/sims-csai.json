@@ -379,18 +379,6 @@
    "page": "https://csai.kr/sims/electric-lab/energy-use/",
    "note": "하루 사용 계획을 구성하고 같은 사용 시간의 절약 시나리오와 비교합니다."
   },
-  "electric-lab/es-induction": {
-   "title": "정전기 유도와 도체·부도체",
-   "url": "https://csai.kr/sim/electric-lab/#lab/es-induction",
-   "page": "https://csai.kr/sims/electric-lab/es-induction/",
-   "note": "대전체를 가까이 하면 도체 속 전자가 어떻게 움직이는지, 부도체와는 무엇이 다른지 확인합니다."
-  },
-  "electric-lab/faraday": {
-   "title": "패러데이 법칙: 코일 감은 방향과 검류계",
-   "url": "https://csai.kr/sim/electric-lab/#lab/faraday",
-   "page": "https://csai.kr/sims/electric-lab/faraday/",
-   "note": "자석을 코일에 넣고 빼거나 코일 옆에서 돌리며 검류계 바늘과 꼬마전구로 유도 전류를 봅니다. 코일 감은 방향과 자석의 극을 바꾸어 전류의 방향을 비교합니다."
-  },
   "electric-lab/field": {
    "title": "전기력선과 전위 지도",
    "url": "https://csai.kr/sim/electric-lab/#lab/field",
@@ -475,12 +463,6 @@
    "page": "https://csai.kr/sims/electric-lab/solar-cell/",
    "note": "60셀 태양광 모듈의 I-V·P-V 곡선을 빛·온도·그늘에 따라 보고, 바이패스 다이오드와 최대 전력점 추적을 탐구합니다."
   },
-  "electric-lab/solar-wind": {
-   "title": "태양풍과 오로라",
-   "url": "https://csai.kr/sim/electric-lab/#lab/solar-wind",
-   "page": "https://csai.kr/sims/electric-lab/solar-wind/",
-   "note": "태양에서 날아오는 대전 입자(태양풍)를 지구 자기장이 막아 비켜 가게 하는 모습과, 오로라가 극지방 하늘에서 주로 보이는 까닭을 봅니다."
-  },
   "electric-lab/touch-screen": {
    "title": "터치스크린의 원리",
    "url": "https://csai.kr/sim/electric-lab/#lab/touch-screen",
@@ -510,12 +492,6 @@
    "url": "https://csai.kr/sim/electric-lab/#lab/uniform-field",
    "page": "https://csai.kr/sims/electric-lab/uniform-field/",
    "note": "평행판 전압과 입자의 부호를 바꾸어 편향과 에너지 변화를 확인합니다."
-  },
-  "electric-lab/wind-generator": {
-   "title": "바람으로 돌리는 교류 발전기",
-   "url": "https://csai.kr/sim/electric-lab/#lab/wind-generator",
-   "page": "https://csai.kr/sims/electric-lab/wind-generator/",
-   "note": "바람이 날개를 돌리면 같은 축의 코일이 자석 사이에서 돌며 교류를 만듭니다. 전구·검류계·오실로스코프를 연결해 교류의 모습과, 전기를 꺼내 쓸수록 날개가 무거워지는 까닭을 봅니다."
   },
   "electric-lab/wire": {
    "title": "직선 전류의 자기장",
@@ -570,12 +546,6 @@
    "url": "https://csai.kr/sim/lumen/?embed=1#lab/grating",
    "page": "https://csai.kr/sims/lumen/grating/",
    "note": "슬릿 수가 늘수록 날카로워지는 회절 최대를 살펴보세요."
-  },
-  "lumen/gravitational-lens": {
-   "title": "중력 렌즈",
-   "url": "https://csai.kr/sim/lumen/?embed=1#lab/gravitational-lens",
-   "page": "https://csai.kr/sims/lumen/gravitational-lens/",
-   "note": "무거운 은하 근처를 지나는 빛이 휘어 한 광원이 여러 개의 상이나 아인슈타인 고리로 보이는 과정을 추적하세요."
   },
   "lumen/group-velocity": {
    "title": "맥놀이와 군속도",
@@ -702,12 +672,6 @@
    "url": "https://csai.kr/sim/lumen/?embed=1#lab/standing-boundaries",
    "page": "https://csai.kr/sims/lumen/standing-boundaries/",
    "note": "양 끝이 같은 경우와 한쪽만 닫힌 경우의 고유진동을 비교하세요."
-  },
-  "lumen/standing-synthesis": {
-   "title": "반대 방향 파동의 정상파 합성",
-   "url": "https://csai.kr/sim/lumen/?embed=1#lab/standing-synthesis",
-   "page": "https://csai.kr/sims/lumen/standing-synthesis/",
-   "note": "반대 방향 두 파동이 합쳐질 때 생기는 마디·배·포락선을 측정하고, 반사가 불완전하거나 진동수가 어긋나면 어떻게 무너지는지 보세요."
   },
   "lumen/string": {
    "title": "현 위의 정상파",
@@ -888,12 +852,6 @@
    "url": "https://csai.kr/sim/molecule/#lab/hydrocarbon",
    "page": "https://csai.kr/sims/molecule/hydrocarbon/",
    "note": "자석처럼 칸에 붙이는 탄소·수소·산소·질소로 공유 결합을 맞추고 화합물 이름을 확인합니다."
-  },
-  "molecule/ionic-bond-2": {
-   "title": "이온 결합",
-   "url": "https://csai.kr/sim/molecule/#lab/ionic-bond-2",
-   "page": "https://csai.kr/sims/molecule/ionic-bond-2/",
-   "note": "금속과 비금속 원자에서 전자가 몇 개 옮겨 가는지, 이온식과 함께 비교합니다."
   },
   "molecule/le-chatelier": {
    "title": "르 샤틀리에의 원리",
@@ -1081,12 +1039,6 @@
    "page": "https://csai.kr/sims/motus/collision-2d/",
    "note": "퍽을 끌어 쏘고 운동량 벡터 그림으로 충돌 전후의 합이 같음을 확인합니다."
   },
-  "motus/conical-pendulum": {
-   "title": "원뿔 진자 (등속원운동)",
-   "url": "https://csai.kr/sim/motus/#embed/conical-pendulum",
-   "page": "https://csai.kr/sims/motus/conical-pendulum/",
-   "note": "3D로 도는 원뿔 진자의 중력·장력·구심력을 보고 주기 2π√(L cosθ/g)를 확인합니다."
-  },
   "motus/constant-velocity": {
    "title": "등속 운동",
    "url": "https://csai.kr/sim/motus/#embed/constant-velocity",
@@ -1128,12 +1080,6 @@
    "url": "https://csai.kr/sim/motus/#embed/free-fall-energy",
    "page": "https://csai.kr/sims/motus/free-fall-energy/",
    "note": "탑에서 떨어뜨리거나 위로 던진 공의 높이–에너지 그래프를 그리고 공기 저항의 효과를 봅니다."
-  },
-  "motus/free-falling": {
-   "title": "자유 낙하 실험",
-   "url": "https://csai.kr/sim/motus/#embed/free-falling",
-   "page": "https://csai.kr/sims/motus/free-falling/",
-   "note": "공을 원하는 높이로 끌어 올려 떨어뜨리고, 광센서 위치에서 통과 속력을 잽니다."
   },
   "motus/friction": {
    "title": "정지 마찰력과 운동 마찰력",
@@ -1219,12 +1165,6 @@
    "page": "https://csai.kr/sims/motus/oblique-throw/",
    "note": "끌어서 던질 속도와 각도를 정하고 수평·연직 성분과 도달 거리·최고점을 측정합니다."
   },
-  "motus/orbit-game": {
-   "title": "인공위성 원 궤도 만들기 게임",
-   "url": "https://csai.kr/sim/motus/#embed/orbit-game",
-   "page": "https://csai.kr/sims/motus/orbit-game/",
-   "note": "위성을 끌어 놓아 가장 둥근 궤도를 만드세요. 이심률로 점수를 매기고 반 점수판에 기록합니다."
-  },
   "motus/pendulum-energy": {
    "title": "진자의 역학적 에너지",
    "url": "https://csai.kr/sim/motus/#embed/pendulum-energy",
@@ -1266,12 +1206,6 @@
    "url": "https://csai.kr/sim/motus/#embed/spring-horizontal",
    "page": "https://csai.kr/sims/motus/spring-horizontal/",
    "note": "용수철 상수와 질량을 바꾸며 변위·탄성력·속도와 주기를 관찰합니다."
-  },
-  "motus/spring-vertical": {
-   "title": "스프링 진자(수직)",
-   "url": "https://csai.kr/sim/motus/#embed/spring-vertical",
-   "page": "https://csai.kr/sims/motus/spring-vertical/",
-   "note": "매단 추의 평형 위치와 주기를 측정하고 주기가 중력과 무관함을 확인합니다."
   },
   "motus/tides": {
    "title": "밀물과 썰물: 조석력",
@@ -1368,12 +1302,6 @@
    "url": "https://csai.kr/sim/quanta/#embed/fusion",
    "page": "https://csai.kr/sims/quanta/fusion/",
    "note": "양전하끼리 밀어내는 쿨롱 장벽을 터널 효과로 지나는 확률을 보고, 플라스마 온도에 따른 가모프 봉우리와 반응 빠르기, 자기장으로 가두는 핵융합로의 로슨 조건(점화)을 찾습니다."
-  },
-  "quanta/half-life": {
-   "title": "방사성 붕괴와 반감기",
-   "url": "https://csai.kr/sim/quanta/#embed/half-life",
-   "page": "https://csai.kr/sims/quanta/half-life/",
-   "note": "동전·주사위를 수백 개 던져 &#39;붕괴&#39;한 것을 빼며 남은 수가 절반씩 줄어드는 것을 보고, 라돈·아이오딘·코발트·탄소·우라늄 원자핵의 붕괴와 반감기를 견줍니다."
   },
   "quanta/isotopes": {
    "title": "동위 원소와 평균 원자량",
@@ -1711,7 +1639,6 @@
   ],
   "integrated-science-1/2-2/02": [
    "molecule/nacl-transfer",
-   "molecule/ionic-bond-2",
    "molecule/covalent-bonds",
    "molecule/lewis-builder"
   ],
@@ -1743,7 +1670,6 @@
    "terra/volcano"
   ],
   "integrated-science-1/3-2/01": [
-   "motus/free-falling",
    "motus/free-fall-analysis",
    "motus/horizontal-throw",
    "motus/newton-cannon"
@@ -1755,7 +1681,6 @@
   ],
   "integrated-science-1/3-2/03": [
    "motus/impulse",
-   "motus/collision",
    "motus/rocket-propulsion"
   ],
   "integrated-science-1/3-3/01": [
@@ -1766,16 +1691,12 @@
    "biome/plant-respiration"
   ],
   "integrated-science-1/3-3/03": [
-   "biome/dna",
-   "biome/protein"
+   "biome/dna"
   ],
   "integrated-science-2/1-1/01": [
    "terra/fossils",
    "terra/strata-laws",
    "quanta/dating"
-  ],
-  "integrated-science-2/1-1/02": [
-   "biome/selection"
   ],
   "integrated-science-2/1-1/03": [
    "biome/biodiversity",
@@ -1798,7 +1719,6 @@
    "biome/population"
   ],
   "integrated-science-2/2-1/03": [
-   "terra/greenhouse",
    "terra/carbon-cycle",
    "terra/el-nino",
    "terra/sea-level"
@@ -1809,9 +1729,7 @@
    "quanta/fusion"
   ],
   "integrated-science-2/2-2/02": [
-   "electric-lab/induction",
    "electric-lab/generator",
-   "electric-lab/wind-generator",
    "electric-lab/transformer",
    "electric-lab/transmission",
    "electric-lab/solar-cell",
@@ -1865,8 +1783,7 @@
    "terra/strata-making"
   ],
   "earth-science-2/2-1/02": [
-   "quanta/dating",
-   "quanta/half-life"
+   "quanta/dating"
   ],
   "earth-science-2/2-1/03": [
    "terra/fossils"
@@ -1900,7 +1817,6 @@
   "earth-science-2/3-2/01": [
    "cosmos/star-color",
    "cosmos/hr-diagram",
-   "lumen/spectrum",
    "cosmos/magnitude"
   ],
   "earth-science-2/3-2/02": [
@@ -1957,7 +1873,6 @@
   ],
   "earth-system-2/2-2/01": [
    "terra/earth-energy-budget",
-   "terra/greenhouse",
    "terra/radiative-equilibrium",
    "lumen/blue-sky"
   ],
@@ -1976,19 +1891,16 @@
   ],
   "planet-space-1/1-1/01": [
    "motus/gravity-assist",
-   "motus/newton-cannon",
-   "motus/orbit-game"
+   "motus/newton-cannon"
   ],
   "planet-space-1/1-1/02": [
    "cosmos/sunspots",
-   "cosmos/solar-wind",
-   "electric-lab/solar-wind"
+   "cosmos/solar-wind"
   ],
   "planet-space-1/1-1/03": [
    "motus/gravity-simulator"
   ],
   "planet-space-1/1-2/01": [
-   "motus/kepler",
    "cosmos/solar-system-making"
   ],
   "planet-space-1/1-2/02": [
@@ -2020,8 +1932,7 @@
    "lumen/blue-sky"
   ],
   "planet-space-2/2-2/03": [
-   "motus/gravitational-lensing",
-   "lumen/gravitational-lens"
+   "motus/gravitational-lensing"
   ],
   "planet-space-2/2-2/04": [
    "cosmos/hubble-law",
@@ -2089,7 +2000,6 @@
    "motus/pendulum-period"
   ],
   "science-inquiry-1/1-3/01": [
-   "motus/free-falling",
    "motus/free-fall-analysis"
   ],
   "science-inquiry-1/1-3/03": [
@@ -2111,8 +2021,7 @@
    "molecule/phase-diagram"
   ],
   "science-inquiry-2/2-3/02": [
-   "motus/loop",
-   "motus/roller-coaster"
+   "motus/loop"
   ],
   "science-inquiry-2/2-3/03": [
    "terra/magnitude-intensity",
@@ -2180,7 +2089,6 @@
   ],
   "physics/2-2/03": [
    "electric-lab/induction",
-   "electric-lab/faraday",
    "electric-lab/generator",
    "electric-lab/transformer"
   ],
@@ -2230,8 +2138,7 @@
   ],
   "chemistry/2/01": [
    "molecule/water-electrolysis",
-   "molecule/nacl-transfer",
-   "molecule/ionic-bond-2"
+   "molecule/nacl-transfer"
   ],
   "chemistry/2/02": [
    "molecule/polarity",
@@ -2273,9 +2180,6 @@
    "biome/cell-size"
   ],
   "life-science/1-2/01": [
-   "biome/digestion",
-   "biome/breathing",
-   "biome/circulation",
    "biome/enzyme"
   ],
   "life-science/2-1/01": [
@@ -2303,8 +2207,7 @@
   "mechanics-energy/1/02": [
    "motus/monkey-hunting",
    "motus/projectile-3d",
-   "motus/circular-condition",
-   "motus/conical-pendulum"
+   "motus/circular-condition"
   ],
   "mechanics-energy/1/03": [
    "motus/kepler",
@@ -2313,7 +2216,6 @@
   ],
   "mechanics-energy/1/04": [
    "motus/newton-cannon",
-   "motus/orbit-game",
    "motus/geostationary"
   ],
   "mechanics-energy/1/05": [
@@ -2341,7 +2243,6 @@
   ],
   "mechanics-energy/3/01": [
    "motus/spring-horizontal",
-   "motus/spring-vertical",
    "motus/pendulum-period",
    "lumen/shm"
   ],
@@ -2356,13 +2257,11 @@
   ],
   "mechanics-energy/3/05": [
    "lumen/string",
-   "lumen/standing-boundaries",
-   "lumen/standing-synthesis"
+   "lumen/standing-boundaries"
   ],
   "electromagnetism-quantum/1/01": [
    "electric-lab/field",
    "electric-lab/electroscope",
-   "electric-lab/es-induction",
    "electric-lab/tribo",
    "electric-lab/dielectric"
   ],
@@ -2478,9 +2377,6 @@
    "biome/blood-sugar",
    "biome/thermo"
   ],
-  "life-science/2-2/01": [
-   "biome/immunity"
-  ],
   "life-science/2-2/02": [
    "biome/immunity"
   ],
@@ -2509,5 +2405,87 @@
    "biome/dna",
    "biome/protein"
   ]
+ },
+ "dropped": {
+  "중복(2026-12-10)": {
+   "earth-system-2/2-2/01": [
+    "terra/greenhouse"
+   ],
+   "integrated-science-2/2-1/03": [
+    "terra/greenhouse"
+   ],
+   "planet-space-1/1-2/01": [
+    "motus/kepler"
+   ],
+   "planet-space-1/1-1/02": [
+    "electric-lab/solar-wind"
+   ],
+   "planet-space-2/2-2/03": [
+    "lumen/gravitational-lens"
+   ],
+   "integrated-science-2/2-2/02": [
+    "electric-lab/induction",
+    "electric-lab/wind-generator"
+   ],
+   "integrated-science-1/3-2/01": [
+    "motus/free-falling"
+   ],
+   "science-inquiry-1/1-3/01": [
+    "motus/free-falling"
+   ],
+   "integrated-science-1/2-2/02": [
+    "molecule/ionic-bond-2"
+   ],
+   "chemistry/2/01": [
+    "molecule/ionic-bond-2"
+   ],
+   "life-science/1-2/01": [
+    "biome/digestion",
+    "biome/breathing",
+    "biome/circulation"
+   ],
+   "life-science/2-2/01": [
+    "biome/immunity"
+   ],
+   "earth-science-2/3-2/01": [
+    "lumen/spectrum"
+   ],
+   "integrated-science-1/3-2/03": [
+    "motus/collision"
+   ],
+   "integrated-science-2/1-1/02": [
+    "biome/selection"
+   ],
+   "integrated-science-1/3-3/03": [
+    "biome/protein"
+   ],
+   "science-inquiry-2/2-3/02": [
+    "motus/roller-coaster"
+   ],
+   "mechanics-energy/3/05": [
+    "lumen/standing-synthesis"
+   ],
+   "mechanics-energy/3/01": [
+    "motus/spring-vertical"
+   ],
+   "mechanics-energy/1/02": [
+    "motus/conical-pendulum"
+   ],
+   "electromagnetism-quantum/1/01": [
+    "electric-lab/es-induction"
+   ],
+   "physics/2-2/03": [
+    "electric-lab/faraday"
+   ],
+   "planet-space-1/1-1/01": [
+    "motus/orbit-game"
+   ],
+   "mechanics-energy/1/04": [
+    "motus/orbit-game"
+   ],
+   "earth-science-2/2-1/02": [
+    "quanta/half-life"
+   ]
+  }
  }
 }
