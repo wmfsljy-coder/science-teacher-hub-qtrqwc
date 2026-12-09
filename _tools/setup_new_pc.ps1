@@ -1,5 +1,5 @@
 ﻿# 과학 수업 허브 · 새 PC 준비 스크립트
-# 허브 저장소와 과목 저장소 12개를 한 폴더 구조로 받아 둡니다.
+# 허브 저장소와 과목 저장소 21개(이야기 과목 12 + 칠판모드 전용 9)를 한 폴더 구조로 받아 둡니다.
 # 이미 있는 폴더(예전 버전)는 그대로 둡니다 — 건드리지 않고 건너뜀. 최신으로 당기려면 -Update.
 #   powershell -ExecutionPolicy Bypass -File setup_new_pc.ps1                (기본 위치: 바탕화면\claude\과학허브)
 #   powershell -ExecutionPolicy Bypass -File setup_new_pc.ps1 -Root D:\work  (다른 위치)
@@ -31,6 +31,16 @@ $SUBJ = [ordered]@{
   'climate-change-ecology'      = 'climate-change-ecology-ux3gtk'
   'convergence-science-inquiry' = 'convergence-science-inquiry-t8ryq8'
   'science-history-culture'     = 'science-history-culture-unsp9m'
+  # 칠판모드 전용 과목(이야기 단원 화면 없음, 2026-12-04~): 물리·화학·생명 계열
+  'physics'                       = 'physics-nmx36j'
+  'mechanics-energy'              = 'mechanics-energy-vhaq76'
+  'electromagnetism-quantum'      = 'electromagnetism-quantum-gxpvcp'
+  'chemistry'                     = 'chemistry-h63hzw'
+  'matter-energy'                 = 'matter-energy-5yefva'
+  'chemical-reactions'            = 'chemical-reactions-waukts'
+  'life-science'                  = 'life-science-z5chas'
+  'cell-metabolism'               = 'cell-metabolism-jzjcia'
+  'genetics'                      = 'genetics-atn995'
 }
 
 function Get-Repo([string]$url, [string]$dir) {
@@ -42,6 +52,7 @@ function Get-Repo([string]$url, [string]$dir) {
     Write-Host "  = 최신으로 당김: $dir"
   } else {
     git clone -q $url $dir
+    if ($LASTEXITCODE -ne 0) { Write-Host "  ! 받지 못함(저장소가 아직 없거나 비어 있음): $url" -ForegroundColor Yellow; return }
     Write-Host "  + 받음: $dir"
   }
 }
@@ -52,7 +63,7 @@ $fresh = -not (Test-Path $HUB)
 Write-Host "허브 → $HUB"
 Get-Repo "$GH/$HUBREPO.git" $HUB
 
-Write-Host "과목 저장소 12개 → 허브 폴더 안"
+Write-Host "과목 저장소 $($SUBJ.Count)개 → 허브 폴더 안"
 foreach ($k in $SUBJ.Keys) { Get-Repo "$GH/$($SUBJ[$k]).git" (Join-Path $HUB $k) }
 
 # 과목 폴더는 허브 저장소에 올라가지 않게(허브 .gitignore 가 아니라 이 PC 의 .git/info/exclude 에)

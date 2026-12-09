@@ -52,8 +52,21 @@ if (doClone) {
       if (dest.startsWith(ROOT + path.sep)) execFileSync("git", ["-C", dest, "pull", "--ff-only", "-q"], { stdio: "inherit" });
       continue;
     }
+    /* 칠판모드 전용 과목(boardOnly): 저장소가 아직 없거나 비어 있어도(clone 실패·index.html 없음) 전체 빌드를 깨지 않고 건너뛴다 */
+    if (c.boardOnly && fs.existsSync(dest)) {
+      /* 전에 빈 저장소로 받아 둔 사본: 그사이 내용이 올라왔을 수 있으니 당겨 보고, 안 되면 건너뜀 */
+      try { if (dest.startsWith(ROOT + path.sep)) execFileSync("git", ["-C", dest, "pull", "--ff-only", "-q"], { stdio: "inherit" }); } catch { /* 아직 빈 저장소 */ }
+      if (!fs.existsSync(path.join(dest, "index.html"))) console.warn(`칠판모드 전용 과목 저장소가 아직 비어 있음: ${pg(c)}`);
+      continue;
+    }
     console.log(`받는 중: ${c.repo}`);
-    execFileSync("git", ["clone", "--depth", "1", `https://github.com/${OWNER}/${pg(c)}.git`, dest], { stdio: "inherit" });
+    try {
+      execFileSync("git", ["clone", "--depth", "1", `https://github.com/${OWNER}/${pg(c)}.git`, dest], { stdio: "inherit" });
+    } catch (e) {
+      if (!c.boardOnly) throw e;
+      console.warn(`칠판모드 전용 과목 저장소를 받지 못해 건너뜀: ${pg(c)} (${e.message.split("\n")[0]})`);
+      fs.rmSync(dest, { recursive: true, force: true });
+    }
   }
 }
 
@@ -165,11 +178,16 @@ try {
   console.warn(`소단원 목록을 읽지 못했습니다: ${e.message}`);
 }
 
-const out = { generatedAt: new Date().toISOString(), courses: [] };
+/* boardOnly(칠판모드 전용 과목: 물리·화학·생명 계열) 은 이야기 단원이 없어 courses 와 따로 boardCourses 에 담는다 — 첫 화면·과목 화면·QR·진도·배포 전 점검은 courses 만 쓴다 */
+const out = { generatedAt: new Date().toISOString(), courses: [], boardCourses: [] };
 let unitTotal = 0;
 
 for (const c of courses) {
   const dir = path.join(contentDir, c.repo);
+  if (!fs.existsSync(dir) && c.boardOnly) {
+    console.warn(`칠판모드 전용 과목 폴더가 아직 없어 건너뜀: ${dir}`);
+    continue;
+  }
   if (!fs.existsSync(dir)) {
     console.error(`과목 폴더가 없습니다: ${dir}  (CONTENT_DIR 을 확인하거나 --clone 을 붙이세요)`);
     process.exit(1);
@@ -195,7 +213,7 @@ for (const c of courses) {
     const pre = read(path.join(ud, "precheck-items.js"));
     /* 진도 열쇠: episodes.js 의 sthUnit("…") → localStorage "sth-<열쇠>" (옛 허브 진도 막대와 같은 값) */
     const key = (read(path.join(ud, "episodes.js")).match(/sthUnit\(\s*"([^"]+)"/) || [])[1] || "";
-    if (!key) console.warn(`진도 열쇠(sthUnit)를 못 찾음: ${c.repo}/${slug}`);
+    if (!key && !c.boardOnly) console.warn(`진도 열쇠(sthUnit)를 못 찾음: ${c.repo}/${slug}`);
     const hasReal = fs.existsSync(path.join(ud, "real-cases.js"));
     const flow = parseFlow(html, !!pre, hasReal);
     /* 칠판모드: 소단원마다 전자칠판 강의 화면 board-0N.html 과, 빈칸 번호가 같은 개념정리 학습지 sheet-0N.html (BOARD_GUIDE.md) */
@@ -271,9 +289,14 @@ for (const c of courses) {
       lesson: lesson.body,
     });
   }
-  unitTotal += units.length;
   /* 과목 주소(옛 과목 첫 화면)와 과목 전체 QR(?all=1: 학생은 그 과목 단원 목록만) */
   const courseUrl = OPEN ? `${OPEN_SITE}/${c.repo}/` : `${PAGES}/${pg(c)}/`;
+  if (c.boardOnly) {
+    out.boardCourses.push({ ...c, description: desc, url: courseUrl, allUrl: `${courseUrl}?all=1`, units });
+    console.log(`${c.name}(칠판모드 전용): ${units.length}개 단원 · 칠판 ${units.reduce((n, u) => n + u.boards.length, 0)}편`);
+    continue;
+  }
+  unitTotal += units.length;
   out.courses.push({ ...c, description: desc, url: courseUrl, allUrl: `${courseUrl}?all=1`, units });
   console.log(`${c.name}: ${units.length}개 단원`);
 }

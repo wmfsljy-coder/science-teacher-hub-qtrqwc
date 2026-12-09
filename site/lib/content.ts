@@ -76,6 +76,8 @@ export type Course = {
   emoji: string;
   color: string;
   landing: string | null;
+  /** 칠판모드 전용 과목(이야기 단원 화면 없음: 물리·화학·생명 계열) — getCourses() 에는 없고 getBoardCourses() 에만 */
+  boardOnly?: boolean;
   description: string;
   /** 과목 첫 화면(과목 저장소) */
   url: string;
@@ -90,7 +92,7 @@ export type VideoUnit = { course: string; color: string; chapter: string; n: str
 /* beyond: 교육과정 밖 내용 안내(있을 때만) */
 export type Video = { id: string; url: string; title: string; label: string; dur: string; note: string; beyond?: string; units: VideoUnit[] };
 
-type Generated = { generatedAt: string; courses: Course[]; videos?: Video[] };
+type Generated = { generatedAt: string; courses: Course[]; boardCourses?: Course[]; videos?: Video[] };
 
 let cache: Generated | null = null;
 
@@ -108,8 +110,18 @@ export function getCourses(): Course[] {
   return load().courses;
 }
 
+/** 칠판모드 전용 과목(boardOnly). 칠판모드 화면(/board/)에서만 씁니다. */
+export function getBoardCourses(): Course[] {
+  return load().boardCourses ?? [];
+}
+
+/** 칠판모드 화면용: 이야기 과목 + 칠판모드 전용 과목 */
+export function getBoardAllCourses(): Course[] {
+  return [...getCourses(), ...getBoardCourses()];
+}
+
 export function getCourse(repo: string): Course | undefined {
-  return getCourses().find((c) => c.repo === repo);
+  return getCourses().find((c) => c.repo === repo) ?? getBoardCourses().find((c) => c.repo === repo);
 }
 
 export function getUnit(repo: string, slug: string): { course: Course; unit: Unit } | undefined {

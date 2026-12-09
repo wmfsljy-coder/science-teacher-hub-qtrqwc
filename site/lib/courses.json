@@ -10,5 +10,14 @@
   { "repo": "planet-space-2", "pages": "planet-space-2-v7c45w", "name": "행성우주과학2", "family": "행성우주과학", "category": "진로선택", "grade": "2·3학년", "emoji": "🌌", "color": "violet", "landing": "planet-space" },
   { "repo": "science-history-culture", "pages": "science-history-culture-unsp9m", "name": "과학의 역사와 문화", "family": "융합선택", "category": "융합선택", "grade": "2·3학년", "emoji": "📜", "color": "rose", "landing": null },
   { "repo": "convergence-science-inquiry", "pages": "convergence-science-inquiry-t8ryq8", "name": "융합과학 탐구", "family": "융합선택", "category": "융합선택", "grade": "2·3학년", "emoji": "🧩", "color": "rose", "landing": null },
-  { "repo": "climate-change-ecology", "pages": "climate-change-ecology-ux3gtk", "name": "기후변화와 환경생태", "family": "융합선택", "category": "융합선택", "grade": "2·3학년", "emoji": "🌱", "color": "rose", "landing": null }
+  { "repo": "climate-change-ecology", "pages": "climate-change-ecology-ux3gtk", "name": "기후변화와 환경생태", "family": "융합선택", "category": "융합선택", "grade": "2·3학년", "emoji": "🌱", "color": "rose", "landing": null },
+  { "repo": "physics", "pages": "physics-nmx36j", "name": "물리학", "family": "물리학", "category": "일반선택", "grade": "2·3학년", "emoji": "🧲", "color": "sky", "landing": null, "boardOnly": true },
+  { "repo": "mechanics-energy", "pages": "mechanics-energy-vhaq76", "name": "역학과 에너지", "family": "물리학", "category": "진로선택", "grade": "2·3학년", "emoji": "⚙️", "color": "sky", "landing": null, "boardOnly": true },
+  { "repo": "electromagnetism-quantum", "pages": "electromagnetism-quantum-gxpvcp", "name": "전자기와 양자", "family": "물리학", "category": "진로선택", "grade": "2·3학년", "emoji": "⚡", "color": "sky", "landing": null, "boardOnly": true },
+  { "repo": "chemistry", "pages": "chemistry-h63hzw", "name": "화학", "family": "화학", "category": "일반선택", "grade": "2·3학년", "emoji": "⚛️", "color": "amber", "landing": null, "boardOnly": true },
+  { "repo": "matter-energy", "pages": "matter-energy-5yefva", "name": "물질과 에너지", "family": "화학", "category": "진로선택", "grade": "2·3학년", "emoji": "💧", "color": "amber", "landing": null, "boardOnly": true },
+  { "repo": "chemical-reactions", "pages": "chemical-reactions-waukts", "name": "화학 반응의 세계", "family": "화학", "category": "진로선택", "grade": "2·3학년", "emoji": "🧯", "color": "amber", "landing": null, "boardOnly": true },
+  { "repo": "life-science", "pages": "life-science-z5chas", "name": "생명과학", "family": "생명과학", "category": "일반선택", "grade": "2·3학년", "emoji": "🌱", "color": "emerald", "landing": null, "boardOnly": true },
+  { "repo": "cell-metabolism", "pages": "cell-metabolism-jzjcia", "name": "세포와 물질대사", "family": "생명과학", "category": "진로선택", "grade": "2·3학년", "emoji": "🦠", "color": "emerald", "landing": null, "boardOnly": true },
+  { "repo": "genetics", "pages": "genetics-atn995", "name": "생물의 유전", "family": "생명과학", "category": "진로선택", "grade": "2·3학년", "emoji": "🧫", "color": "emerald", "landing": null, "boardOnly": true }
 ]

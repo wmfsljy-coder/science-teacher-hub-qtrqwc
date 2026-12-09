@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import BoardVideos from "@/components/BoardVideos";
 import { TeacherMark } from "@/components/DeviceMode";
-import { getCourse, getCourses, type Unit } from "@/lib/content";
+import { getBoardAllCourses, getCourse, type Unit } from "@/lib/content";
 import { card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return getCourses()
+  return getBoardAllCourses()
     .filter((c) => c.units.some((u) => (u.boards || []).length))
     .map((c) => ({ repo: c.repo }));
 }
@@ -49,7 +49,7 @@ export default async function BoardCoursePage({ params }: PageProps<"/board/[rep
     if (g) g.units.push(u);
     else groups.push({ part: u.part, units: [u] });
   }
-  const others = getCourses().filter((c) => c.repo !== repo && c.units.some((u) => (u.boards || []).length));
+  const others = getBoardAllCourses().filter((c) => c.repo !== repo && c.units.some((u) => (u.boards || []).length));
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
@@ -61,12 +61,21 @@ export default async function BoardCoursePage({ params }: PageProps<"/board/[rep
         >
           ← 칠판모드 모든 과목
         </Link>
-        <Link
-          href={`/c/${course.repo}/`}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-500 hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300"
-        >
-          {course.name} 단원 목록
-        </Link>
+        {course.boardOnly ? (
+          <a
+            href={course.url}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-500 hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300"
+          >
+            {course.name} 칠판모드 단원 목록
+          </a>
+        ) : (
+          <Link
+            href={`/c/${course.repo}/`}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-500 hover:text-teal-700 dark:text-slate-400 dark:hover:text-teal-300"
+          >
+            {course.name} 단원 목록
+          </Link>
+        )}
       </nav>
 
       <header className={`${card} overflow-hidden`}>

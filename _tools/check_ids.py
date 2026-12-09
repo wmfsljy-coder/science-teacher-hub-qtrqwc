@@ -4,7 +4,9 @@ import io, re, sys
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
 d = sys.argv[1].rstrip("/\\")
 html = open(d + "/index.html", encoding="utf-8").read()
-js = open(d + "/episodes.js", encoding="utf-8").read()
+import os
+# 칠판모드 전용 단원(이야기 없음)은 episodes.js 가 없다 — 그때는 index.html 의 id 겹침만 본다
+js = open(d + "/episodes.js", encoding="utf-8").read() if os.path.exists(d + "/episodes.js") else ""
 
 ids = re.findall(r'\bid="([^"]+)"', html)
 dup = sorted({i for i in ids if ids.count(i) > 1})
@@ -18,7 +20,7 @@ missing = sorted(i for i in want if i not in ids and i not in made and not i.end
 bad = False
 if dup: print("중복 id:", dup); bad = True
 if missing: print("HTML에 없는 id:", missing); bad = True
-for need in ["../assets/theme.js", "../assets/story.js", "../assets/share-config.js", "../assets/share.js", "episodes.js", "../assets/story.css"]:
+for need in (["../assets/theme.js", "../assets/story.js", "../assets/share-config.js", "../assets/share.js", "episodes.js", "../assets/story.css"] if js else ["../assets/theme.js"]):
     if need not in html: print("빠진 파일 참조:", need); bad = True
 if "requestAnimationFrame" in js: print("requestAnimationFrame 사용 금지(setTimeout 사용)"); bad = True
 if "확인 필요" in html or "확인 후 채워" in html: print("옛 '확인 필요' 문구가 남아 있음"); bad = True
