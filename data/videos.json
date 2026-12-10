@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-10",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다. role: 핵심(성취기준과 바로 맞음)·도입(흥미 끌기·적용). 영상당 최대 3곳. beyond: 교육과정 밖 내용 안내(있을 때만).",
  "videos": [
   {
@@ -1152,6 +1152,30 @@
      "unit": "2-2",
      "n": "02",
      "role": "핵심"
+    }
+   ]
+  },
+  {
+   "id": "lqRHGJsBA-0",
+   "url": "https://youtube.com/shorts/lqRHGJsBA-0",
+   "title": "75층을 떨어진 엘리베이터, 그 안의 사람은 어떻게 살았을까?",
+   "label": "1945 엠파이어 스테이트 빌딩 엘리베이터 추락(충격량·겉보기 무게) 영상",
+   "dur": "34초",
+   "note": "1945년 엠파이어 스테이트 빌딩 폭격기 충돌 뒤 75층을 떨어진 엘리베이터에서 살아남은 베티 루 올리버 이야기입니다. 함께 떨어질 때 겉보기 무게가 0에 가까워지는 까닭과, 차 밑에 쌓인 쇠줄과 좁은 승강로 공기가 멈추는 시간을 늘려 충격량을 나눈 원리(충격량 = 힘 × 시간)를 정리합니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-2",
+     "n": "03",
+     "role": "핵심"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-2",
+     "n": "01",
+     "role": "도입"
     }
    ]
   }
