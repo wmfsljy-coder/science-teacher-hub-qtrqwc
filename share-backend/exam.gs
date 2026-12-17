@@ -19,7 +19,7 @@
  *  요청(POST, action 이 exam 으로 시작 — Code.gs doPost 가 넘긴다):
  *   examList {t | key, unit}          → 그 단원 문항 목록(그림 없이)
  *   examImg  {t | key, id}            → 그림 한 장(data URL)
- *   examAns  {t | key, id}            → 그 문항의 출제 의도·해설·해설 출처(학생이 '정답·해설 보기'를 누를 때만)
+ *   examAns  {t | key, id}            → 그 문항의 정답·배점·출제 의도·해설·해설 출처(학생이 '정답 보기'를 누를 때만)
  *   examPut  {key, admin, items:[…]}  → 넣기·덮어쓰기(관리 열쇠). 항목: {id, unit, sec, src, no, ans, pts, topic, w, h, aim, expl, explSrc, explUrl, data(base64 webp, 꼭 있어야 함)}
  *   examDel  {key, admin, ids:[…]}    → 지우기(관리 열쇠)
  */
@@ -97,7 +97,8 @@ function exam_(d) {
     var items = rows.map(examItem_).filter(function (it) {
       return EXAM_ID.test(it.id) && it.units.indexOf(unit) >= 0 && (who.teacher || !it.hidden);
     }).map(function (it) {
-      var o = { id: it.id, sec: it.sec, src: it.src, no: it.no, ans: it.ans, pts: it.pts, topic: it.topic, w: it.w, h: it.h };
+      /* 정답·해설은 목록에 싣지 않는다 — 학생이 누를 때 examAns 가 권한(숨김 포함)을 다시 보고 준다 */
+      var o = { id: it.id, sec: it.sec, src: it.src, no: it.no, pts: it.pts, topic: it.topic, w: it.w, h: it.h };
       if (it.expl || it.aim) o.ex = 1;   /* 해설 글은 목록에 싣지 않는다 — 누를 때 examAns 로 */
       if (who.teacher) o.hidden = it.hidden;
       return o;

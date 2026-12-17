@@ -150,6 +150,7 @@
 
   /* ---- 로그인 창 ---- */
   function dialog(then, preset) {
+    if (OUT) return;   /* 로그아웃이 끝날 때까지(새로 고침 전) 새 로그인은 받지 않는다 */
     css();
     var veil = el("div", "acc-veil"), d = el("div", "acc-dlg"); veil.appendChild(d); document.body.appendChild(veil);
     var step = "id", sid = "", name = "", need = "";
@@ -188,6 +189,7 @@
           var keep = cb.checked, ns = sid, nn = name, nd = need;
           close(); unlock(); pendingChip(ns + " " + nn);
           call(body).then(function (j) {
+            if (OUT) return;
             if (!j.ok) { pendingChip(null); lockAll(); return dialog(then, { sid: ns, name: nn, need: j.need || nd, err: j.error || "로그인하지 못했습니다" }); }
             setAcc({ t: j.t, me: j.me, at: Date.now() }, keep); pullNow(true); setTimeout(loadClass, 800); if (then) then();
           }, function () { pendingChip(null); lockAll(); dialog(then, { sid: ns, name: nn, need: nd, err: "연결하지 못했습니다. 잠시 뒤 다시 해 보세요." }); });
@@ -250,7 +252,14 @@
      ① 못 보낸 기록·보내기 줄을 지금 로그인으로 마지막 한 번 보내고 ② 이 기기 로그인을 바로 지운 뒤(다른 탭도 storage 이벤트로 안다)
      ③ 서버에 다 올라간 단원 기록을 지우고 ④ 서버 로그아웃 답을 기다려(최대 8초) 새로 고친다.
      OUT 이 켜진 동안 늦게 온 accPull·accSync 답은 버린다(지운 기록을 되살리거나 로그인을 되돌리지 않게). 두 번 눌러도 한 번만 돈다. */
-  var OUT = false;
+  var OUT = false, OUTK = "sth-acc-out";
+  function tokHash(t) { var h = 2166136261; t = String(t || ""); for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+  /* 다른 탭이 로그아웃을 알리면: 이 탭의 로그인이 같은 로그인일 때 이 탭 것도 지운다(sth-login 이벤트 → 기출 화면은 그림·해설을 지운다) */
+  window.addEventListener("storage", function (e) {
+    if (e.key !== OUTK || !e.newValue) return;
+    var m = null; try { m = JSON.parse(e.newValue); } catch (x) {}
+    var a = acc(); if (a && m && m.h === tokHash(a.t)) { setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null; }
+  });
   /* theme.js(sthNet)를 싣지 않는 화면(수업용 기출 등)에서 로그아웃할 때도 sthNet.forgetUser 와 똑같이 정리한다:
      이 학생 이름으로 보내기 줄(sth-outbox)에 남은 것은 마지막으로 한 번 보내고(sendBeacon) 줄·상태·받아 둔 목록에서 지운다. */
   function forgetHere(nick, tok) {
@@ -271,6 +280,7 @@
     var a = acc(); if (!a) { location.reload(); return; }
     OUT = true;
     var t = a.t; flushAll(true);
+    try { localStorage.setItem(OUTK, JSON.stringify({ h: tokHash(t), at: Date.now() })); } catch (e) {}
     if (a.me && a.me.sid) { if (window.sthNet) window.sthNet.forgetUser("@" + a.me.sid, true); else forgetHere("@" + a.me.sid, t); }
     setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(SYNC) !== 0) return; var u = k.slice(SYNC.length), q = get(localStorage, k); if (q && q.raw === localStorage.getItem("sth-" + u)) { localStorage.removeItem("sth-" + u); localStorage.removeItem(k); } }); } catch (e) {}
@@ -340,7 +350,7 @@
     var body = { action: "accSync", t: A.t, unit: u, s: cur.s || {}, w: cur.w || {}, ch: ch }; lastSent = now;
     if (keep === true && !MOCK && URL_ && navigator.sendBeacon) { try { navigator.sendBeacon(URL_, new Blob([JSON.stringify(body)], { type: "text/plain;charset=utf-8" })); put(localStorage, SYNC + u, { raw: raw, at: now }); } catch (e) {} return; }
     call(body).then(function (j) {
-      if (OUT) return;   /* 로그아웃 중에 온 답은 버린다 */
+      var C = acc(); if (OUT || !C || C.t !== A.t) return;   /* 로그아웃 중이거나 그사이 로그인이 바뀌었으면(다른 탭 포함) 이 답은 버린다 */
       if (j && j.ok) put(localStorage, SYNC + u, { raw: raw, at: j.at || now });
       else if (j && j.relogin) { setAcc(null); lockAll(); }
     }, function () { /* 연결 안 됨 — 다음 저장·30초 뒤·다시 연결될 때 보낸다 */ });
@@ -357,7 +367,7 @@
     var flag = "sth-accpulled-" + u; try { if (!fromLogin && sessionStorage.getItem(flag)) { if (canSend() && pending()) flushAll(); return; } sessionStorage.setItem(flag, "1"); } catch (e) {}
     var list = syncUnits();
     call({ action: "accPull", t: A.t, units: list }).then(function (j) {
-      if (OUT || !acc()) return;   /* 그사이 로그아웃했으면 받은 기록을 쓰지 않는다 */
+      var C = acc(); if (OUT || !C || C.t !== A.t) return;   /* 그사이 로그아웃했거나 다른 학생이 로그인했으면(다른 탭 포함) 받은 기록을 쓰지 않는다 */
       if (!j || !j.ok) { if (j && j.relogin) { setAcc(null); lockAll(); } return; }
       if (j.me) { A.me = j.me; setAcc(A, !!get(localStorage, KEY)); }
       var reload = false;

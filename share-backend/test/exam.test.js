@@ -74,7 +74,8 @@ t('1학년은 통합과학 단원을 받는다', () => {
   const E = setup(); E.put(ITEMS());
   const t3 = E.login('10301', '가나다');
   const l = E.post({ action: 'examList', t: t3, unit: 'is2-1-1' });
-  assert.strictEqual(l.ok, true); assert.strictEqual(l.items.length, 1); assert.strictEqual(l.items[0].ans, '2');
+  assert.strictEqual(l.ok, true); assert.strictEqual(l.items.length, 1); assert.ok(!('ans' in l.items[0]), '정답은 목록에 없음');
+  assert.strictEqual(E.post({ action: 'examAns', t: t3, id: 'g2025-09-is-12' }).ans, '2');
   assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'eshs-2-1' }).ok, false);
 });
 t('숨김 칸이 차 있으면 학생에게는 안 보이고 선생님에게는 보인다', () => {

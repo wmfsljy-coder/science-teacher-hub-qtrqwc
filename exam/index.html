@@ -35,7 +35,8 @@
   .item canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #fff; pointer-events: none; }
   .item .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .item .ans { font-size: 17px; font-weight: 800; color: var(--teal-700); }
-.item .expl { margin: 10px 0 4px; padding: 12px 14px; border-radius: 12px; background: #f4f9fb; border: 1px solid var(--line); }
+.item .expl { position: relative; overflow: hidden; margin: 10px 0 4px; padding: 12px 14px; border-radius: 12px; background: #f4f9fb; border: 1px solid var(--line); }
+.item .expl .wm { position: absolute; inset: -40% -20%; transform: rotate(-18deg); pointer-events: none; user-select: none; color: #12203a; opacity: .08; font-weight: 800; font-size: 18px; line-height: 3.2; word-spacing: 6px; overflow: hidden; }
 .item .expl .aim { margin: 0 0 6px; font-weight: 800; color: #12203a; }
 .item .expl .body { margin: 0 0 6px; white-space: pre-line; line-height: 1.7; font-size: 16px; }
   .item .src { font-size: 13px; color: var(--mist); line-height: 1.6; margin-top: 8px; }
@@ -108,8 +109,8 @@
   function fake(b) {
     if (!b.key && !b.t) return { ok: false, need: "login", error: "로그인해야 볼 수 있습니다" };
     if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.key ? "선생님" : (me() || {}).sid, items: [1, 2].map(function (n) {
-      return { id: "mock-" + b.unit + "-" + n, sec: "0" + n, src: "연습용 시험지 (실제 문항 아님)", no: n, ans: String(n + 1), pts: 2, topic: "연습 문항 " + n, w: 900, h: 420, ex: n === 1 }; }) };
-    if (b.action === "examAns") return { ok: true, id: b.id, aim: "연습용 출제 의도", expl: "연습용 해설입니다.\n둘째 문단: 실제 해설은 로그인한 수업 반 학생에게만 보입니다.", explSrc: "연습용 출처", explUrl: "https://www.ebsi.co.kr/" };
+      return { id: "mock-" + b.unit + "-" + n, sec: "0" + n, src: "연습용 시험지 (실제 문항 아님)", no: n, pts: 2, topic: "연습 문항 " + n, w: 900, h: 420, ex: n === 1 }; }) };
+    if (b.action === "examAns") return /-1$/.test(b.id) ? { ok: true, id: b.id, ans: "2", pts: 2, aim: "연습용 출제 의도", expl: "연습용 해설입니다.\n둘째 문단: 실제 해설은 로그인한 수업 반 학생에게만 보입니다.", explSrc: "연습용 출처", explUrl: "https://www.ebsi.co.kr/" } : { ok: true, id: b.id, ans: "3", pts: 2, aim: "", expl: "" };
     if (b.action === "examImg") { var c = document.createElement("canvas"); c.width = 900; c.height = 420; var g = c.getContext("2d");
       g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 420); g.fillStyle = "#12203a"; g.font = "bold 34px sans-serif"; g.fillText("연습용 문항 그림", 40, 80);
       g.font = "24px sans-serif"; g.fillText("미리보기에서는 실제 기출을 보여 주지 않습니다.", 40, 140); g.strokeStyle = "#3db7e8"; g.lineWidth = 4; g.strokeRect(40, 180, 820, 200);
@@ -244,22 +245,29 @@
     c.appendChild(cv);
     var f = el("div", "foot");
     var b = el("button", "big small", it.ex ? "정답·해설 보기" : "정답 보기"); b.type = "button"; var a = el("span", "ans");
-    b.onclick = function () { a.textContent = it.ans == null ? "정답 정보 없음" : "정답 " + circ(it.ans) + (it.pts ? " (" + it.pts + "점)" : ""); b.remove(); if (it.ex) explain(c, it.id); };
+    b.onclick = function () { b.disabled = true; explain(c, it.id, a, b, mark); };
     f.appendChild(b); f.appendChild(a); c.appendChild(f);
     c.appendChild(el("p", "src", "출처: " + it.src + " " + it.no + "번 · 학교 수업 목적(저작권법 제25조)으로만 제공 · 복제·배포·게시 금지 · 보는 사람: " + mark));
     c._cv = cv;
     return c;
   }
   /* 해설은 누를 때 한 문항씩 받는다(목록에는 해설이 있는지만 온다). 서버 글은 모두 textContent 로만 넣는다 */
-  function explain(c, id) {
-    var my = seq, d = el("div", "expl"); d.appendChild(el("p", "msg", "⏳ 해설을 불러오는 중…")); c.insertBefore(d, c.querySelector(".src"));
+  function explain(c, id, a, b, mark) {
+    var my = seq; a.textContent = "⏳ 불러오는 중…";
     call({ action: "examAns", id: id }).then(function (j) {
-      if (my !== seq) return; d.innerHTML = "";
-      if (!j || !j.ok) { d.appendChild(el("p", "err", (j && j.error) || "해설을 받지 못했습니다")); return; }
+      if (my !== seq) return;
+      if (!j || !j.ok) { a.textContent = ""; b.disabled = false; a.appendChild(el("span", "err", (j && j.error) || "받지 못했습니다")); return; }
+      a.textContent = j.ans == null ? "정답 정보 없음" : "정답 " + circ(j.ans) + (j.pts ? " (" + j.pts + "점)" : ""); b.remove();
+      if (!j.aim && !j.expl) return;
+      var d = el("div", "expl");
       if (j.aim) d.appendChild(el("p", "aim", "출제 의도 · " + j.aim));
-      if (j.expl) d.appendChild(el("p", "body", j.expl)); else d.appendChild(el("p", "msg", "이 문항은 해설이 아직 없습니다."));
+      if (j.expl) d.appendChild(el("p", "body", j.expl));
       if (j.explSrc) { var s = el("p", "msg", "해설 출처: " + j.explSrc + " "); if (official(j.explUrl)) { var l = el("a", null, "원문"); l.href = j.explUrl; l.target = "_blank"; l.rel = "noopener"; s.appendChild(l); } d.appendChild(s); }
-    }, function () { if (my !== seq) return; d.innerHTML = ""; d.appendChild(el("p", "err", "연결하지 못했습니다")); });
+      /* 해설에도 보는 사람 표시(옅게, 여러 번) — 그림과 같은 복제 억제 */
+      var wm = el("div", "wm"); wm.setAttribute("aria-hidden", "true"); var t = "수업용 · " + mark + " · 공유 금지   ";
+      wm.textContent = new Array(40).join(t); d.appendChild(wm);
+      c.insertBefore(d, c.querySelector(".src"));
+    }, function () { if (my !== seq) return; a.textContent = "연결하지 못했습니다"; b.disabled = false; });
   }
   function circ(x) { var n = +x; return n >= 1 && n <= 5 ? "①②③④⑤".charAt(n - 1) : String(x); }
   /* 그림은 하나씩 차례로(반 전체가 한꺼번에 열어도 서버가 밀리지 않게), 받자마자 캔버스에 그리고 원본 글자는 버린다 */
@@ -308,7 +316,14 @@
   window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc") recheck(); });
   window.addEventListener("pageshow", recheck);
   window.addEventListener("focus", recheck);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) recheck(); });
+  var lastVerify = Date.now();
+  function verify() {
+    if (tKey() || !me() || !document.querySelector("#list .item") || Date.now() - lastVerify < 30000) return;
+    lastVerify = Date.now(); var my = seq;
+    call({ action: "examList", unit: cur.unit }).then(function (j) { if (my === seq && j && j.need === "login") { reset(); paintWho(); if (ACC.logout) ACC.logout(); } }, function () {});
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { recheck(); verify(); } });
+  window.addEventListener("focus", verify);
 })();
 </script>
 </body>
