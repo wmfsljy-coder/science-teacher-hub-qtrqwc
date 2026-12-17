@@ -193,7 +193,10 @@
           call(body).then(function (j) {
             if (OUT) return;
             if (!j.ok) { pendingChip(null); lockAll(); return dialog(then, { sid: ns, name: nn, need: j.need || nd, err: j.error || "로그인하지 못했습니다" }); }
-            setAcc({ t: j.t, me: j.me, at: Date.now() }, keep); pullNow(true); setTimeout(loadClass, 800); if (then) then();
+            setAcc({ t: j.t, me: j.me, at: Date.now() }, keep);
+            /* 되돌린 기록이 있으면 단원 화면은 새로 고쳐 화면에 보이게 한다(안 그러면 화면의 옛 상태가 다음 저장 때 덮어쓴다) */
+            if (restoreHold(j.me && j.me.sid) && unitId()) { try { location.reload(); } catch (x) {} return; }
+            pullNow(true); setTimeout(loadClass, 800); if (then) then();
           }, function () { pendingChip(null); lockAll(); dialog(then, { sid: ns, name: nn, need: nd, err: "연결하지 못했습니다. 잠시 뒤 다시 해 보세요." }); });
         };
         [p1, p2].forEach(function (x) { if (x) x.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); }); });
@@ -254,7 +257,41 @@
      ① 못 보낸 기록·보내기 줄을 지금 로그인으로 마지막 한 번 보내고 ② 이 기기 로그인을 바로 지운 뒤(다른 탭도 storage 이벤트로 안다)
      ③ 서버에 다 올라간 단원 기록을 지우고 ④ 서버 로그아웃 답을 기다려(최대 8초) 새로 고친다.
      OUT 이 켜진 동안 늦게 온 accPull·accSync 답은 버린다(지운 기록을 되살리거나 로그인을 되돌리지 않게). 두 번 눌러도 한 번만 돈다. */
-  var OUT = false, OUTK = "sth-acc-out";
+  var OUT = false, OUTK = "sth-acc-out", HOLD = "sth-hold-";
+  /* 이 기기에 있는 단원 기록 열쇠('sth-단원', 내용이 {s, w} 꼴 — theme.js store()·review.js 가 쓰는 모양) */
+  function localUnits() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i); if (!k || k.indexOf("sth-") !== 0 || k.indexOf(SYNC) === 0 || k.indexOf(HOLD) === 0) continue;
+        var u = k.slice(4); if (!/^[\w-]{2,24}$/.test(u) || u === "acc" || u === "unit") continue;
+        var v = localStorage.getItem(k); if (!v || v.charAt(0) !== "{") continue;
+        var o = null; try { o = JSON.parse(v); } catch (x) { continue; }
+        if (o && typeof o === "object" && !Array.isArray(o) && ("s" in o || "w" in o)) out.push(u);
+      }
+    } catch (e) {}
+    return out;
+  }
+  /* 로그인할 때: 이 학번이 전에 못 보내고 따로 둔 기록을 되돌린다(이 기기에 그 단원 기록이 없을 때만). 60일 지난 몫은 버린다 */
+  function restoreHold(sid) {
+    try {
+      var now = Date.now();
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf(HOLD) !== 0) return; var h = get(localStorage, k); if (!h || !h.at || now - h.at > 60 * 864e5) localStorage.removeItem(k); });
+      if (!sid) return 0;
+      var H = get(localStorage, HOLD + sid), n0; if (!H || !H.u) return 0; n0 = Object.keys(H.u).length;
+      Object.keys(H.u).forEach(function (u) {
+        if (!/^[\w-]{2,24}$/.test(u)) { delete H.u[u]; return; }
+        var cur = localStorage.getItem("sth-" + u);
+        if (!cur) { localStorage.setItem("sth-" + u, H.u[u]); delete H.u[u]; return; }
+        /* 그사이 이 기기에 그 단원 기록(처음 상태 등)이 생겼으면 합친다 — 이 기기 것이 먼저, 따로 둔 것은 빈 칸만 채운다(pullNow 와 같은 규칙) */
+        try { var c = JSON.parse(cur), h = JSON.parse(H.u[u]); c.s = c.s || {}; c.w = c.w || {};
+          ["s", "w"].forEach(function (f) { Object.keys((h && h[f]) || {}).forEach(function (k) { if (!(k in c[f])) c[f][k] = h[f][k]; }); });
+          localStorage.setItem("sth-" + u, JSON.stringify(c)); delete H.u[u]; } catch (x) {}
+      });
+      if (Object.keys(H.u).length) put(localStorage, HOLD + sid, H); else localStorage.removeItem(HOLD + sid);
+      return n0 - Object.keys(H.u).length;
+    } catch (e) { return 0; }
+  }
   function tokHash(t) { var h = 2166136261; t = String(t || ""); for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
   /* 다른 탭에서 로그아웃(알림 sth-acc-out)하거나 공용 로그인(sth-acc)이 지워지거나 바뀌면, 이 탭이 보던 로그인(SEEN)을 기준으로 판단한다.
      알림보다 공용 로그인 삭제가 먼저 와도(acc() 가 이미 비어도) 이 탭은 잠그고 정리한다. 다른 학생의 새 로그인은 지우지 않는다. */
@@ -292,11 +329,24 @@
     if (OUT) return;
     var a = acc(); if (!a) { location.reload(); return; }
     OUT = true;
-    var t = a.t; flushAll(true);
+    var t = a.t, sid = a.me && a.me.sid, units = localUnits();
+    syncUnits().forEach(function (u) { if (units.indexOf(u) < 0) units.push(u); });
+    /* 지금 단원만이 아니라 이 기기에 있는 모든 단원 기록을 마지막으로 한 번 보낸다(기출 화면처럼 단원이 없는 화면에서 로그아웃해도) */
+    units.forEach(function (u) { flush(true, u); });
     try { localStorage.setItem(OUTK, JSON.stringify({ h: tokHash(t), at: Date.now() })); } catch (e) {}
     if (a.me && a.me.sid) { if (window.sthNet) window.sthNet.forgetUser("@" + a.me.sid, true); else forgetHere("@" + a.me.sid, t); }
     setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
-    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(SYNC) !== 0) return; var u = k.slice(SYNC.length), q = get(localStorage, k); if (q && q.raw === localStorage.getItem("sth-" + u)) { localStorage.removeItem("sth-" + u); localStorage.removeItem(k); } }); } catch (e) {}
+    /* 서버에 다 올라간 단원 기록은 지우고, 못 보낸 것은 이 학생 몫으로 따로 둔다 — 다음에 같은 학번으로 로그인하면 되돌리고,
+       다른 학생은 읽지도 이어받지도(자기 이름으로 보내지도) 않는다 */
+    try {
+      var hold = (sid && get(localStorage, HOLD + sid)) || { u: {} }; if (!hold.u) hold.u = {};
+      units.forEach(function (u) {
+        var raw = localStorage.getItem("sth-" + u), q = get(localStorage, SYNC + u);
+        if (raw && !(q && q.raw === raw)) { if (!sid) return; hold.u[u] = raw; }
+        localStorage.removeItem("sth-" + u); localStorage.removeItem(SYNC + u);
+      });
+      if (sid && Object.keys(hold.u).length) { hold.at = Date.now(); put(localStorage, HOLD + sid, hold); }
+    } catch (e) {}
     var fin = false;
     function done(ok) { if (fin) return; fin = true;
       if (!ok && !MOCK) { try { window.alert("이 기기에서는 로그아웃했지만 서버에 알리지 못했습니다. 인터넷이 연결된 뒤 선생님께 알려 주세요."); } catch (e) {} }
@@ -361,7 +411,7 @@
     var old = {}; try { old = prev.raw ? JSON.parse(prev.raw) : {}; } catch (e) {}
     var now = Date.now(), ch = diff(old.s, cur.s, "s.", [], now).concat(diff(old.w, cur.w, "w.", [], now));
     var body = { action: "accSync", t: A.t, unit: u, s: cur.s || {}, w: cur.w || {}, ch: ch }; lastSent = now;
-    if (keep === true && !MOCK && URL_ && navigator.sendBeacon) { try { navigator.sendBeacon(URL_, new Blob([JSON.stringify(body)], { type: "text/plain;charset=utf-8" })); put(localStorage, SYNC + u, { raw: raw, at: now }); } catch (e) {} return; }
+    if (keep === true && !MOCK && URL_ && navigator.sendBeacon) { try { if (navigator.sendBeacon(URL_, new Blob([JSON.stringify(body)], { type: "text/plain;charset=utf-8" }))) put(localStorage, SYNC + u, { raw: raw, at: now }); } catch (e) {} return; }
     call(body).then(function (j) {
       var C = acc(); if (OUT || !C || C.t !== A.t) return;   /* 로그아웃 중이거나 그사이 로그인이 바뀌었으면(다른 탭 포함) 이 답은 버린다 */
       if (j && j.ok) put(localStorage, SYNC + u, { raw: raw, at: j.at || now });
