@@ -93,12 +93,14 @@
 
   /* ---- 내 로그인 ---- */
   function acc() { return get(localStorage, KEY) || get(sessionStorage, KEY); }
+  var SEEN = null;   /* 이 탭이 마지막으로 보던 로그인 토큰 — 다른 탭의 변화와 견준다 */
   function setAcc(o, remember) {
-    var was = acc(), wt = was && was.t;
+    var was = acc(), wt = was && was.t; SEEN = (o && o.t) || null;
     put(localStorage, KEY, null); put(sessionStorage, KEY, null); if (o) put(remember ? localStorage : sessionStorage, KEY, o); paint();
     /* 로그인·로그아웃이 바뀌면 알린다 — 질문 게시판·돌려 읽기가 새로 고침 없이 바로 쓸 수 있게(qboard.js · peer.js) */
     if ((o && o.t) !== wt) { try { window.dispatchEvent(new CustomEvent("sth-login", { detail: !!o })); } catch (e) {} }
   }
+  SEEN = (acc() || {}).t || null;
   window.sthAccount = { me: function () { var a = acc(); return a && a.me; }, on: ON,
     /* 로그인한 학생을 반·이름으로 — 투표·돌려 읽기·질문 게시판이 쓴다. 이름은 '@학번', 서버는 토큰 t 로 확인한다 */
     ident: function (unit) { var a = acc(); if (!a || !a.me || !a.me.sid) return null; var c = classOfUnit(a.me, unit || unitId()); return c ? { cls: c, nick: "@" + a.me.sid, t: a.t } : null; },
@@ -254,13 +256,21 @@
      OUT 이 켜진 동안 늦게 온 accPull·accSync 답은 버린다(지운 기록을 되살리거나 로그인을 되돌리지 않게). 두 번 눌러도 한 번만 돈다. */
   var OUT = false, OUTK = "sth-acc-out";
   function tokHash(t) { var h = 2166136261; t = String(t || ""); for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
-  /* 다른 탭이 로그아웃을 알리면: 이 탭의 로그인이 같은 로그인일 때 이 탭 것도 지운다(sth-login 이벤트 → 기출 화면은 그림·해설을 지운다) */
+  /* 다른 탭에서 로그아웃(알림 sth-acc-out)하거나 공용 로그인(sth-acc)이 지워지거나 바뀌면, 이 탭이 보던 로그인(SEEN)을 기준으로 판단한다.
+     알림보다 공용 로그인 삭제가 먼저 와도(acc() 가 이미 비어도) 이 탭은 잠그고 정리한다. 다른 학생의 새 로그인은 지우지 않는다. */
   window.addEventListener("storage", function (e) {
-    if (e.key !== OUTK || !e.newValue) return;
-    var m = null; try { m = JSON.parse(e.newValue); } catch (x) {}
-    var a = acc(); if (!a || !m || m.h !== tokHash(a.t)) return;
-    setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null; lockAll();
-    /* 단원 화면은 새로 고쳐 화면에 남은 그 학생 기록을 지운다(기록 정리는 로그아웃한 탭이 이미 했다). 기출 화면은 sth-login 으로 스스로 지운다 */
+    if (e.key !== OUTK && e.key !== KEY && e.key !== null) return;
+    var was = SEEN, a = acc();
+    if (!was) { SEEN = a ? a.t : null; return; }
+    if (e.key === OUTK) {
+      var m = null; try { m = JSON.parse(e.newValue || "null"); } catch (x) {}
+      if (!m || m.h !== tokHash(was)) return;
+      if (a && a.t === was) setAcc(null);   /* 로그인 유지를 끈 탭(sessionStorage)의 같은 로그인도 지운다 */
+    } else if (a && a.t === was) return;     /* 이 탭이 보던 로그인이 그대로면 할 일 없음 */
+    SEEN = (acc() || {}).t || null;
+    if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
+    lockAll(); paint();
+    /* 단원 화면은 새로 고쳐 화면에 남은 앞 학생 기록을 지운다(기록 정리는 로그아웃한 탭이 이미 했다). 기출 화면은 storage·sth-login 으로 스스로 지운다 */
     if (unitId()) { try { location.reload(); } catch (x) {} }
   });
   /* theme.js(sthNet)를 싣지 않는 화면(수업용 기출 등)에서 로그아웃할 때도 sthNet.forgetUser 와 똑같이 정리한다:
