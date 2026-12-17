@@ -52,7 +52,7 @@ function examUnits_(r) { return String(r[1] || '').split(/[\s,]+/).filter(functi
 function examItem_(r) {
   return { id: String(r[0]), units: examUnits_(r), sec: cut_(r[2], 4), src: cut_(r[3], 80), no: +r[4] || 0,
     ans: r[5] === '' || r[5] == null ? null : cut_(r[5], 10), pts: +r[6] || null, topic: cut_(r[7], 40), w: +r[8] || 0, h: +r[9] || 0,
-    hidden: !!String(r[10] || '').trim(), ver: String(r[12] || '') };
+    hidden: r[10] != null && String(r[10]).trim() !== '', ver: String(r[12] || '') };
 }
 /** id 줄을 찾아 읽고, 읽은 줄의 id 가 정말 그 id 인지 다시 본다(그사이 다른 줄이 지워져 줄이 밀렸으면 한 번 더 찾는다). */
 function examRow_(sh, id, ncol) {

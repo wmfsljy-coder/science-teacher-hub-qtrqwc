@@ -113,6 +113,7 @@
     },
     /* 소단원 안 카드(교과서 실험·실제 자료)가 쓴다: 열어도 되는지, 안 되면 로그인 창 */
     need: function () { return !ON || TEACHER || !!acc(); },
+    logout: function () { logoutNow(); },
     login: function (then) { dialog(then); } };
 
   var CSS = false;
@@ -238,16 +239,27 @@
     var sync = get(localStorage, SYNC + unitId()), pend = pending();
     menu.appendChild(el("p", null, pend ? "⏳ 아직 보내지 못한 기록이 있습니다 — 연결되면 저절로 보냅니다." : (sync && sync.at ? "✓ 이 단원 기록 저장됨 (" + new Date(sync.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + ")" : "이 단원은 아직 기록이 없습니다.")));
     var b = el("button", "btn", "로그아웃"); b.type = "button";
-    b.addEventListener("click", function () {
-      var t = a.t; flushAll(true);
-      /* 이 학생 이름('@학번')으로 보내기 줄에 남은 것은 마지막으로 한 번 보내고, 줄·받아 둔 목록에서 지운다(다음 사람이 이어받지 않게) */
-      if (window.sthNet && a.me && a.me.sid) window.sthNet.forgetUser("@" + a.me.sid, true);
-      /* 함께 쓰는 기기: 서버에 다 올라간 단원 기록은 이 기기에서 지운다(다음 사람이 이어받지 않게). 못 보낸 것은 남긴다 */
-      try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(SYNC) !== 0) return; var u = k.slice(SYNC.length), q = get(localStorage, k); if (q && q.raw === localStorage.getItem("sth-" + u)) { localStorage.removeItem("sth-" + u); localStorage.removeItem(k); } }); } catch (e) {}
-      call({ action: "accLogout", t: t }).catch(function () {}); setAcc(null); menu.parentNode.removeChild(menu); menu = null; location.reload();
-    });
+    b.addEventListener("click", function () { b.disabled = true; b.textContent = "⏳ 로그아웃 중…"; logoutNow(); });
     menu.appendChild(b);
     document.body.appendChild(menu);
+  }
+
+  /* ---- 로그아웃(단원 화면 메뉴 · 수업용 기출 화면이 함께 쓴다) ----
+     함께 쓰는 기기에서 다음 학생이 앞 학생 기록을 이어받지 않게 정리하고, 서버 로그아웃 답을 기다린 뒤(최대 8초) 새로 고친다.
+     서버에 알리지 못했으면 이 기기에서만 로그아웃했다고 알린다. */
+  function logoutNow() {
+    var a = acc(); if (!a) { location.reload(); return; }
+    var t = a.t; flushAll(true);
+    /* 이 학생 이름('@학번')으로 보내기 줄에 남은 것은 마지막으로 한 번 보내고, 줄·받아 둔 목록에서 지운다(다음 사람이 이어받지 않게) */
+    if (window.sthNet && a.me && a.me.sid) window.sthNet.forgetUser("@" + a.me.sid, true);
+    /* 서버에 다 올라간 단원 기록은 이 기기에서 지운다(다음 사람이 이어받지 않게). 못 보낸 것은 남긴다 */
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(SYNC) !== 0) return; var u = k.slice(SYNC.length), q = get(localStorage, k); if (q && q.raw === localStorage.getItem("sth-" + u)) { localStorage.removeItem("sth-" + u); localStorage.removeItem(k); } }); } catch (e) {}
+    var fin = false;
+    function done(ok) { if (fin) return; fin = true; setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
+      if (!ok && !MOCK) { try { window.alert("이 기기에서는 로그아웃했지만 서버에 알리지 못했습니다. 인터넷이 연결된 뒤 선생님께 알려 주세요."); } catch (e) {} }
+      location.reload(); }
+    setTimeout(function () { done(false); }, 8000);
+    call({ action: "accLogout", t: t }).then(function (j) { done(!!(j && j.ok)); }, function () { done(false); });
   }
 
   /* ---- 문제 풀이 탭 잠금 ---- */

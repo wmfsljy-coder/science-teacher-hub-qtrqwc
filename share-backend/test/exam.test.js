@@ -153,5 +153,15 @@ t('[검수 4] 정한 과목(통합과학·지구과학·지구시스템과학) �
   const t1 = E.login('20101', '차카타');
   assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'gt-1-1' }).ok, false);
 });
+t('[재검수 A-2] 숨김 칸이 숫자 0·FALSE 여도 숨김으로 본다(빈칸만 보임)', () => {
+  for (const val of [0, false, '0', '숨김']) {
+    const E = setup(); E.put(ITEMS());
+    const sh = E.g.examSheet_(); const v = sh.getDataRange().getValues();
+    const r = v.findIndex((x) => x[0] === 'k2026-11-es1-07') + 1; sh.getRange(r, 11).setValue(val);
+    const t1 = E.login('20101', '차카타');
+    assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).items.length, 0, '목록 ' + JSON.stringify(val));
+    assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, '그림 ' + JSON.stringify(val));
+  }
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
