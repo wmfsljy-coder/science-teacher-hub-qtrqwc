@@ -58,7 +58,10 @@ const body = (m) => {
   if (!fs.existsSync(f)) { console.error("그림 파일이 없습니다: " + f + " — 그림 없이 넣지 않습니다"); process.exit(1); }
   const data = fs.readFileSync(f).toString("base64");
   return { id: m.id, unit: [m.unit, m.alt].filter((x) => UNIT.test(String(x || ""))).join(" "), sec: m.sec || "", src: `${m.exam} ${m.subject}`.trim(),
-    no: m.no, ans: m.ans == null ? null : String(m.ans), pts: m.pts || null, topic: m.topic || "", w: m.w || 0, h: m.h || 0, data };
+    no: m.no, ans: m.ans == null ? null : String(m.ans), pts: m.pts || null, topic: m.topic || "", w: m.w || 0, h: m.h || 0,
+    /* 해설(공식 정답 및 해설을 그대로 옮긴 것) — 로그인한 수업 반 학생이 '정답·해설 보기'를 누를 때만 보인다 */
+    aim: String(m.aim || ""), expl: String(m.expl || ""), explSrc: String(m.explSrc || ""),
+    explUrl: /^https:\/\//.test(String(m.explUrl || "")) ? String(m.explUrl) : "", data };
 };
 let sent = 0, bytes = 0;
 for (let i = 0; i < items.length; ) {

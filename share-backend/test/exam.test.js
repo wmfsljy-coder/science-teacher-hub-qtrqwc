@@ -163,5 +163,45 @@ t('[재검수 A-2] 숨김 칸이 숫자 0·FALSE 여도 숨김으로 본다(빈�
     assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, '그림 ' + JSON.stringify(val));
   }
 });
+t('[해설] 해설은 목록에 싣지 않고(있다는 표시만), 누를 때 examAns 로 그 과목 학생에게만 준다', () => {
+  const E = setup();
+  const it = { ...ITEMS()[0], aim: '방사성 동위 원소의 반감기 이해하기', expl: '첫 문단 설명이다.\n\n둘째   문단 ㄱ. 옳다.\nㄴ. 틀리다.', explSrc: 'EBS 정답 및 해설', explUrl: 'https://www.ebsi.co.kr/ebs/xip/xipc/previousPaperList.ebs' };
+  assert.strictEqual(E.put([it, ITEMS()[2]]).ok, true);
+  const t1 = E.login('20101', '차카타');
+  const l = E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' });
+  assert.strictEqual(l.items[0].ex, 1); assert.ok(!('expl' in l.items[0]) && !('aim' in l.items[0]), '목록에는 해설 글 없음');
+  const a = E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' });
+  assert.strictEqual(a.ok, true); assert.strictEqual(a.aim, it.aim); assert.strictEqual(a.expl, '첫 문단 설명이다.\n\n둘째 문단 ㄱ. 옳다.\nㄴ. 틀리다.', '문단은 남고 겹친 공백만 줄어듦');
+  assert.strictEqual(a.explSrc, 'EBS 정답 및 해설'); assert.strictEqual(a.explUrl, it.explUrl); assert.strictEqual(a.ans, '3');
+  assert.strictEqual(E.post({ action: 'examAns', id: 'k2026-11-es1-07' }).ok, false, '로그인 안 함');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'g2025-09-is-12' }).ok, false, '다른 과목');
+  const t3 = E.login('10301', '가나다');
+  const l3 = E.post({ action: 'examList', t: t3, unit: 'is2-1-1' });
+  assert.ok(!l3.items[0].ex, '해설 없는 문항은 표시 없음');
+  assert.strictEqual(E.post({ action: 'examAns', t: t3, id: 'g2025-09-is-12' }).expl, '');
+  const sh = E.g.examSheet_(); const v = sh.getDataRange().getValues();
+  sh.getRange(v.findIndex((x) => x[0] === 'k2026-11-es1-07') + 1, 11).setValue('숨김');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false, '숨긴 문항의 해설도 안 나감');
+  assert.strictEqual(E.post({ action: 'examAns', key: E.tk, id: 'k2026-11-es1-07' }).ok, true, '선생님은 봄');
+});
+t('[해설] 형식 검사: 너무 긴 해설·https 아닌 주소는 받지 않고, 해설 칸도 수식이 되지 않는다', () => {
+  const E = setup();
+  assert.strictEqual(E.put([{ ...ITEMS()[0], expl: 'ㄱ'.repeat(3001) }]).ok, false);
+  assert.strictEqual(E.put([{ ...ITEMS()[0], explUrl: 'javascript:alert(1)' }]).ok, false);
+  const before = E.g.__ss.formulas.length;
+  assert.strictEqual(E.put([{ ...ITEMS()[0], aim: '=1+1', expl: '=IMPORTXML("http://x")', explSrc: '@x' }]).ok, true);
+  assert.strictEqual(E.g.__ss.formulas.length, before);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).expl, '=IMPORTXML("http://x")');
+});
+t('[재검수 A-6] 단원은 겹친 것을 빼고 6개까지만, 넘으면 그림도 쓰지 않는다', () => {
+  const E = setup();
+  const many = ['eshs-1-1', 'eshs-1-2', 'eshs-2-1', 'eshs-2-2', 'eshs-3-1', 'eshs-3-2', 'esys-1-1'].join(' ');
+  assert.strictEqual(E.put([{ ...ITEMS()[0], unit: many }]).ok, false);
+  assert.strictEqual(E.g.examImgSheet_().getDataRange().getValues().length, 1, '그림 줄도 안 생김');
+  assert.strictEqual(E.put([{ ...ITEMS()[0], unit: Array(200).fill('eshs-2-1').join(' ') }]).ok, true, '겹친 것은 하나로');
+  const v = E.g.examSheet_().getDataRange().getValues();
+  assert.strictEqual(v[1][1], 'eshs-2-1');
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

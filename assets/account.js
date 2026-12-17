@@ -231,6 +231,7 @@
     if (label) { chip.classList.add("in"); chip.textContent = "⏳ " + label + " 확인 중"; } else paint();
   }
   function toggleMenu() {
+    if (OUT) return;   /* 로그아웃 중에는 메뉴·로그인 창을 열지 않는다 */
     var a = acc();
     if (!a) return dialog();
     if (menu) { menu.parentNode.removeChild(menu); menu = null; return; }
@@ -245,23 +246,41 @@
   }
 
   /* ---- 로그아웃(단원 화면 메뉴 · 수업용 기출 화면이 함께 쓴다) ----
-     함께 쓰는 기기에서 다음 학생이 앞 학생 기록을 이어받지 않게 정리하고, 서버 로그아웃 답을 기다린 뒤(최대 8초) 새로 고친다.
-     서버에 알리지 못했으면 이 기기에서만 로그아웃했다고 알린다. */
+     함께 쓰는 기기에서 다음 학생이 앞 학생 기록을 이어받지 않게 정리한다. 순서:
+     ① 못 보낸 기록·보내기 줄을 지금 로그인으로 마지막 한 번 보내고 ② 이 기기 로그인을 바로 지운 뒤(다른 탭도 storage 이벤트로 안다)
+     ③ 서버에 다 올라간 단원 기록을 지우고 ④ 서버 로그아웃 답을 기다려(최대 8초) 새로 고친다.
+     OUT 이 켜진 동안 늦게 온 accPull·accSync 답은 버린다(지운 기록을 되살리거나 로그인을 되돌리지 않게). 두 번 눌러도 한 번만 돈다. */
+  var OUT = false;
+  /* theme.js(sthNet)를 싣지 않는 화면(수업용 기출 등)에서 로그아웃할 때도 sthNet.forgetUser 와 똑같이 정리한다:
+     이 학생 이름으로 보내기 줄(sth-outbox)에 남은 것은 마지막으로 한 번 보내고(sendBeacon) 줄·상태·받아 둔 목록에서 지운다. */
+  function forgetHere(nick, tok) {
+    try {
+      var Q = get(localStorage, "sth-outbox") || {}, S = get(localStorage, "sth-outbox-st") || {}, idx = get(localStorage, "sth-netc-idx") || {};
+      Object.keys(Q).forEach(function (k) {
+        if (!Q[k] || !Q[k].b || Q[k].b.nick !== nick) return;
+        if (URL_ && !MOCK && tok && navigator.sendBeacon) { try { var b = JSON.parse(JSON.stringify(Q[k].b)); if ("t" in b) b.t = tok; navigator.sendBeacon(URL_, new Blob([JSON.stringify(b)], { type: "text/plain;charset=utf-8" })); } catch (e) {} }
+        delete Q[k]; delete S[k];
+      });
+      put(localStorage, "sth-outbox", Q); put(localStorage, "sth-outbox-st", S);
+      Object.keys(idx).forEach(function (ck) { if (ck.split("|").indexOf(nick) >= 0) { localStorage.removeItem("sth-netc-" + ck); delete idx[ck]; } });
+      put(localStorage, "sth-netc-idx", idx);
+    } catch (e) {}
+  }
   function logoutNow() {
+    if (OUT) return;
     var a = acc(); if (!a) { location.reload(); return; }
+    OUT = true;
     var t = a.t; flushAll(true);
-    /* 이 학생 이름('@학번')으로 보내기 줄에 남은 것은 마지막으로 한 번 보내고, 줄·받아 둔 목록에서 지운다(다음 사람이 이어받지 않게) */
-    if (window.sthNet && a.me && a.me.sid) window.sthNet.forgetUser("@" + a.me.sid, true);
-    /* 서버에 다 올라간 단원 기록은 이 기기에서 지운다(다음 사람이 이어받지 않게). 못 보낸 것은 남긴다 */
+    if (a.me && a.me.sid) { if (window.sthNet) window.sthNet.forgetUser("@" + a.me.sid, true); else forgetHere("@" + a.me.sid, t); }
+    setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(SYNC) !== 0) return; var u = k.slice(SYNC.length), q = get(localStorage, k); if (q && q.raw === localStorage.getItem("sth-" + u)) { localStorage.removeItem("sth-" + u); localStorage.removeItem(k); } }); } catch (e) {}
     var fin = false;
-    function done(ok) { if (fin) return; fin = true; setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
+    function done(ok) { if (fin) return; fin = true;
       if (!ok && !MOCK) { try { window.alert("이 기기에서는 로그아웃했지만 서버에 알리지 못했습니다. 인터넷이 연결된 뒤 선생님께 알려 주세요."); } catch (e) {} }
       location.reload(); }
     setTimeout(function () { done(false); }, 8000);
     call({ action: "accLogout", t: t }).then(function (j) { done(!!(j && j.ok)); }, function () { done(false); });
   }
-
   /* ---- 문제 풀이 탭 잠금 ---- */
   function tabsToLock() {
     var out = [];
@@ -321,6 +340,7 @@
     var body = { action: "accSync", t: A.t, unit: u, s: cur.s || {}, w: cur.w || {}, ch: ch }; lastSent = now;
     if (keep === true && !MOCK && URL_ && navigator.sendBeacon) { try { navigator.sendBeacon(URL_, new Blob([JSON.stringify(body)], { type: "text/plain;charset=utf-8" })); put(localStorage, SYNC + u, { raw: raw, at: now }); } catch (e) {} return; }
     call(body).then(function (j) {
+      if (OUT) return;   /* 로그아웃 중에 온 답은 버린다 */
       if (j && j.ok) put(localStorage, SYNC + u, { raw: raw, at: j.at || now });
       else if (j && j.relogin) { setAcc(null); lockAll(); }
     }, function () { /* 연결 안 됨 — 다음 저장·30초 뒤·다시 연결될 때 보낸다 */ });
@@ -337,6 +357,7 @@
     var flag = "sth-accpulled-" + u; try { if (!fromLogin && sessionStorage.getItem(flag)) { if (canSend() && pending()) flushAll(); return; } sessionStorage.setItem(flag, "1"); } catch (e) {}
     var list = syncUnits();
     call({ action: "accPull", t: A.t, units: list }).then(function (j) {
+      if (OUT || !acc()) return;   /* 그사이 로그아웃했으면 받은 기록을 쓰지 않는다 */
       if (!j || !j.ok) { if (j && j.relogin) { setAcc(null); lockAll(); } return; }
       if (j.me) { A.me = j.me; setAcc(A, !!get(localStorage, KEY)); }
       var reload = false;

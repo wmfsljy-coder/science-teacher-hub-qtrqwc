@@ -35,6 +35,9 @@
   .item canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #fff; pointer-events: none; }
   .item .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .item .ans { font-size: 17px; font-weight: 800; color: var(--teal-700); }
+.item .expl { margin: 10px 0 4px; padding: 12px 14px; border-radius: 12px; background: #f4f9fb; border: 1px solid var(--line); }
+.item .expl .aim { margin: 0 0 6px; font-weight: 800; color: #12203a; }
+.item .expl .body { margin: 0 0 6px; white-space: pre-line; line-height: 1.7; font-size: 16px; }
   .item .src { font-size: 13px; color: var(--mist); line-height: 1.6; margin-top: 8px; }
   .item.hid { opacity: .6; }
   .pub li { margin: 6px 0; font-size: 15px; line-height: 1.6; }
@@ -105,7 +108,8 @@
   function fake(b) {
     if (!b.key && !b.t) return { ok: false, need: "login", error: "로그인해야 볼 수 있습니다" };
     if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.key ? "선생님" : (me() || {}).sid, items: [1, 2].map(function (n) {
-      return { id: "mock-" + b.unit + "-" + n, sec: "0" + n, src: "연습용 시험지 (실제 문항 아님)", no: n, ans: String(n + 1), pts: 2, topic: "연습 문항 " + n, w: 900, h: 420 }; }) };
+      return { id: "mock-" + b.unit + "-" + n, sec: "0" + n, src: "연습용 시험지 (실제 문항 아님)", no: n, ans: String(n + 1), pts: 2, topic: "연습 문항 " + n, w: 900, h: 420, ex: n === 1 }; }) };
+    if (b.action === "examAns") return { ok: true, id: b.id, aim: "연습용 출제 의도", expl: "연습용 해설입니다.\n둘째 문단: 실제 해설은 로그인한 수업 반 학생에게만 보입니다.", explSrc: "연습용 출처", explUrl: "https://www.ebsi.co.kr/" };
     if (b.action === "examImg") { var c = document.createElement("canvas"); c.width = 900; c.height = 420; var g = c.getContext("2d");
       g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 420); g.fillStyle = "#12203a"; g.font = "bold 34px sans-serif"; g.fillText("연습용 문항 그림", 40, 80);
       g.font = "24px sans-serif"; g.fillText("미리보기에서는 실제 기출을 보여 주지 않습니다.", 40, 140); g.strokeStyle = "#3db7e8"; g.lineWidth = 4; g.strokeRect(40, 180, 820, 200);
@@ -211,10 +215,15 @@
     var box = $("list"), my = ++seq; box.innerHTML = ""; box.appendChild(el("h2", null, "기출 문항"));
     if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 로그인한 수업 반 학생만 볼 수 있어요."); return; }
     var wait = el("p", "msg", "⏳ 불러오는 중…"); box.appendChild(wait);
+    var byKey = !!tKey();
     call({ action: "examList", unit: cur.unit }).then(function (j) {
       if (my !== seq) return; wait.remove();
       if (!j || !j.ok) {
-        if (j && /로그인/.test(j.error || "")) { try { localStorage.removeItem("sth-acc"); sessionStorage.removeItem("sth-acc"); } catch (e) {} paintWho(); }
+        if (j && j.need === "login") {
+          /* 교사 열쇠가 틀렸으면 열쇠만 잊는다(학생 로그인은 그대로). 학생 토큰이 끝났으면 공통 로그아웃으로 정리한다 */
+          if (byKey) { try { sessionStorage.removeItem(KEYS); } catch (e) {} paintWho(); box.appendChild(el("p", "err", "교사 열쇠가 맞지 않습니다. 다시 넣어 주세요.")); paintPublic(box, ""); return; }
+          if (me() && ACC.logout) { box.appendChild(el("p", "err", "로그인이 끝났습니다. 다시 로그인해 주세요.")); ACC.logout(); return; }
+        }
         box.appendChild(el("p", "err", (j && j.error) || "불러오지 못했습니다")); paintPublic(box, ""); return;
       }
       if (!j.items.length) { box.appendChild(el("p", "msg", "이 단원에 넣은 문항이 아직 없습니다.")); return; }
@@ -234,12 +243,23 @@
     var g = cv.getContext("2d"); g.fillStyle = "#f4f9fb"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#5c7086"; g.font = "24px sans-serif"; g.fillText("⏳ 문항 그림을 불러오는 중…", 30, 50);
     c.appendChild(cv);
     var f = el("div", "foot");
-    var b = el("button", "big small", "정답 보기"); b.type = "button"; var a = el("span", "ans");
-    b.onclick = function () { a.textContent = it.ans == null ? "정답 정보 없음" : "정답 " + circ(it.ans) + (it.pts ? " (" + it.pts + "점)" : ""); b.remove(); };
+    var b = el("button", "big small", it.ex ? "정답·해설 보기" : "정답 보기"); b.type = "button"; var a = el("span", "ans");
+    b.onclick = function () { a.textContent = it.ans == null ? "정답 정보 없음" : "정답 " + circ(it.ans) + (it.pts ? " (" + it.pts + "점)" : ""); b.remove(); if (it.ex) explain(c, it.id); };
     f.appendChild(b); f.appendChild(a); c.appendChild(f);
     c.appendChild(el("p", "src", "출처: " + it.src + " " + it.no + "번 · 학교 수업 목적(저작권법 제25조)으로만 제공 · 복제·배포·게시 금지 · 보는 사람: " + mark));
     c._cv = cv;
     return c;
+  }
+  /* 해설은 누를 때 한 문항씩 받는다(목록에는 해설이 있는지만 온다). 서버 글은 모두 textContent 로만 넣는다 */
+  function explain(c, id) {
+    var my = seq, d = el("div", "expl"); d.appendChild(el("p", "msg", "⏳ 해설을 불러오는 중…")); c.insertBefore(d, c.querySelector(".src"));
+    call({ action: "examAns", id: id }).then(function (j) {
+      if (my !== seq) return; d.innerHTML = "";
+      if (!j || !j.ok) { d.appendChild(el("p", "err", (j && j.error) || "해설을 받지 못했습니다")); return; }
+      if (j.aim) d.appendChild(el("p", "aim", "출제 의도 · " + j.aim));
+      if (j.expl) d.appendChild(el("p", "body", j.expl)); else d.appendChild(el("p", "msg", "이 문항은 해설이 아직 없습니다."));
+      if (j.explSrc) { var s = el("p", "msg", "해설 출처: " + j.explSrc + " "); if (official(j.explUrl)) { var l = el("a", null, "원문"); l.href = j.explUrl; l.target = "_blank"; l.rel = "noopener"; s.appendChild(l); } d.appendChild(s); }
+    }, function () { if (my !== seq) return; d.innerHTML = ""; d.appendChild(el("p", "err", "연결하지 못했습니다")); });
   }
   function circ(x) { var n = +x; return n >= 1 && n <= 5 ? "①②③④⑤".charAt(n - 1) : String(x); }
   /* 그림은 하나씩 차례로(반 전체가 한꺼번에 열어도 서버가 밀리지 않게), 받자마자 캔버스에 그리고 원본 글자는 버린다 */
@@ -280,7 +300,15 @@
   try { var c0 = JSON.parse(sessionStorage.getItem("sth-exam-cur") || "null"); if (c0 && c0.subj) cur = c0; } catch (e) {}
   var q = /[?&]u=([a-z0-9-]{3,20})/.exec(location.search); if (q) { cur.unit = q[1]; SUBJ.forEach(function (s) { if (unitsOf(s).some(function (u) { return u.id === q[1]; })) cur.subj = s.k; }); }
   paintWho(); paintSubjects(); paintUnits(); if (cur.unit) loadList();
-  window.addEventListener("sth-login", function () { paintWho(); reset(); reload(); });
+  /* 로그인이 바뀌면(이 탭·다른 탭에서 로그아웃·다른 학생 로그인) 화면의 문항 그림·학번을 바로 지우고 다시 연다.
+     다른 탭의 변화는 storage 이벤트로, 잠자던 탭·뒤로 가기로 돌아온 화면은 pageshow·visibilitychange·focus 에서 다시 확인한다. */
+  var lastTok = token();
+  function recheck() { var nt = token(); if (nt === lastTok) return; lastTok = nt; paintWho(); reset(); reload(); }
+  window.addEventListener("sth-login", function () { lastTok = token(); paintWho(); reset(); reload(); });
+  window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc") recheck(); });
+  window.addEventListener("pageshow", recheck);
+  window.addEventListener("focus", recheck);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) recheck(); });
 })();
 </script>
 </body>

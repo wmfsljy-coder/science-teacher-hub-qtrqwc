@@ -11,6 +11,7 @@
  *  (2학년 수업 반 '2-지구과학…'·'2-지구시스템…' 으로 확인, accounts.gs classOfUnit_). 다른 과목은 넣지도 보내지도 않는다.
  *
  *  시트 '기출'     : id | 단원(공백으로 여러 개) | 소단원 | 출처 | 번호 | 정답 | 배점 | 핵심 | 너비 | 높이 | 숨김 | 넣은 날 | 판
+ *                    | 출제 의도 | 해설 | 해설 출처 | 해설 주소   (해설은 시험 기관·EBS 의 공식 정답 및 해설을 그대로 옮긴 것)
  *                    '숨김' 칸에 아무 글자나 적으면 학생에게 보이지 않는다(선생님은 보임). '판'은 넣을 때마다 새로 정하는 글자.
  *  시트 '기출그림' : id | 판 | 조각 수 | 조각1 … 조각8   (webp 를 base64 로 4만 자씩. 수식으로 읽히지 않게 조각 앞에 'x')
  *                    그림은 '기출' 줄과 '판'이 같을 때만 보낸다 — 넣는 도중이거나 어긋나 있으면 보내지 않는다.
@@ -18,14 +19,15 @@
  *  요청(POST, action 이 exam 으로 시작 — Code.gs doPost 가 넘긴다):
  *   examList {t | key, unit}          → 그 단원 문항 목록(그림 없이)
  *   examImg  {t | key, id}            → 그림 한 장(data URL)
- *   examPut  {key, admin, items:[…]}  → 넣기·덮어쓰기(관리 열쇠). 항목: {id, unit, sec, src, no, ans, pts, topic, w, h, data(base64 webp, 꼭 있어야 함)}
+ *   examAns  {t | key, id}            → 그 문항의 출제 의도·해설·해설 출처(학생이 '정답·해설 보기'를 누를 때만)
+ *   examPut  {key, admin, items:[…]}  → 넣기·덮어쓰기(관리 열쇠). 항목: {id, unit, sec, src, no, ans, pts, topic, w, h, aim, expl, explSrc, explUrl, data(base64 webp, 꼭 있어야 함)}
  *   examDel  {key, admin, ids:[…]}    → 지우기(관리 열쇠)
  */
-var EXAM = '기출', EXAMIMG = '기출그림', EXAM_CHUNK = 40000, EXAM_MAXCHUNK = 8, EXAM_COLS = 13, EXAMIMG_COLS = 3 + EXAM_MAXCHUNK;
+var EXAM = '기출', EXAMIMG = '기출그림', EXAM_CHUNK = 40000, EXAM_MAXCHUNK = 8, EXAM_COLS = 17, EXAM_MAXUNITS = 6, EXAM_EXPL = 3000, EXAMIMG_COLS = 3 + EXAM_MAXCHUNK;
 var EXAM_ID = /^[a-z0-9][a-z0-9-]{2,39}$/, EXAM_UNIT = /^(is[12]-[1-3]-[1-3]|eshs-[1-3]-[1-2]|esys-[12]-[12])$/;
 var EXAM_DENY = '이 단원 기출은 이 과목 수업을 듣는 학생만 볼 수 있습니다.';
 
-function examSheet_() { return accSheet_(EXAM, ['id', '단원', '소단원', '출처', '번호', '정답', '배점', '핵심', '너비', '높이', '숨김', '넣은 날', '판']); }
+function examSheet_() { return accSheet_(EXAM, ['id', '단원', '소단원', '출처', '번호', '정답', '배점', '핵심', '너비', '높이', '숨김', '넣은 날', '판', '출제 의도', '해설', '해설 출처', '해설 주소']); }
 function examImgSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(EXAMIMG);
   if (!sh) {
@@ -52,7 +54,19 @@ function examUnits_(r) { return String(r[1] || '').split(/[\s,]+/).filter(functi
 function examItem_(r) {
   return { id: String(r[0]), units: examUnits_(r), sec: cut_(r[2], 4), src: cut_(r[3], 80), no: +r[4] || 0,
     ans: r[5] === '' || r[5] == null ? null : cut_(r[5], 10), pts: +r[6] || null, topic: cut_(r[7], 40), w: +r[8] || 0, h: +r[9] || 0,
-    hidden: r[10] != null && String(r[10]).trim() !== '', ver: String(r[12] || '') };
+    hidden: r[10] != null && String(r[10]).trim() !== '', ver: String(r[12] || ''),
+    aim: cut_(r[13], 200), expl: examText_(r[14], EXAM_EXPL), explSrc: cut_(r[15], 100), explUrl: cut_(r[16], 300) };
+}
+/** 해설 글 — 문단(줄바꿈)은 남기고 줄 안의 겹친 공백만 줄인다 */
+function examText_(s, n) {
+  return String(s == null ? '' : s).replace(/\r\n?/g, '\n').split('\n').map(function (l) { return l.replace(/[ \t\u00a0]+/g, ' ').trim(); })
+    .join('\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, n);
+}
+/** 단원 칸 — 형식이 맞는 것만, 겹친 것 빼고, 최대 EXAM_MAXUNITS 개 */
+function examUnitList_(s) {
+  var out = [];
+  String(s || '').split(/[\s,]+/).forEach(function (u) { if (u && out.indexOf(u) < 0) out.push(u); });
+  return out;
 }
 /** id 줄을 찾아 읽고, 읽은 줄의 id 가 정말 그 id 인지 다시 본다(그사이 다른 줄이 지워져 줄이 밀렸으면 한 번 더 찾는다). */
 function examRow_(sh, id, ncol) {
@@ -70,7 +84,7 @@ function exam_(d) {
     if (!isAdmin_(d)) return { ok: false, error: ADMIN_ERR };
     return a === 'examPut' ? examPut_(d.items) : examDel_(d.ids);
   }
-  if (a !== 'examList' && a !== 'examImg') return { ok: false, error: '모르는 요청' };
+  if (a !== 'examList' && a !== 'examImg' && a !== 'examAns') return { ok: false, error: '모르는 요청' };
   var who = examWho_(d);
   if (!who) return { ok: false, need: 'login', error: '로그인해야 볼 수 있습니다' };
   if (!who.teacher && !hit_('exq:' + who.sid, 600, 3600)) return { ok: false, error: '잠시 뒤 다시 열어 주세요' };
@@ -84,6 +98,7 @@ function exam_(d) {
       return EXAM_ID.test(it.id) && it.units.indexOf(unit) >= 0 && (who.teacher || !it.hidden);
     }).map(function (it) {
       var o = { id: it.id, sec: it.sec, src: it.src, no: it.no, ans: it.ans, pts: it.pts, topic: it.topic, w: it.w, h: it.h };
+      if (it.expl || it.aim) o.ex = 1;   /* 해설 글은 목록에 싣지 않는다 — 누를 때 examAns 로 */
       if (who.teacher) o.hidden = it.hidden;
       return o;
     });
@@ -91,7 +106,7 @@ function exam_(d) {
     return { ok: true, unit: unit, items: items, mark: who.teacher ? '선생님' : who.sid };
   }
 
-  /* examImg — 권한은 '기출' 줄(단원·숨김)로 보고, 그림은 그 줄과 '판'이 같은 것만 보낸다. 캐시 열쇠에도 판을 넣는다. */
+  /* examImg·examAns — 권한은 '기출' 줄(단원·숨김)로 보고, 그림은 그 줄과 '판'이 같은 것만 보낸다. 캐시 열쇠에도 판을 넣는다. */
   var id = String(d.id || '');
   if (!EXAM_ID.test(id)) return { ok: false, error: '문항이 없습니다' };
   var hit = examRow_(examSheet_(), id, EXAM_COLS);
@@ -100,6 +115,10 @@ function exam_(d) {
   if (!who.teacher) {
     if (it.hidden) return { ok: false, error: '문항이 없습니다' };
     if (!it.units.some(function (u) { return examCan_(who, u); })) return { ok: false, error: EXAM_DENY };
+  }
+  if (a === 'examAns') {
+    return { ok: true, id: id, ans: it.ans, pts: it.pts, aim: it.aim, expl: it.expl, explSrc: it.explSrc,
+      explUrl: /^https:\/\/[^\s"'<>]+$/.test(it.explUrl) ? it.explUrl : '' };
   }
   var img = it.ver ? examImgGet_(id, it.ver) : '';
   if (!img) return { ok: false, error: '그림을 아직 받을 수 없습니다. 잠시 뒤 다시 열어 주세요' };
@@ -121,9 +140,11 @@ function examPut_(items) {
   if (!Array.isArray(items) || !items.length || items.length > 40) return { ok: false, error: '한 번에 1~40개씩 보내 주세요' };
   var bad = [];
   items.forEach(function (it, i) {
-    var units = it ? String(it.unit || '').split(/[\s,]+/).filter(String) : [];
+    var units = it ? examUnitList_(it.unit) : [];
     if (!it || !EXAM_ID.test(String(it.id || ''))) bad.push(i + ': id');
-    else if (!units.length || !units.every(function (u) { return EXAM_UNIT.test(u); })) bad.push(it.id + ': 단원');
+    else if (!units.length || units.length > EXAM_MAXUNITS || !units.every(function (u) { return EXAM_UNIT.test(u); })) bad.push(it.id + ': 단원');
+    else if (String(it.expl || '').length > EXAM_EXPL || String(it.aim || '').length > 200) bad.push(it.id + ': 해설 길이');
+    else if (it.explUrl && !/^https:\/\/[^\s"'<>]{1,290}$/.test(String(it.explUrl))) bad.push(it.id + ': 해설 주소');
     else if (!/^[A-Za-z0-9+/]+=*$/.test(String(it.data || '')) || String(it.data).length > EXAM_CHUNK * EXAM_MAXCHUNK) bad.push(it.id + ': 그림');
   });
   if (bad.length) return { ok: false, error: '형식이 맞지 않습니다(그림은 꼭 함께 보내야 합니다)', bad: bad };
@@ -131,7 +152,7 @@ function examPut_(items) {
   try {
     var sh = examSheet_(), ish = examImgSheet_(), now = new Date(), put = 0;
     items.forEach(function (it) {
-      var id = String(it.id), units = String(it.unit || '').split(/[\s,]+/).filter(String).join(' ');
+      var id = String(it.id), units = examUnitList_(it.unit).join(' ');
       var ver = 'v' + now.getTime().toString(36) + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
       /* 1) 그림 줄을 새 판으로 먼저 쓰고 2) 그다음 '기출' 줄의 판을 바꾼다 — 그 사이에는 판이 달라 아무것도 보내지 않는다 */
       var s = String(it.data), parts = [];
@@ -141,7 +162,8 @@ function examPut_(items) {
       if (ih) ish.getRange(ih.row, 1, 1, EXAMIMG_COLS).setValues([irow]); else ish.appendRow(irow);
       /* 글 칸은 모두 글자로(앞에 ' ) — 출처·핵심이 = + - @ 로 시작해도 수식이 되지 않게 */
       var row = [id, units, "'" + cut_(it.sec, 4), "'" + cut_(it.src, 80), +it.no || '', it.ans == null ? '' : "'" + cut_(it.ans, 10),
-        +it.pts || '', "'" + cut_(it.topic, 40), +it.w || '', +it.h || '', '', now, ver];
+        +it.pts || '', "'" + cut_(it.topic, 40), +it.w || '', +it.h || '', '', now, ver,
+        "'" + cut_(it.aim, 200), "'" + examText_(it.expl, EXAM_EXPL), "'" + cut_(it.explSrc, 100), "'" + cut_(it.explUrl, 300)];
       var mh = examRow_(sh, id, EXAM_COLS);
       if (mh) { row[10] = mh.v[10]; sh.getRange(mh.row, 1, 1, EXAM_COLS).setValues([row]); }   /* 숨김은 선생님이 정한 대로 둔다 */
       else sh.appendRow(row);
