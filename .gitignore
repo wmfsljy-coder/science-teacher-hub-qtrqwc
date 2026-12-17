@@ -2,7 +2,10 @@
 .clasprc.json
 
 # 수업용 기출 문항 그림은 공개 저장소에 두지 않는다(비공개 드라이브 → 시트만)
-exam/*.webp
-exam/*.png
-exam/*.jpg
-exam/*.pdf
+exam/**/*.webp
+exam/**/*.avif
+exam/**/*.gif
+exam/**/*.jpeg
+exam/**/*.png
+exam/**/*.jpg
+exam/**/*.pdf

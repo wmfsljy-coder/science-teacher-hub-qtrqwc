@@ -125,8 +125,14 @@
     if (m) {
       w.appendChild(el("span", "me", "👤 " + m.sid + " " + m.name));
       var o = el("button", "big small", "로그아웃"); o.type = "button";
-      o.onclick = function () { var t = token(); if (window.sthAccCall && t) window.sthAccCall({ action: "accLogout", t: t }).catch(function () {});
-        try { localStorage.removeItem("sth-acc"); sessionStorage.removeItem("sth-acc"); } catch (e) {} location.reload(); };
+      o.onclick = function () {
+        var t = token(); o.disabled = true; o.textContent = "⏳ 로그아웃 중…";
+        function done(ok) { try { localStorage.removeItem("sth-acc"); sessionStorage.removeItem("sth-acc"); } catch (e) {}
+          if (!ok) window.alert("이 기기에서는 로그아웃했지만 서버에 알리지 못했습니다. 연결된 뒤 단원 화면에서 다시 로그인·로그아웃하거나 선생님께 알려 주세요.");
+          location.reload(); }
+        if (!window.sthAccCall || !t || MOCK) return done(true);
+        window.sthAccCall({ action: "accLogout", t: t }).then(function (j) { done(!!(j && j.ok)); }, function () { done(false); });
+      };
       w.appendChild(o);
     } else {
       var b = el("button", "big primary", "👤 학번·이름·PIN 으로 로그인"); b.type = "button";
@@ -181,12 +187,15 @@
       var ul = el("ul", "pub");
       rows.forEach(function (r) {
         var li = el("li"); li.appendChild(document.createTextNode(r.src + " " + r.no + "번" + (r.topic ? " — " + r.topic : "") + " "));
-        if (/^https:\/\/[^\s"'<>]+$/.test(String(r.url || ""))) { var a = el("a", null, "원문"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); }
+        if (official(r.url)) { var a = el("a", null, "원문"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); }
         ul.appendChild(li);
       });
       box.appendChild(ul);
     });
   }
+
+  /* 공개 색인의 원문 주소는 공식 기관(평가원·EBSi·시도교육청) https 주소만 링크한다 */
+  function official(u) { try { var x = new URL(String(u || "")); return x.protocol === "https:" && !x.username && !x.password && /^(www\.)?(suneung\.re\.kr|kice\.re\.kr|ebsi\.co\.kr|(sen|goe|ice|pen|dge|gen|dje|use|sje|kwe|cbe|cne|jbe|jne|gbe|gne|jje)\.go\.kr)$/.test(x.hostname); } catch (e) { return false; } }
 
   /* ---- 문항 목록 ---- */
   var seq = 0;

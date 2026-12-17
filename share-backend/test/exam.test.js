@@ -113,5 +113,45 @@ t('로그아웃하면 그 토큰으로는 더 못 받는다', () => {
   assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).ok, false);
 });
 
+t('[검수 1] 그림 없이 보내면 받지 않는다(옛 그림에 새 단원 권한이 붙지 않게)', () => {
+  const E = setup(); E.put(ITEMS());
+  const r = E.put([{ id: 'k2026-11-es1-07', unit: 'esys-1-2', sec: '01', src: 'x', no: 7 }]);
+  assert.strictEqual(r.ok, false);
+  const t2 = E.login('20102', '파하가');
+  assert.strictEqual(E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-07' }).ok, false, '단원이 바뀌지 않았어야 함');
+});
+t('[검수 1·3] 단원과 그림을 함께 바꾸면 새 그림만 나가고, 캐시에 남은 옛 그림은 쓰이지 않는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).img.slice(23), B64(3000));   // 캐시에 옛 판이 들어감
+  E.put([{ ...ITEMS()[0], unit: 'esys-1-2', data: B64(1500) }]);
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, '지구과학 학생은 이제 못 봄');
+  const t2 = E.login('20102', '파하가');
+  assert.strictEqual(E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-07' }).img.slice(23), B64(1500), '새 그림');
+});
+t('[검수 2·3] 그림 줄의 판이 기출 줄과 다르면(넣는 중·어긋남) 보내지 않는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const ish = E.g.examImgSheet_(); const v = ish.getDataRange().getValues();
+  const r = v.findIndex((x) => x[0] === 'k2026-11-es1-07') + 1; ish.getRange(r, 2).setValue('v다른판');
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('[검수 2] 앞 줄이 지워져 줄이 밀려도 다른 문항 그림을 내주지 않는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const ish = E.g.examImgSheet_();
+  const orig = E.g.findRow_; let once = true;
+  E.g.findRow_ = function (sh, col, val) { const r = orig(sh, col, val); if (sh === ish && once && r > 2) { once = false; ish.deleteRow(2); } return r; };   // 찾은 뒤 바로 앞 줄이 지워짐
+  const t2 = E.login('20102', '파하가');
+  const im = E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-03' });
+  E.g.findRow_ = orig;
+  if (im.ok) assert.strictEqual(im.img.slice(23), B64(120000), '내주면 반드시 그 문항 그림');
+});
+t('[검수 4] 정한 과목(통합과학·지구과학·지구시스템과학) 밖의 단원은 넣지도 묻지도 못한다', () => {
+  const E = setup();
+  assert.strictEqual(E.put([{ id: 'x-gt-1', unit: 'gt-1-1', data: B64(100) }]).ok, false);
+  assert.strictEqual(E.put([{ id: 'x-psp-1', unit: 'psp-1-1', data: B64(100) }]).ok, false);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'gt-1-1' }).ok, false);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

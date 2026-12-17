@@ -5,8 +5,7 @@
  *
  *   node _tools/exam/upload.mjs --dir "G:\내 드라이브\클로드 작업\1_학교문서\과학허브_수업용기출_비공개" [--index-only] [--dry]
  *
- * 열쇠는 파일·명령줄에 적지 않는다. 실행할 때 환경 변수로만 준다(교사 열쇠 = 시트 설정 B1, 관리 열쇠 = B5):
- *   $env:STH_KEY = '…'; $env:STH_ADMIN = '…'; node _tools/exam/upload.mjs --dir …; Remove-Item Env:STH_KEY, Env:STH_ADMIN
+ * 열쇠는 파일·명령줄·명령 기록에 남기지 않는다. 실행하면 교사 열쇠(시트 설정 B1)와 관리 열쇠(B5)를 화면에 보이지 않게 묻는다.
  *
  * 문항 그림은 절대 이 저장소에 두지 않는다(공개 저장소 — 누구나 내려받을 수 있음). 이 스크립트도 그림을 저장소에 쓰지 않는다.
  */
@@ -20,19 +19,20 @@ const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : nu
 const DIR = opt("--dir");
 const INDEX_ONLY = args.includes("--index-only"), DRY = args.includes("--dry");
 if (!DIR) { console.error("--dir <비공개 폴더> 가 필요합니다"); process.exit(1); }
-if (path.resolve(DIR).startsWith(HUB)) { console.error("비공개 폴더가 저장소 안에 있으면 안 됩니다"); process.exit(1); }
+{ const rel = path.relative(fs.realpathSync(HUB), fs.realpathSync(path.resolve(DIR))); if (!rel || (!rel.startsWith("..") && !path.isAbsolute(rel))) { console.error("비공개 폴더가 저장소 안에 있으면 안 됩니다"); process.exit(1); } }
 
 const ID = /^[a-z0-9][a-z0-9-]{2,39}$/, UNIT = /^[a-z]{2,5}[0-9]?-[0-9]{1,2}(-[0-9]{1,2})?$/;
 const man = JSON.parse(fs.readFileSync(path.join(DIR, "manifest.json"), "utf8"));
 const items = man.filter((m) => m && ID.test(String(m.id || "")) && (UNIT.test(String(m.unit || "")) || UNIT.test(String(m.alt || ""))));
 console.log(`manifest ${man.length}개 중 단원이 붙은 문항 ${items.length}개`);
 
+const official = (s) => { try { const x = new URL(String(s || "")); return x.protocol === "https:" && !x.username && !x.password && /^(www\.)?(suneung\.re\.kr|kice\.re\.kr|ebsi\.co\.kr|(sen|goe|ice|pen|dge|gen|dje|use|sje|kwe|cbe|cne|jbe|jne|gbe|gne|jje)\.go\.kr)$/.test(x.hostname); } catch { return false; } };
 /* ---- 공개 색인: 출처·번호·핵심(우리가 쓴 말)·공식 주소만. 그림·정답·발문은 넣지 않는다 ---- */
 const pub = [];
 for (const m of items) {
   for (const u of [m.unit, m.alt].filter((x) => UNIT.test(String(x || "")))) {
     pub.push({ unit: u, sec: String(m.sec || ""), src: `${m.exam} ${m.subject}`.trim(), no: +m.no || 0, topic: String(m.topic || "").slice(0, 40),
-      url: /^https:\/\/[^\s"'<>]+$/.test(String(m.srcUrl || "")) ? m.srcUrl : "" });
+      url: official(m.srcUrl) ? m.srcUrl : "" });
   }
 }
 pub.sort((a, b) => (a.unit + a.sec + a.src).localeCompare(b.unit + b.sec + b.src) || a.no - b.no);
@@ -44,12 +44,19 @@ if (INDEX_ONLY) process.exit(0);
 /* ---- 시트에 넣기 ---- */
 const cfg = fs.readFileSync(path.join(HUB, "assets", "share-config.js"), "utf8");
 const URL_ = (/STH_SHARE_URL\s*=\s*"([^"]+)"/.exec(cfg) || [])[1];
-const KEY = process.env.STH_KEY, ADMIN = process.env.STH_ADMIN;
-if (!URL_ || !KEY || !ADMIN) { console.error("공유 주소 또는 환경 변수 STH_KEY·STH_ADMIN 이 없습니다"); process.exit(1); }
+const ask = (q) => new Promise((ok) => {   /* 입력한 글자를 화면에 보이지 않게 묻는다 */
+  process.stdout.write(q); const inp = process.stdin; let s = "";
+  inp.setRawMode && inp.setRawMode(true); inp.resume(); inp.setEncoding("utf8");
+  const on = (c) => { for (const ch of c) { if (ch === "\r" || ch === "\n") { inp.removeListener("data", on); inp.setRawMode && inp.setRawMode(false); inp.pause(); process.stdout.write("\n"); return ok(s.trim()); } if (ch === "\u0003") process.exit(1); if (ch === "\u007f" || ch === "\b") s = s.slice(0, -1); else s += ch; } };
+  inp.on("data", on);
+});
+const KEY = DRY ? "" : await ask("교사 열쇠(시트 설정 B1): "), ADMIN = DRY ? "" : await ask("관리 열쇠(시트 설정 B5): ");
+if (!DRY && (!URL_ || !KEY || !ADMIN)) { console.error("공유 주소 또는 열쇠가 없습니다"); process.exit(1); }
 
 const body = (m) => {
   const f = path.join(DIR, m.file || `문항/${m.id}.webp`);
-  const data = fs.existsSync(f) ? fs.readFileSync(f).toString("base64") : null;
+  if (!fs.existsSync(f)) { console.error("그림 파일이 없습니다: " + f + " — 그림 없이 넣지 않습니다"); process.exit(1); }
+  const data = fs.readFileSync(f).toString("base64");
   return { id: m.id, unit: [m.unit, m.alt].filter((x) => UNIT.test(String(x || ""))).join(" "), sec: m.sec || "", src: `${m.exam} ${m.subject}`.trim(),
     no: m.no, ans: m.ans == null ? null : String(m.ans), pts: m.pts || null, topic: m.topic || "", w: m.w || 0, h: m.h || 0, data };
 };
