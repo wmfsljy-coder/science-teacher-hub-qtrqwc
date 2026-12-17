@@ -258,7 +258,10 @@
   window.addEventListener("storage", function (e) {
     if (e.key !== OUTK || !e.newValue) return;
     var m = null; try { m = JSON.parse(e.newValue); } catch (x) {}
-    var a = acc(); if (a && m && m.h === tokHash(a.t)) { setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null; }
+    var a = acc(); if (!a || !m || m.h !== tokHash(a.t)) return;
+    setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null; lockAll();
+    /* 단원 화면은 새로 고쳐 화면에 남은 그 학생 기록을 지운다(기록 정리는 로그아웃한 탭이 이미 했다). 기출 화면은 sth-login 으로 스스로 지운다 */
+    if (unitId()) { try { location.reload(); } catch (x) {} }
   });
   /* theme.js(sthNet)를 싣지 않는 화면(수업용 기출 등)에서 로그아웃할 때도 sthNet.forgetUser 와 똑같이 정리한다:
      이 학생 이름으로 보내기 줄(sth-outbox)에 남은 것은 마지막으로 한 번 보내고(sendBeacon) 줄·상태·받아 둔 목록에서 지운다. */
