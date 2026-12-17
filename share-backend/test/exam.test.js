@@ -1,0 +1,117 @@
+/* 수업용 기출 시험 — node share-backend/test/exam.test.js
+   로그인 안 한 사람·다른 과목 학생은 못 받음 · 숨김 · 관리 열쇠 · 형식 검사 · 큰 그림 나눠 담기.
+   이름·학번·그림은 모두 지어낸 것이다. */
+'use strict';
+const path = require('path');
+const assert = require('assert');
+const { load } = require('./fake-gas');
+
+let passed = 0, failed = 0;
+function t(name, fn) {
+  try { fn(); passed++; console.log('  ok  ' + name); }
+  catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + (e && e.stack)); }
+}
+const B64 = (n) => Buffer.alloc(n, 7).toString('base64');   // 가짜 그림 바이트
+
+function setup() {
+  const g = load(path.join(__dirname, '..'));
+  const tk = g.teacherKey_(), ak = g.adminKey_();
+  const rs = g.rosterSheet_();
+  rs.appendRow(['10301', '가나다', '1', '1-3', '', '', 0, '', '', '', '']);
+  rs.appendRow(['20101', '차카타', '2', '2-1', '2-지구과학A', '', 0, '', '', '', '']);
+  rs.appendRow(['20102', '파하가', '2', '2-2', '2-지구시스템B', '', 0, '', '', '', '']);
+  g.classSheet_();
+  const post = (o) => JSON.parse(g.doPost({ postData: { contents: JSON.stringify(o) } }).getContent());
+  const login = (sid, name) => post({ action: 'accLogin', sid, name, newPin: '482915', ua: 'test' }).t;
+  const put = (items) => post({ action: 'examPut', key: tk, admin: ak, items });
+  return { g, tk, ak, post, login, put };
+}
+const ITEMS = () => [
+  { id: 'k2026-11-es1-07', unit: 'eshs-2-1', sec: '02', src: '2026학년도 대학수학능력시험 지구과학Ⅰ', no: 7, ans: '3', pts: 2, topic: '방사성 동위 원소', w: 900, h: 600, data: B64(3000) },
+  { id: 'k2026-11-es1-03', unit: 'eshs-2-2 esys-1-2', sec: '01', src: '2026학년도 대학수학능력시험 지구과학Ⅰ', no: 3, ans: '5', pts: 2, topic: '맨틀 대류', w: 900, h: 500, data: B64(120000) },
+  { id: 'g2025-09-is-12', unit: 'is2-1-1', sec: '01', src: '2025년 9월 전국연합학력평가 통합과학', no: 12, ans: '2', pts: 3, topic: '대멸종', w: 900, h: 700, data: B64(2000) },
+];
+
+console.log('수업용 기출');
+t('넣기는 교사 열쇠 + 관리 열쇠가 둘 다 맞아야 한다', () => {
+  const E = setup();
+  assert.strictEqual(E.post({ action: 'examPut', key: E.tk, items: ITEMS() }).ok, false);
+  assert.strictEqual(E.post({ action: 'examPut', key: E.tk, admin: 'adm-틀림', items: ITEMS() }).ok, false);
+  const r = E.put(ITEMS()); assert.strictEqual(r.ok, true); assert.strictEqual(r.put, 3);
+});
+t('로그인 안 하면 목록도 그림도 없다', () => {
+  const E = setup(); E.put(ITEMS());
+  const a = E.post({ action: 'examList', unit: 'eshs-2-1' });
+  assert.strictEqual(a.ok, false); assert.ok(!a.items);
+  const b = E.post({ action: 'examImg', id: 'k2026-11-es1-07', t: 'x'.repeat(40) });
+  assert.strictEqual(b.ok, false); assert.ok(!b.img);
+  const c = E.post({ action: 'examList', unit: 'eshs-2-1', key: '틀린열쇠' });
+  assert.strictEqual(c.ok, false);
+});
+t('지구과학 수업 반 학생은 지구과학 단원을 받고, 다른 과목 단원은 못 받는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const t1 = E.login('20101', '차카타');
+  const l = E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' });
+  assert.strictEqual(l.ok, true); assert.deepStrictEqual(l.items.map((x) => x.id), ['k2026-11-es1-07']);
+  assert.strictEqual(l.mark, '20101');
+  const im = E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' });
+  assert.strictEqual(im.ok, true); assert.ok(im.img.startsWith('data:image/webp;base64,'));
+  assert.strictEqual(im.img.slice(23), B64(3000));
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'esys-1-2' }).ok, false, '지구시스템 수업 반이 아님');
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'is2-1-1' }).ok, false, '2학년은 통합과학 아님');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'g2025-09-is-12' }).ok, false);
+});
+t('여러 단원에 걸친 문항은 그 중 한 과목만 들어도 받는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const t2 = E.login('20102', '파하가');            // 지구시스템 반
+  const l = E.post({ action: 'examList', t: t2, unit: 'esys-1-2' });
+  assert.deepStrictEqual(l.items.map((x) => x.id), ['k2026-11-es1-03']);
+  const im = E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-03' });
+  assert.strictEqual(im.ok, true); assert.strictEqual(im.img.slice(23), B64(120000), '나눠 담은 큰 그림이 그대로 돌아온다');
+  assert.strictEqual(E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-07' }).ok, false, '지구과학만 있는 문항');
+});
+t('1학년은 통합과학 단원을 받는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const t3 = E.login('10301', '가나다');
+  const l = E.post({ action: 'examList', t: t3, unit: 'is2-1-1' });
+  assert.strictEqual(l.ok, true); assert.strictEqual(l.items.length, 1); assert.strictEqual(l.items[0].ans, '2');
+  assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'eshs-2-1' }).ok, false);
+});
+t('숨김 칸이 차 있으면 학생에게는 안 보이고 선생님에게는 보인다', () => {
+  const E = setup(); E.put(ITEMS());
+  const sh = E.g.examSheet_(); const v = sh.getDataRange().getValues();
+  const r = v.findIndex((x) => x[0] === 'k2026-11-es1-07') + 1; sh.getRange(r, 11).setValue('수업 뒤');
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).items.length, 0);
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+  const tl = E.post({ action: 'examList', key: E.tk, unit: 'eshs-2-1' });
+  assert.strictEqual(tl.items.length, 1); assert.strictEqual(tl.items[0].hidden, true);
+  E.put([ITEMS()[0]]);                                // 다시 넣어도 선생님이 정한 숨김은 그대로
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).items.length, 0);
+});
+t('형식 검사: 이상한 id·단원·그림은 받지 않고, 글 칸은 수식이 되지 않는다', () => {
+  const E = setup();
+  assert.strictEqual(E.put([{ id: '../x', unit: 'eshs-2-1' }]).ok, false);
+  assert.strictEqual(E.put([{ id: 'abc-1', unit: '<script>' }]).ok, false);
+  assert.strictEqual(E.put([{ id: 'abc-1', unit: 'eshs-2-1', data: 'not base64!' }]).ok, false);
+  assert.strictEqual(E.put([{ id: 'abc-1', unit: 'eshs-2-1', data: B64(40000 * 8) }]).ok, false, '너무 큰 그림');
+  E.formulasBefore = E.g.__ss.formulas.length;
+  assert.strictEqual(E.put([{ id: 'abc-2', unit: 'eshs-2-1', src: '=IMPORTXML("http://x")', topic: '+1', data: B64(30000) }]).ok, true);
+  assert.strictEqual(E.g.__ss.formulas.length, E.formulasBefore, '수식으로 들어간 칸이 없어야 함');
+});
+t('지우기는 관리 열쇠가 있어야 하고, 지우면 그림도 함께 없어진다', () => {
+  const E = setup(); E.put(ITEMS());
+  assert.strictEqual(E.post({ action: 'examDel', key: E.tk, ids: ['k2026-11-es1-07'] }).ok, false);
+  const r = E.post({ action: 'examDel', key: E.tk, admin: E.ak, ids: ['k2026-11-es1-07'] });
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.deleted, 2);
+  assert.strictEqual(E.post({ action: 'examImg', key: E.tk, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('로그아웃하면 그 토큰으로는 더 못 받는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const t1 = E.login('20101', '차카타');
+  E.post({ action: 'accLogout', t: t1 });
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).ok, false);
+});
+
+console.log(`\n${passed} 통과, ${failed} 실패`);
+process.exit(failed ? 1 : 0);

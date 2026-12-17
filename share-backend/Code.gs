@@ -333,6 +333,8 @@ function doPost(e) {
   healClsOnce_();
   /* 학생 로그인·학습 기록(accounts.gs) — action 이 acc 로 시작하는 요청 */
   if (/^acc[A-Z]/.test(String(d.action || ''))) return out_(accounts_(d));
+  /* 수업용 기출(exam.gs) — 로그인한 수업 반 학생·선생님만. action 이 exam 으로 시작하는 요청 */
+  if (/^exam[A-Z]/.test(String(d.action || ''))) return out_(exam_(d));
   /* 익명 돌려 읽기·동료 평가·궁금한 것 게시판(community.gs) — action 이 peer·q 로 시작하는 요청 */
   if (/^(peer|q)[A-Z]/.test(String(d.action || ''))) return out_(community_(d));
   /* '@학번' 이름은 로그인한 학생만 쓴다(투표·올리기·측정값) — 토큰이 그 학번과 맞아야 받는다 */

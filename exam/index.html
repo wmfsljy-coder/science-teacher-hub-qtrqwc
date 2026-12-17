@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>수업용 기출 — 우리 반 전용</title>
+<link rel="icon" href="../assets/hub-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/theme.css">
+<style>
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .hero { padding: 30px 22px 6px; max-width: 980px; margin: 0 auto; }
+  .hero .back { display: inline-block; margin-bottom: 8px; font-size: 14px; color: var(--mist); text-decoration: none; font-weight: 700; }
+  .hero h1 { font-size: clamp(26px, 4.4vw, 36px); margin: 4px 0 6px; }
+  .hero p { color: var(--mist); font-size: 16px; line-height: 1.7; margin: 0; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 8px 22px 90px; }
+  .warn { border: 2px solid var(--coral); background: var(--coral-100); color: var(--ink); border-radius: 14px; padding: 12px 16px; font-size: 15px; line-height: 1.7; margin: 14px 0; }
+  .warn b { color: var(--coral-700); }
+  .who { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; font-size: 16px; }
+  .who .me { font-weight: 800; }
+  .big { border: 2px solid var(--line); border-radius: 14px; padding: 12px 18px; font: inherit; font-size: 17px; font-weight: 800; background: var(--card); color: var(--ink); cursor: pointer; min-height: 52px; }
+  .big.primary { background: var(--brand); border-color: var(--brand); color: var(--on-accent); }
+  .big.on { border-color: var(--brand); background: var(--brand-100); color: var(--brand-700); }
+  .big.small { font-size: 14px; min-height: 40px; padding: 8px 12px; }
+  h2 { font-size: 20px; margin: 22px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .grid .big { text-align: left; line-height: 1.45; }
+  .grid .big small { display: block; font-weight: 600; color: var(--mist); font-size: 13.5px; margin-top: 2px; }
+  .msg { color: var(--mist); font-size: 15px; line-height: 1.7; }
+  .err { color: var(--rose-700); font-weight: 700; }
+  .item { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px; margin: 14px 0; box-shadow: var(--shadow-card); }
+  .item .head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin-bottom: 8px; }
+  .item .head b { font-size: 17px; }
+  .item .head span { color: var(--mist); font-size: 14px; }
+  .item canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #fff; pointer-events: none; }
+  .item .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .item .ans { font-size: 17px; font-weight: 800; color: var(--teal-700); }
+  .item .src { font-size: 13px; color: var(--mist); line-height: 1.6; margin-top: 8px; }
+  .item.hid { opacity: .6; }
+  .pub li { margin: 6px 0; font-size: 15px; line-height: 1.6; }
+  .pub a { color: var(--brand-700); font-weight: 700; }
+  .noprint { display: none; }
+  @media print { body > * { display: none !important; } body > .noprint { display: block !important; font-size: 20px; padding: 40px; } }
+</style>
+</head>
+<body oncontextmenu="return false" ondragstart="return false">
+<div class="noprint">이 쪽은 인쇄할 수 없습니다. 학교 수업 목적으로만 화면에서 보는 자료입니다.</div>
+<header class="hero">
+  <a class="back" href="../">← 과학 허브</a>
+  <h1>📘 수업용 기출</h1>
+  <p>우리 학교 과학 수업을 듣는 학생만 볼 수 있는 수능·모의평가·학력평가 문항입니다. 단원을 고르면 그 단원에 맞는 문항이 나옵니다.</p>
+</header>
+<main class="wrap">
+  <div class="warn" id="warn">
+    <b>⚠ 저작권 안내</b> — 이 문항들은 한국교육과정평가원·시도교육청에 저작권이 있으며, <b>학교 수업 목적(저작권법 제25조)으로만</b> 우리 반 학생에게 제공됩니다.
+    화면 캡처·사진·저장·인쇄·단체방 공유·인터넷 게시를 하지 마세요. 문항에는 보는 사람의 학번이 표시됩니다.
+  </div>
+  <div class="who" id="who"></div>
+  <section id="subjects"></section>
+  <section id="units"></section>
+  <section id="list"></section>
+</main>
+
+<script src="../assets/share-config.js"></script>
+<script src="../data/sections.js"></script>
+<script>window.STH_ACC_NOUI = true;</script>
+<script src="../assets/account.js"></script>
+<script>
+(function () {
+  "use strict";
+  /* 과목 → 단원. 단원 이름표(id)는 단원 쪽 episodes.js 의 sthUnit() 값과 같다. */
+  var SUBJ = [
+    { k: "is1", name: "통합과학1", dir: /^integrated-science-1\/(\d+)-(\d+)$/, id: function (m) { return "is1-" + m[1] + "-" + m[2]; } },
+    { k: "is2", name: "통합과학2", dir: /^integrated-science-2\/(\d+)-(\d+)$/, id: function (m) { return "is2-" + m[1] + "-" + m[2]; } },
+    { k: "eshs", name: "지구과학", dir: /^earth-science-2\/(\d+)-(\d+)$/, id: function (m) { return "eshs-" + m[1] + "-" + m[2]; } },
+    { k: "esys", name: "지구시스템과학", dir: /^earth-system-[12]\/(\d+)-(\d+)$/, id: function (m) { return "esys-" + m[1] + "-" + m[2]; } }
+  ];
+  var SECS = window.STH_SECTIONS || {};
+  function unitsOf(s) {
+    var out = [];
+    Object.keys(SECS).forEach(function (p) { var m = s.dir.exec(p); if (m) out.push({ id: s.id(m), label: m[1] + "-" + m[2], secs: SECS[p] }); });
+    return out;
+  }
+  function secName(unit, sec) {
+    var hit = null; SUBJ.forEach(function (s) { unitsOf(s).forEach(function (u) { if (u.id === unit) hit = u; }); });
+    var x = hit && hit.secs.filter(function (r) { return r[0] === sec; })[0]; return x ? x[1] : "";
+  }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var $ = function (id) { return document.getElementById(id); };
+  var ACC = window.sthAccount || { me: function () { return null; }, on: false };
+  var MOCK = !!window.sthAccMock;
+  var KEYS = "sth-exam-key";   /* 선생님 열쇠 — 이 탭을 닫으면 잊는다 */
+  function tKey() { try { return sessionStorage.getItem(KEYS) || ""; } catch (e) { return ""; } }
+  function me() { return ACC.me && ACC.me(); }
+  function token() { var m = me(); return m && ACC.tokFor ? ACC.tokFor("@" + m.sid) : ""; }
+
+  /* ---- 서버 부르기(연습용이면 가짜 자료) ---- */
+  function call(body) {
+    if (tKey()) body.key = tKey(); else body.t = token();
+    if (MOCK) return Promise.resolve(fake(body));
+    if (!window.sthAccCall) return Promise.resolve({ ok: false, error: "공유 주소가 꺼져 있습니다" });
+    return window.sthAccCall(body);
+  }
+  function fake(b) {
+    if (!b.key && !b.t) return { ok: false, need: "login", error: "로그인해야 볼 수 있습니다" };
+    if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.key ? "선생님" : (me() || {}).sid, items: [1, 2].map(function (n) {
+      return { id: "mock-" + b.unit + "-" + n, sec: "0" + n, src: "연습용 시험지 (실제 문항 아님)", no: n, ans: String(n + 1), pts: 2, topic: "연습 문항 " + n, w: 900, h: 420 }; }) };
+    if (b.action === "examImg") { var c = document.createElement("canvas"); c.width = 900; c.height = 420; var g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 420); g.fillStyle = "#12203a"; g.font = "bold 34px sans-serif"; g.fillText("연습용 문항 그림", 40, 80);
+      g.font = "24px sans-serif"; g.fillText("미리보기에서는 실제 기출을 보여 주지 않습니다.", 40, 140); g.strokeStyle = "#3db7e8"; g.lineWidth = 4; g.strokeRect(40, 180, 820, 200);
+      return { ok: true, id: b.id, img: c.toDataURL("image/png") }; }
+    return { ok: false, error: "모르는 요청" };
+  }
+
+  /* ---- 위: 누가 보고 있나 ---- */
+  function paintWho() {
+    var w = $("who"); w.innerHTML = "";
+    if (tKey()) {
+      w.appendChild(el("span", "me", "🧑‍🏫 선생님 열쇠로 보는 중 (숨긴 문항도 보임)"));
+      var x = el("button", "big small", "선생님 보기 끝내기"); x.type = "button"; x.onclick = function () { try { sessionStorage.removeItem(KEYS); } catch (e) {} paintWho(); reload(); }; w.appendChild(x);
+      return;
+    }
+    var m = me();
+    if (m) {
+      w.appendChild(el("span", "me", "👤 " + m.sid + " " + m.name));
+      var o = el("button", "big small", "로그아웃"); o.type = "button";
+      o.onclick = function () { var t = token(); if (window.sthAccCall && t) window.sthAccCall({ action: "accLogout", t: t }).catch(function () {});
+        try { localStorage.removeItem("sth-acc"); sessionStorage.removeItem("sth-acc"); } catch (e) {} location.reload(); };
+      w.appendChild(o);
+    } else {
+      var b = el("button", "big primary", "👤 학번·이름·PIN 으로 로그인"); b.type = "button";
+      b.onclick = function () { if (ACC.login) ACC.login(function () { paintWho(); reload(); }); };
+      w.appendChild(b);
+      w.appendChild(el("span", "msg", "단원 화면에서 로그인했다면 이 기기에서는 그대로 열립니다."));
+    }
+    var k = el("button", "big small", "선생님 열쇠"); k.type = "button";
+    k.onclick = function () { var v = window.prompt("교사 열쇠를 넣어 주세요 (이 탭을 닫으면 잊습니다)"); if (!v) return; try { sessionStorage.setItem(KEYS, v.trim()); } catch (e) {} paintWho(); reload(); };
+    w.appendChild(k);
+  }
+
+  /* ---- 과목 · 단원 고르기 ---- */
+  var cur = { subj: null, unit: null };
+  function paintSubjects() {
+    var s = $("subjects"); s.innerHTML = ""; s.appendChild(el("h2", null, "과목"));
+    var g = el("div", "grid");
+    SUBJ.forEach(function (x) {
+      var b = el("button", "big" + (cur.subj === x.k ? " on" : ""), x.name); b.type = "button";
+      b.onclick = function () { cur.subj = x.k; cur.unit = null; save(); paintSubjects(); paintUnits(); $("list").innerHTML = ""; };
+      g.appendChild(b);
+    });
+    s.appendChild(g);
+  }
+  function paintUnits() {
+    var s = $("units"); s.innerHTML = ""; var x = SUBJ.filter(function (q) { return q.k === cur.subj; })[0]; if (!x) return;
+    s.appendChild(el("h2", null, x.name + " — 단원"));
+    var g = el("div", "grid");
+    unitsOf(x).forEach(function (u) {
+      var b = el("button", "big" + (cur.unit === u.id ? " on" : "")); b.type = "button";
+      b.appendChild(document.createTextNode(u.label)); b.appendChild(el("small", null, u.secs.map(function (r) { return r[1]; }).join(" · ")));
+      b.onclick = function () { cur.unit = u.id; save(); paintUnits(); loadList(); };
+      g.appendChild(b);
+    });
+    s.appendChild(g);
+  }
+  function save() { try { sessionStorage.setItem("sth-exam-cur", JSON.stringify(cur)); } catch (e) {} }
+  function reload() { if (cur.unit) loadList(); }
+
+  /* ---- 공개 색인(로그인 없이): 몇 년 몇 월 몇 번 + 공식 원문 주소. 문항 그림·정답은 없다 ---- */
+  var PUB = null;
+  function pubIndex() {
+    if (PUB) return Promise.resolve(PUB);
+    return fetch("index.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (j) { PUB = Array.isArray(j) ? j : []; return PUB; });
+  }
+  function paintPublic(box, why) {
+    pubIndex().then(function (all) {
+      var rows = all.filter(function (r) { return r && r.unit === cur.unit; });
+      box.appendChild(el("p", "msg", why));
+      if (!rows.length) { box.appendChild(el("p", "msg", "이 단원에 정리된 기출 목록이 아직 없습니다.")); return; }
+      box.appendChild(el("p", "msg", "이 단원 관련 기출 목록 (원문은 공식 사이트에서 볼 수 있습니다):"));
+      var ul = el("ul", "pub");
+      rows.forEach(function (r) {
+        var li = el("li"); li.appendChild(document.createTextNode(r.src + " " + r.no + "번" + (r.topic ? " — " + r.topic : "") + " "));
+        if (/^https:\/\/[^\s"'<>]+$/.test(String(r.url || ""))) { var a = el("a", null, "원문"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); }
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    });
+  }
+
+  /* ---- 문항 목록 ---- */
+  var seq = 0;
+  function loadList() {
+    var box = $("list"), my = ++seq; box.innerHTML = ""; box.appendChild(el("h2", null, "기출 문항"));
+    if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 로그인한 수업 반 학생만 볼 수 있어요."); return; }
+    var wait = el("p", "msg", "⏳ 불러오는 중…"); box.appendChild(wait);
+    call({ action: "examList", unit: cur.unit }).then(function (j) {
+      if (my !== seq) return; wait.remove();
+      if (!j || !j.ok) {
+        if (j && /로그인/.test(j.error || "")) { try { localStorage.removeItem("sth-acc"); sessionStorage.removeItem("sth-acc"); } catch (e) {} paintWho(); }
+        box.appendChild(el("p", "err", (j && j.error) || "불러오지 못했습니다")); paintPublic(box, ""); return;
+      }
+      if (!j.items.length) { box.appendChild(el("p", "msg", "이 단원에 넣은 문항이 아직 없습니다.")); return; }
+      box.appendChild(el("p", "msg", j.items.length + "문항 · 소단원 순서"));
+      j.items.forEach(function (it) { box.appendChild(card(it, j.mark)); });
+      queue(j.mark);
+    }, function () { if (my !== seq) return; wait.textContent = "연결하지 못했습니다. 잠시 뒤 다시 해 보세요."; });
+  }
+  function card(it, mark) {
+    var c = el("div", "item" + (it.hidden ? " hid" : "")); c.setAttribute("data-id", it.id);
+    var h = el("div", "head"); h.appendChild(el("b", null, it.src + " " + it.no + "번"));
+    var sn = secName(cur.unit, it.sec); if (sn) h.appendChild(el("span", null, "소단원 " + it.sec + " " + sn));
+    if (it.topic) h.appendChild(el("span", null, "· " + it.topic));
+    if (it.hidden) h.appendChild(el("span", "err", "· 학생에게 숨김"));
+    c.appendChild(h);
+    var cv = document.createElement("canvas"); cv.width = it.w || 900; cv.height = it.h || 600; cv.setAttribute("aria-label", it.src + " " + it.no + "번 문항 그림");
+    var g = cv.getContext("2d"); g.fillStyle = "#f4f9fb"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#5c7086"; g.font = "24px sans-serif"; g.fillText("⏳ 문항 그림을 불러오는 중…", 30, 50);
+    c.appendChild(cv);
+    var f = el("div", "foot");
+    var b = el("button", "big small", "정답 보기"); b.type = "button"; var a = el("span", "ans");
+    b.onclick = function () { a.textContent = it.ans == null ? "정답 정보 없음" : "정답 " + circ(it.ans) + (it.pts ? " (" + it.pts + "점)" : ""); b.remove(); };
+    f.appendChild(b); f.appendChild(a); c.appendChild(f);
+    c.appendChild(el("p", "src", "출처: " + it.src + " " + it.no + "번 · 학교 수업 목적(저작권법 제25조)으로만 제공 · 복제·배포·게시 금지 · 보는 사람: " + mark));
+    c._cv = cv;
+    return c;
+  }
+  function circ(x) { var n = +x; return n >= 1 && n <= 5 ? "①②③④⑤".charAt(n - 1) : String(x); }
+  /* 그림은 하나씩 차례로(반 전체가 한꺼번에 열어도 서버가 밀리지 않게), 받자마자 캔버스에 그리고 원본 글자는 버린다 */
+  function queue(mark) {
+    var my = seq, cards = Array.prototype.slice.call(document.querySelectorAll("#list .item"));
+    (function next(i) {
+      if (my !== seq || i >= cards.length) return;
+      var c = cards[i], id = c.getAttribute("data-id");
+      call({ action: "examImg", id: id }).then(function (j) {
+        if (my !== seq) return;
+        if (!j || !j.ok || !/^data:image\/(webp|png);base64,/.test(j.img || "")) { draw(c._cv, null, mark, (j && j.error) || "그림을 받지 못했습니다"); return next(i + 1); }
+        var im = new Image(); im.onload = function () { im.onerror = null; draw(c._cv, im, mark); next(i + 1); }; im.onerror = function () { draw(c._cv, null, mark, "그림을 열지 못했습니다"); next(i + 1); };
+        im.src = j.img; j.img = null;
+      }, function () { draw(c._cv, null, mark, "연결하지 못했습니다"); next(i + 1); });
+    })(0);
+  }
+  function draw(cv, im, mark, err) {
+    var g = cv.getContext("2d");
+    if (im) { cv.width = im.naturalWidth; cv.height = im.naturalHeight; g.drawImage(im, 0, 0); }
+    else { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#c23864"; g.font = "bold 26px sans-serif"; g.fillText(err || "", 30, 60); return; }
+    /* 학번 워터마크 — 사진·캡처가 밖으로 나가면 누구 화면인지 알 수 있게(옅게, 비스듬히, 여러 번) */
+    var txt = "수업용 · " + mark + " · 공유 금지", W = cv.width, H = cv.height;
+    g.save(); g.globalAlpha = 0.10; g.fillStyle = "#12203a"; g.font = "bold " + Math.max(18, Math.round(W / 34)) + "px sans-serif";
+    g.translate(W / 2, H / 2); g.rotate(-Math.PI / 9);
+    var step = Math.max(160, Math.round(W / 4.2));
+    for (var y = -H; y < H; y += step * 0.7) for (var x = -W; x < W; x += step * 2.2) g.fillText(txt, x, y);
+    g.restore();
+  }
+
+  /* 캡처·저장·인쇄 단축키 막기(완벽하지 않음 — 함부로 퍼 가지 않게 하는 장치) */
+  document.addEventListener("keydown", function (e) {
+    var k = String(e.key || "").toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "p" || k === "c")) { e.preventDefault(); }
+    if (k === "printscreen") { try { navigator.clipboard && navigator.clipboard.writeText(""); } catch (x) {} }
+  });
+  window.addEventListener("beforeprint", function () { document.querySelectorAll("#list canvas").forEach(function (c) { c.getContext("2d").clearRect(0, 0, c.width, c.height); }); });
+
+  try { var c0 = JSON.parse(sessionStorage.getItem("sth-exam-cur") || "null"); if (c0 && c0.subj) cur = c0; } catch (e) {}
+  var q = /[?&]u=([a-z0-9-]{3,20})/.exec(location.search); if (q) { cur.unit = q[1]; SUBJ.forEach(function (s) { if (unitsOf(s).some(function (u) { return u.id === q[1]; })) cur.subj = s.k; }); }
+  paintWho(); paintSubjects(); paintUnits(); if (cur.unit) loadList();
+  window.addEventListener("sth-login", function () { paintWho(); reload(); });
+})();
+</script>
+</body>
+</html>

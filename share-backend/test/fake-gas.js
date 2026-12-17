@@ -128,7 +128,7 @@ function load(dir) {
     },
   };
   vm.createContext(ctx);
-  for (const f of ['Code.gs', 'links.gs', 'precheck.gs', 'accounts.gs', 'community.gs', 'newterm.gs']) {
+  for (const f of ['Code.gs', 'links.gs', 'precheck.gs', 'accounts.gs', 'community.gs', 'newterm.gs', 'exam.gs']) {
     const p = path.join(dir, f);
     if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, 'utf8'), ctx, { filename: f });
   }
