@@ -118,7 +118,9 @@
     need: function () { return !ON || TEACHER || !!acc(); },
     login: function (then) { dialog(then); },
     /* 로그아웃 — 단원 메뉴와 수업용 기출 화면이 같이 쓴다 */
-    logout: function () { logoutNow(); } };
+    logout: function () { logoutNow(); },
+    /* 서버가 로그인이 끝났다고 할 때(기출 화면): 이 기기의 로그인만 지우고 새로 고친다 — 못 보낸 기록·보내기 줄은 그대로 두어 같은 학생이 다시 로그인하면 보낸다 */
+    expire: function () { if (OUT) return; OUT = true; clearTimeout(timer); setAcc(null); lockAll(); location.reload(); } };
 
   var CSS = false;
   function css() {
@@ -286,7 +288,9 @@
     var c = acc(), t = (c && c.t) || null; if (t === SEEN) return; SEEN = t;
     if (OUT) return;
     clearTimeout(timer);
-    if (unitId()) { try { location.reload(); } catch (x) {} } else paint();
+    /* 단원 화면: 새로 고치기 전에 보내기를 멈춘다(OUT) — 바뀐 로그인(다른 학생일 수 있음)의 토큰으로 이 화면 기록을 pagehide 때 보내지 않게.
+       못 보낸 기록은 지우지 않는다(예전과 같이 남는다) */
+    if (unitId()) { OUT = true; try { location.reload(); } catch (x) {} } else paint();
   });
 
   /* ---- 문제 풀이 탭 잠금 ---- */

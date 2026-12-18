@@ -223,7 +223,7 @@
         if (j && j.need === "login") {
           /* 교사 열쇠가 틀렸으면 열쇠만 잊는다(학생 로그인은 그대로). 학생 토큰이 끝났으면 공통 로그아웃으로 정리한다 */
           if (byKey) { try { sessionStorage.removeItem(KEYS); } catch (e) {} paintWho(); box.appendChild(el("p", "err", "교사 열쇠가 맞지 않습니다. 다시 넣어 주세요.")); paintPublic(box, ""); return; }
-          if (me() && ACC.logout) { box.appendChild(el("p", "err", "로그인이 끝났습니다. 다시 로그인해 주세요.")); ACC.logout(); return; }
+          if (me() && ACC.logout) { box.appendChild(el("p", "err", "로그인이 끝났습니다. 다시 로그인해 주세요.")); if (ACC.expire) ACC.expire(); else ACC.logout(); return; }
         }
         box.appendChild(el("p", "err", (j && j.error) || "불러오지 못했습니다")); paintPublic(box, ""); return;
       }

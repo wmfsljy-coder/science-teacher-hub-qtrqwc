@@ -55,7 +55,7 @@ function tab(local, opt) {
     getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }, addEventListener() {} };
   const ctx = {
     window: win, document: doc, localStorage: local, sessionStorage: Store(), console,
-    location: { search: '', hostname: 'wmfsljy-coder.github.io', reload() { ctx.reloaded = (ctx.reloaded || 0) + 1; } },
+    location: { search: '', hostname: 'wmfsljy-coder.github.io', reload() { ctx.reloaded = (ctx.reloaded || 0) + 1; if (me.fire) me.fire('pagehide', {}); } },   /* 새로 고침 = 이 문서의 pagehide */
     navigator: { onLine: true, sendBeacon(u, b) { sent.push({ beacon: true, body: JSON.parse(b._s) }); return opt.beacon !== false; } },
     Blob: function (parts) { this._s = parts.join(''); }, CustomEvent: function (type, o) { this.type = type; this.detail = o && o.detail; },
     setTimeout: win.setTimeout, clearTimeout() {}, setInterval() { return 0; }, Promise, JSON, Date, Math, Object, Array, String, Number, RegExp, Error,
@@ -139,10 +139,12 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     E.L.removeItem('sth-acc'); await tick();
     assert.strictEqual(U.ctx.reloaded, 1, '로그아웃 → 단원 새로 고침');
     assert.ok(!X.ctx.reloaded, '단원 아닌 화면은 그대로');
+    const U2 = tab(L, { unit: 'eshs-1-1' }); await tick();                         // 새로 고친 뒤의 새 문서
     E.L.setItem('sth-acc', acc('2102', 'tokB')); await tick();
-    assert.strictEqual(U.ctx.reloaded, 2, '다른 학생 로그인 → 단원 새로 고침');
+    assert.strictEqual(U2.ctx.reloaded, 1, '다른 학생 로그인 → 단원 새로 고침');
+    const U3 = tab(L, { unit: 'eshs-1-1' }); await tick();
     E.L.setItem('sth-other', 'x'); await tick();
-    assert.strictEqual(U.ctx.reloaded, 2, '다른 열쇠 변화는 무시');
+    assert.ok(!U3.ctx.reloaded, '다른 열쇠 변화는 무시');
   });
 
   await t('로그아웃 중에는 저장 알림이 보내기를 걸지 않음', async () => {
@@ -154,6 +156,32 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     const n = cnt(A, 'accSync');
     L.setItem('sth-eshs-1-1', REC('A')); A.win.sthOnStore('sth-eshs-1-1'); A.fire('online', {}); await tick();
     assert.strictEqual(cnt(A, 'accSync'), n);
+  });
+
+  await t('[13차 A-1] 다른 탭에서 B 가 로그인해 단원 화면이 새로 고쳐질 때(pagehide) A 의 못 보낸 기록을 B 토큰으로 보내지 않음', async () => {
+    const L = Store();
+    L.setItem('sth-acc', acc('2101', 'tokA'));
+    const U = tab(L, { unit: 'eshs-1-1' }); await tick();
+    L.setItem('sth-eshs-1-1', REC('A'));                                              // 아직 못 보낸 A 기록
+    const E = tab(L, {}); E.L.setItem('sth-acc', acc('2102', 'tokB')); await tick(); await tick();
+    assert.strictEqual(U.ctx.reloaded, 1, '새로 고침');
+    assert.ok(!U.sent.some((x) => x.body && x.body.t === 'tokB' && x.body.action === 'accSync'), 'B 토큰으로 보내지 않음');
+    assert.strictEqual(L.getItem('sth-accsync-eshs-1-1'), null, '보냄으로 적지 않음');
+    assert.strictEqual(L.getItem('sth-eshs-1-1'), REC('A'), '기록은 지우지 않음(예전과 같이 남김)');
+  });
+
+  await t('[13차 A-2] 기출 화면의 로그인 만료(expire): 로그인만 지우고 보내기 줄·못 보낸 기록은 그대로, 만료된 토큰으로 다시 보내지 않음', async () => {
+    const L = Store();
+    L.setItem('sth-acc', acc('2101', 'tokA'));
+    L.setItem('sth-outbox', JSON.stringify({ k1: { b: { nick: '@2101', t: 'old' } } }));
+    L.setItem('sth-rv-eshs', REC('A'));
+    const X = tab(L, {}); await tick();
+    X.win.sthAccount.expire(); X.win.sthAccount.expire(); await tick();
+    assert.strictEqual(L.getItem('sth-acc'), null);
+    assert.strictEqual(X.ctx.reloaded, 1);
+    assert.ok(JSON.parse(L.getItem('sth-outbox')).k1, '보내기 줄 그대로');
+    assert.strictEqual(L.getItem('sth-rv-eshs'), REC('A'), '못 보낸 기록 그대로');
+    assert.ok(!X.sent.some((x) => x.body && (x.body.t === 'tokA' || x.body.action === 'accLogout')), '만료 토큰으로 보내지 않음');
   });
 
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
