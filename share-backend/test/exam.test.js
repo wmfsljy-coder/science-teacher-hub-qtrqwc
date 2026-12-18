@@ -545,6 +545,35 @@ t('시트 설정 B1(교사 열쇠)을 바꾸면 모든 통행증이 끝난다', 
   const p2 = E.post({ action: 'examPass', key: 'sth-새열쇠1234' }).pass;
   assert.notStrictEqual(p2, p); assert.strictEqual(E.post({ action: 'examList', pass: p2, unit: 'eshs-2-1' }).ok, true);
 });
+t('[51차 A-1] 열쇠 확인과 통행증 만들기는 같은 B1 값으로 — 그 사이 B1 이 바뀌어도 옛 열쇠로 새 통행증을 못 받는다', () => {
+  const E = setup(); E.put(ITEMS());
+  E.g.accSecret_();                                                    // 비밀값은 미리 캐시(그 안의 B1 읽기를 빼고 센다)
+  const sh = E.g.SpreadsheetApp.getActiveSpreadsheet().getSheetByName('설정');
+  const orig = E.g.teacherKey_, NEW = 'sth-바뀐열쇠9876'; let n = 0;
+  E.g.teacherKey_ = function () { n++; const v = orig(); if (n === 1) sh.getRange('B1').setValue(NEW); return v; };   // 첫 읽기 직후 B1 이 바뀜
+  const r = E.g.examPass_({ action: 'examPass', key: E.tk });
+  E.g.teacherKey_ = orig;
+  assert.strictEqual(n, 1, 'B1 은 한 번만 읽는다');
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.pass, E.g.examPassFor_(E.tk), '확인한 그 열쇠(옛 B1)로 만든 통행증');
+  assert.notStrictEqual(r.pass, E.g.examPassFor_(NEW), '새 B1 통행증이 아님');
+  assert.strictEqual(E.post({ action: 'examList', pass: r.pass, unit: 'eshs-2-1' }).ok, false, '옛 열쇠로 받은 통행증은 새 B1 에서 안 통함');
+  assert.strictEqual(E.post({ action: 'examPass', key: E.tk }).ok, false, '이제 옛 열쇠는 거절');
+});
+t('[51차 A-2] 통행증 받기는 잠금 안에서 확인·세고, 잠금을 못 얻으면 세지도 주지도 않는다', () => {
+  const E = setup(); const ev = [];
+  const realGet = E.g.LockService.getScriptLock;
+  E.g.LockService.getScriptLock = () => ({ tryLock: () => { ev.push('lock'); return true; }, releaseLock: () => { ev.push('unlock'); } });
+  const realHas = E.g.CacheService.getScriptCache(); const realPut = realHas.put.bind(realHas);
+  realHas.put = (k, v, t) => { if (k === 'expassFail') ev.push('count'); return realPut(k, v, t); };
+  assert.strictEqual(E.g.examPass_({ key: '틀림' }).ok, false);
+  assert.deepStrictEqual(ev, ['lock', 'count', 'unlock'], '세기는 잠금 안');
+  ev.length = 0; assert.strictEqual(E.g.examPass_({ key: E.tk }).ok, true); assert.deepStrictEqual(ev, ['lock', 'unlock']);
+  E.g.LockService.getScriptLock = () => ({ tryLock: () => false, releaseLock: () => { ev.push('unlock!'); } });
+  ev.length = 0; const j = E.g.examPass_({ key: E.tk }); assert.strictEqual(j.ok, false); assert.ok(!j.pass); assert.deepStrictEqual(ev, [], '잠금 못 얻으면 아무것도 안 함');
+  E.g.LockService.getScriptLock = realGet; realHas.put = realPut;
+  assert.strictEqual(E.post({ action: 'examPass', key: ['x'] }).ok, false, '글자가 아닌 열쇠는 거절');
+  assert.strictEqual(E.post({ action: 'examPass', key: [E.tk] }).ok, false, '배열에 넣은 맞는 열쇠도 거절');
+});
 t('틀린 열쇠를 자꾸 넣으면 통행증 받기를 잠시 막는다(맞는 열쇠도)', () => {
   const E = setup();
   for (let i = 0; i < 30; i++) assert.strictEqual(E.post({ action: 'examPass', key: '틀림' + i }).ok, false);

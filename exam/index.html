@@ -112,11 +112,13 @@
     if (!g || o.w !== tokMark()) { dropKey(); return ""; }   /* 표시가 없거나 넣은 뒤 로그인이 바뀜 → 잊는다 */
     return o.p;
   }
-  /* 통행증 저장 — 열쇠 창을 연 때(mark0)와 지금 로그인 상태가 같을 때만 */
+  /* 통행증 저장 — 열쇠 창을 연 때(mark0)와 지금 상태가 같을 때만. 다르면(그사이 로그인이 바뀌었거나 다른 탭에서 열쇠를 새로 넣음)
+     아무것도 건드리지 않고 "stale" — 늦게 온 답이 더 새 교사 보기를 지우지 않게 */
   function setPass(p, mark0) {
+    if (tokMark() !== mark0) return "stale";
     try {
       if (typeof p !== "string" || !/^xp1\.[A-Za-z0-9_-]{20,64}$/.test(p)) throw new Error("통행증 형식");
-      if (!localStorage.getItem(TGEN) || tokMark() !== mark0) throw new Error("로그인 바뀜");
+      if (!localStorage.getItem(TGEN)) throw new Error("표시 없음");
       localStorage.setItem(PASS, JSON.stringify({ p: p, w: mark0 }));
       if (tKey() !== p) throw new Error("저장 실패");
       return true;
@@ -177,10 +179,11 @@
       var go = MOCK ? Promise.resolve(fake(req)) : window.sthAccCall ? window.sthAccCall(req) : Promise.resolve({ ok: false, error: "공유 주소가 꺼져 있습니다" });
       req.key = "";
       go.then(function (j) {
-        if (j && j.ok && j.pass) { if (!setPass(j.pass, mark0)) say(tokMark() !== mark0 ? "확인하는 사이 이 기기의 로그인이 바뀌어 교사 보기를 켜지 않았습니다." : "이 기기에 저장 공간이 없어 교사 보기를 켤 수 없습니다."); }
-        else { dropKey(); say((j && j.error) || "교사 열쇠가 맞지 않습니다"); }
+        var mine = tokMark() === mark0;   /* 아직 이 열쇠 창이 만든 상태인가 — 아니면 늦은 답이라 저장도 지우기도 하지 않는다 */
+        if (j && j.ok && j.pass) { var r = setPass(j.pass, mark0); if (r === "stale") say("확인하는 사이 이 기기의 로그인이나 교사 보기가 바뀌어 이번 열쇠는 쓰지 않았습니다."); else if (!r) say("이 기기에 저장 공간이 없어 교사 보기를 켤 수 없습니다."); }
+        else { if (mine) dropKey(); say((j && j.error) || "교사 열쇠가 맞지 않습니다"); }
         fresh();
-      }, function () { dropKey(); say("연결이 안 됩니다. 잠시 뒤 다시 해 주세요."); fresh(); });
+      }, function () { if (tokMark() === mark0) dropKey(); say("연결이 안 됩니다. 잠시 뒤 다시 해 주세요."); fresh(); });
     }); };
     w.appendChild(k);
   }

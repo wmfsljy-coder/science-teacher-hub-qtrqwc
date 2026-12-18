@@ -58,8 +58,24 @@ function examCan_(who, unit) {
  *  명단·PIN·반 관리 같은 다른 교사 일과 기출 넣기·지우기(관리 열쇠)에는 쓸 수 없다.
  *  교사 열쇠(설정 B1)에서 만들어지므로 B1 을 바꾸면 모든 기기의 통행증이 한꺼번에 끝난다. */
 var EXAM_PASS = /^xp1\.[A-Za-z0-9_-]{20,64}$/;
-function examPassFor_() { var k = teacherKey_(); return k ? 'xp1.' + hmac_('examPass|' + k) : ''; }
-function examPassOk_(p) { return typeof p === 'string' && EXAM_PASS.test(p) && keyEq_(p, examPassFor_()); }   /* 글자만(배열·숫자 등은 거절) */
+function examPassFor_(k) { k = String(k == null ? '' : k); return k ? 'xp1.' + hmac_('examPass|' + k) : ''; }   /* k = 한 번 읽은 B1 값 */
+function examPassOk_(p) { return typeof p === 'string' && EXAM_PASS.test(p) && keyEq_(p, examPassFor_(teacherKey_())); }   /* 글자만(배열·숫자 등은 거절) */
+/** 교사 열쇠 → 이 기기가 기억할 기출 통행증.
+ *  B1 은 한 번만 읽어 그 값으로 열쇠 확인과 통행증 만들기를 같이 한다(그 사이 B1 이 바뀌어도 옛 열쇠로 새 통행증을 받지 못하게).
+ *  틀린 열쇠가 10분 안에 30번 쌓이면 맞는 열쇠도 잠시 막는다 — 확인·세기는 잠금 안에서(동시 요청에도 빠짐없이 센다) */
+function examPass_(d) {
+  var given = d && d.key;
+  var lk = LockService.getScriptLock();
+  if (!lk.tryLock(8000)) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
+  try {
+    var c = CacheService.getScriptCache();
+    if ((+c.get('expassFail') || 0) >= 30) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
+    var k = teacherKey_();
+    if (typeof given !== 'string' || !keyEq_(cut_(given, 40), k)) { c.put('expassFail', String((+c.get('expassFail') || 0) + 1), 600); return { ok: false, error: '교사 열쇠가 맞지 않습니다' }; }
+    var pass = examPassFor_(k); if (!pass) return { ok: false, error: '교사 열쇠가 맞지 않습니다' };
+    return { ok: true, pass: pass };
+  } finally { lk.releaseLock(); }
+}
 /** 누가 묻는가 — 교사 열쇠·교사 통행증이면 { teacher: true }, 학생 토큰이면 학생, 아니면 null */
 function examWho_(d) {
   if (d && d.key && isTeacher_(d)) return { teacher: true };
@@ -138,12 +154,7 @@ function exam_(d) {
     if (!isAdmin_(d)) return { ok: false, error: ADMIN_ERR };
     return a === 'examPut' ? examPut_(d.items) : examDel_(d.ids);
   }
-  if (a === 'examPass') {   /* 교사 열쇠 → 이 기기가 기억할 기출 통행증. 틀린 열쇠를 자꾸 넣으면 잠시 막는다 */
-    if ((+CacheService.getScriptCache().get('expassFail') || 0) >= 30) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
-    if (!isTeacher_(d)) { hit_('expassFail', 1e9, 600); return { ok: false, error: '교사 열쇠가 맞지 않습니다' }; }
-    var pass = examPassFor_(); if (!pass) return { ok: false, error: '교사 열쇠가 맞지 않습니다' };
-    return { ok: true, pass: pass };
-  }
+  if (a === 'examPass') return examPass_(d);
   if (a !== 'examList' && a !== 'examImg' && a !== 'examAns') return { ok: false, error: '모르는 요청' };
   var who = examWho_(d);
   if (!who) return { ok: false, need: 'login', error: '로그인해야 볼 수 있습니다' };
