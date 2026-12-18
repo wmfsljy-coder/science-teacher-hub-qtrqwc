@@ -48,24 +48,29 @@ const FILES = new Map(items.map((m) => [m.id, fileOf(m)]));
 
 const official = (s) => { try { const x = new URL(String(s || "")); return x.protocol === "https:" && !x.username && !x.password && /^(www\.)?(suneung\.re\.kr|kice\.re\.kr|ebsi\.co\.kr|(sen|goe|ice|pen|dge|gen|dje|use|sje|kwe|cbe|cne|jbe|jne|gbe|gne|jje)\.go\.kr)$/.test(x.hostname); } catch { return false; } };
 /* ---- 공개 색인: 출처·번호·핵심(우리가 쓴 말)·공식 주소만. 그림·정답·발문은 넣지 않는다 ---- */
-const pub = [];
-for (const m of items) {
-  for (const u of [m.unit, m.alt].filter((x) => UNIT.test(String(x || "")))) {
-    pub.push({ unit: u, sec: String(m.sec || ""), src: `${m.exam} ${m.subject}`.trim(), no: +m.no || 0, topic: String(m.topic || "").slice(0, 40),
-      url: official(m.srcUrl) ? m.srcUrl : "" });
-  }
-}
-pub.sort((a, b) => (a.unit + a.sec + a.src).localeCompare(b.unit + b.sec + b.src) || a.no - b.no);
-/* 공개 저장소에 올라가는 칸이므로 형식·길이를 검사하고, 하나라도 어긋나면 색인을 쓰기 전에 멈춘다(그림 데이터·해설이 실수로 섞이지 않게) */
+/* 공개 저장소에 올라가는 칸이므로 원본 값의 자료형·형식·길이를 먼저 검사하고(자르기·바꾸기 전에), 검사한 값만 넣는다.
+   하나라도 어긋나면 색인을 쓰기 전에 멈춘다(그림 데이터·해설이 실수로 섞이지 않게) */
 const LONGRUN = /[A-Za-z0-9+/=_-]{40,}/;   /* base64 같은 긴 덩어리 */
 const bad = [];
-for (const x of pub) {
-  if (!/^(\d{1,2})?$/.test(x.sec)) bad.push(`${x.unit} ${x.no}: 소단원(sec) 형식 "${x.sec.slice(0, 20)}"`);
-  if (x.src.length > 60) bad.push(`${x.unit} ${x.no}: 출처(src) ${x.src.length}자`);
-  if (!Number.isInteger(x.no) || x.no < 0 || x.no > 99) bad.push(`${x.unit}: 번호(no) ${x.no}`);
-  if (x.url.length > 300) bad.push(`${x.unit} ${x.no}: 주소 ${x.url.length}자`);
-  for (const k of ["sec", "src", "topic"]) if (LONGRUN.test(x[k])) bad.push(`${x.unit} ${x.no}: ${k} 에 긴 데이터 덩어리`);
+const txt = (m, k, max) => {
+  const v = m[k];
+  if (v == null || v === "") return "";
+  if (typeof v !== "string") { bad.push(`${m.id}: ${k} 가 문자열이 아님(${Array.isArray(v) ? "배열" : typeof v})`); return ""; }
+  if (LONGRUN.test(v)) bad.push(`${m.id}: ${k} 에 긴 데이터 덩어리`);
+  if (max && v.length > max) bad.push(`${m.id}: ${k} ${v.length}자(${max}자까지)`);
+  return v;
+};
+const pub = [];
+for (const m of items) {
+  const sec = m.sec == null || m.sec === "" ? "" : (typeof m.sec === "string" || typeof m.sec === "number") && /^\d{1,2}$/.test(String(m.sec)) ? String(m.sec) : (bad.push(`${m.id}: 소단원(sec) 형식`), "");
+  const no = m.no == null || m.no === "" ? 0 : (typeof m.no === "string" || typeof m.no === "number") && /^\d{1,2}$/.test(String(m.no)) ? Number(m.no) : (bad.push(`${m.id}: 번호(no) 형식`), 0);
+  const src = `${txt(m, "exam", 40)} ${txt(m, "subject", 20)}`.trim();
+  const topic = txt(m, "topic", 0).slice(0, 40);   /* 검사는 원본 전체로, 자르기는 그 뒤 */
+  const su = txt(m, "srcUrl", 300);
+  const url = su && official(su) ? su : "";
+  for (const u of [m.unit, m.alt].filter((x) => typeof x === "string" && UNIT.test(x))) pub.push({ unit: u, sec, src, no, topic, url });
 }
+pub.sort((a, b) => (a.unit + a.sec + a.src).localeCompare(b.unit + b.sec + b.src) || a.no - b.no);
 if (bad.length) { console.error("공개 색인에 넣을 수 없는 값이 있어 멈춥니다(아무것도 쓰지 않음):\n  " + bad.slice(0, 20).join("\n  ")); process.exit(1); }
 const idxPath = path.join(HUB, "exam", "index.json");
 /* 항목마다 따로 직렬화해 줄로 잇는다(문자열 안의 '},{' 를 건드리지 않게) */
