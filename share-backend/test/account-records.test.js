@@ -237,7 +237,7 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     const X = tab(L, {}); await tick();
     vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
     assert.ok(X.win.sthAccount.me(), 'A 로그인');
-    const E = tab(L, {}); E.L.setItem('sth-acc', acc('2102', 'tokB')); E.L.removeItem('sth-acc'); await tick();   // 사이에 tick 없음
+    const E = tab(L, {}); await tick(); vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, true); vmSet(E, null); await tick();   // 사이에 tick 없음
     assert.strictEqual(X.win.sthAccount.me(), null, 'A 로 돌아가지 않음');
     assert.strictEqual(X.ctx.sessionStorage.getItem('sth-acc'), null);
   });
@@ -260,6 +260,29 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual(X.win.sthAccount.me().sid, '2101');
     vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101', x: 1 } }, false);   // 같은 토큰으로 정보만 고침
     assert.strictEqual(X.win.sthAccount.me().x, 1);
+  });
+
+  await t('[34차] 저장 공간 가득 + 다른 탭 B 도 유지 끔 로그인·로그아웃 → 이 탭 A 는 끝나고, B 탭 전용 로그인은 거절', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    assert.ok(X.win.sthAccount.me());
+    const E = tab(L, {}); await tick();
+    L.failAll = true;
+    vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, false);
+    assert.strictEqual(E.win.sthAccount.me(), null, '표시를 못 쓰면 B 탭 전용 로그인 거절');
+    vmSet(E, null); await tick();
+    L.failAll = false;
+    assert.strictEqual(X.win.sthAccount.me(), null, 'A 는 끝');
+  });
+
+  await t('[34차] 다른 탭의 지난 로그인 알림이 늦게 와도 이 탭에서 새로 한 탭 전용 로그인은 유지', async () => {
+    const L = Store();
+    const X = tab(L, {}); const E = tab(L, {}); await tick();
+    vmSet(E, { t: 'tokA', me: { sid: '2101', name: '학생2101' } }, true); vmSet(E, null);   // 알림은 아직 처리 전
+    vmSet(X, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, false);
+    await tick(); await tick();
+    assert.strictEqual((X.win.sthAccount.me() || {}).sid, '2102', 'B 로그인 유지');
   });
 
   console.log(`\n${passed} 통과, ${failed} 실패\n`);

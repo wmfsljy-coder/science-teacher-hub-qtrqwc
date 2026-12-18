@@ -98,7 +98,7 @@
        (이 탭이 알림을 놓쳤거나 늦게 받아도) 이 탭 로그인은 끝난 것으로 본다. 앞 학생으로 저절로 돌아가지 않게 */
     var s = get(sessionStorage, KEY); if (!s) return null;
     var g = ""; try { g = localStorage.getItem(GEN) || ""; } catch (e) {}
-    if (s.g == null || s.g !== g) { try { sessionStorage.removeItem(KEY); } catch (e) {} return null; }
+    if (!s.g || s.g !== g) { try { sessionStorage.removeItem(KEY); } catch (e) {} return null; }
     return s;
   }
   var GEN = "sth-acc-gen";
@@ -109,8 +109,17 @@
     var was = acc(), wt = was && was.t, ch = (o && o.t) !== wt;
     /* 로그인이 바뀌면(로그인 유지를 끈 탭 로그인 포함) 기기 공용 '바뀜 표시'를 새 무작위 값으로 — 다른 탭(수업용 기출의 교사 열쇠, 다른 탭의 탭 전용 로그인)이 알아채게. 개인정보 없음.
        수업용 기출의 교사 보기 표시는 지운다(지우기는 저장 공간이 없어도 된다) — 학생이 바뀐 기기에서 앞 선생님 열쇠가 남지 않게 */
-    if (ch) { try { localStorage.removeItem("sth-exam-teacher-gen"); } catch (e) {} try { localStorage.setItem(GEN, Math.random().toString(36).slice(2) + Date.now().toString(36)); } catch (e) {} }
-    if (o && !remember) { var g = ""; try { g = localStorage.getItem(GEN) || ""; } catch (e) {} var c = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; c.g = g; o = c; }
+    /* 바뀜 표시는 먼저 지우고(지우기는 저장 공간이 없어도 된다 — 다른 탭의 탭 전용 로그인은 이것만으로 끝난다) 새 값을 써서 다시 읽어 확인한다 */
+    if (ch) {
+      try { localStorage.removeItem("sth-exam-teacher-gen"); } catch (e) {}
+      try { localStorage.removeItem(GEN); } catch (e) {}
+      try { localStorage.setItem(GEN, Math.random().toString(36).slice(2) + Date.now().toString(36)); } catch (e) {}
+    }
+    if (o && !remember) {
+      var g = ""; try { g = localStorage.getItem(GEN) || ""; } catch (e) {}
+      if (!g) { o = null; try { window.alert("이 기기에 저장 공간이 없어 '로그인 유지 끔'으로 로그인할 수 없습니다. 브라우저 저장 공간을 비운 뒤 다시 해 주세요."); } catch (e) {} }   /* 표시가 없으면 탭 전용 로그인을 인정하지 않는다 */
+      else { var c = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; c.g = g; o = c; }
+    }
     put(localStorage, KEY, null); put(sessionStorage, KEY, null); if (o) put(remember ? localStorage : sessionStorage, KEY, o); SEEN = (o && o.t) || null; paint();
     /* 로그인·로그아웃이 바뀌면 알린다 — 질문 게시판·돌려 읽기가 새로 고침 없이 바로 쓸 수 있게(qboard.js · peer.js) */
     if ((o && o.t) !== wt) { try { window.dispatchEvent(new CustomEvent("sth-login", { detail: !!o })); } catch (e) {} }
@@ -307,13 +316,10 @@
   window.addEventListener("storage", function (e) {
     if (e.key != null && e.key !== KEY && e.key !== GEN) return;
     /* 다른 탭에서 다른 학생이 이 기기에 로그인했으면, 이 탭에 남은 '로그인 유지 끔' 로그인(sessionStorage)은 끝낸다 —
-       나중에 그 학생이 로그아웃했을 때 이 탭이 앞 학생으로 저절로 돌아가지 않게. 알림이 늦게 와 지금은 이미 로그아웃됐어도 알림에 담긴 값(newValue)으로 판단한다.
-       (바뀜 표시가 바뀐 경우는 acc() 가 끝낸다) */
-    try {
-      var sa = get(sessionStorage, KEY), la = get(localStorage, KEY), nv = null;
-      if (e.key === KEY && e.newValue) { try { nv = JSON.parse(e.newValue); } catch (y) { nv = null; } }
-      if (sa && ((la && sa.t !== la.t) || (nv && nv.t !== sa.t))) sessionStorage.removeItem(KEY);
-    } catch (x) {}
+       나중에 그 학생이 로그아웃했을 때 이 탭이 앞 학생으로 저절로 돌아가지 않게.
+       알림이 늦게 오거나 놓쳐도: 다른 탭의 로그인·로그아웃은 바뀜 표시를 지우고 바꾸므로 acc() 가 이 탭 로그인을 끝낸다.
+       알림에 담긴 지난 값(newValue)으로는 지우지 않는다 — 그 뒤 이 탭에서 새로 한 로그인을 늦은 알림이 지우지 않게 */
+    try { var sa = get(sessionStorage, KEY), la = get(localStorage, KEY); if (sa && la && sa.t !== la.t) sessionStorage.removeItem(KEY); } catch (x) {}
     var c = acc(), t = (c && c.t) || null; if (t === SEEN) return; SEEN = t;
     if (OUT) return;
     clearTimeout(timer);
