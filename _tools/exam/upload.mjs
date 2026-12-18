@@ -28,6 +28,21 @@ console.log(`manifest ${man.length}개 중 단원이 붙은 문항 ${items.lengt
 { const seenId = new Set(), dup = new Set(); for (const m of man) { const k = String((m && m.id) || ""); if (seenId.has(k)) dup.add(k); seenId.add(k); }
   if (dup.size) { console.error("manifest 에 같은 id 가 여러 번 있습니다:", [...dup].join(", ")); process.exit(1); } }
 
+/* ---- 그림 파일 검사(색인·업로드보다 먼저, 전부): 비공개 폴더 안(링크를 따라간 실제 위치 기준)의 .webp 이고 내용도 WebP 인 것만 ---- */
+const ROOT = fs.realpathSync(path.resolve(DIR));
+const fileOf = (m) => {
+  const f = path.resolve(ROOT, String(m.file || `문항/${m.id}.webp`));
+  const no = (why) => { console.error(`그림 파일을 쓸 수 없습니다(${why}): ${m.id} — 아무것도 넣지 않고 멈춥니다`); process.exit(1); };
+  if (!fs.existsSync(f)) no("없음");
+  const real = fs.realpathSync(f), rel = path.relative(ROOT, real);
+  if (!rel || rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel)) no("비공개 폴더 밖");
+  if (!/\.webp$/i.test(real) || !fs.statSync(real).isFile()) no("webp 파일 아님");
+  const head = Buffer.alloc(12); const fd = fs.openSync(real, "r"); fs.readSync(fd, head, 0, 12, 0); fs.closeSync(fd);
+  if (head.toString("latin1", 0, 4) !== "RIFF" || head.toString("latin1", 8, 12) !== "WEBP") no("내용이 WebP 아님");
+  return real;
+};
+const FILES = new Map(items.map((m) => [m.id, fileOf(m)]));
+
 const official = (s) => { try { const x = new URL(String(s || "")); return x.protocol === "https:" && !x.username && !x.password && /^(www\.)?(suneung\.re\.kr|kice\.re\.kr|ebsi\.co\.kr|(sen|goe|ice|pen|dge|gen|dje|use|sje|kwe|cbe|cne|jbe|jne|gbe|gne|jje)\.go\.kr)$/.test(x.hostname); } catch { return false; } };
 /* ---- 공개 색인: 출처·번호·핵심(우리가 쓴 말)·공식 주소만. 그림·정답·발문은 넣지 않는다 ---- */
 const pub = [];
@@ -56,9 +71,7 @@ const KEY = DRY ? "" : await ask("교사 열쇠(시트 설정 B1): "), ADMIN = D
 if (!DRY && (!URL_ || !KEY || !ADMIN)) { console.error("공유 주소 또는 열쇠가 없습니다"); process.exit(1); }
 
 const body = (m) => {
-  const f = path.join(DIR, m.file || `문항/${m.id}.webp`);
-  if (!fs.existsSync(f)) { console.error("그림 파일이 없습니다: " + f + " — 그림 없이 넣지 않습니다"); process.exit(1); }
-  const data = fs.readFileSync(f).toString("base64");
+  const data = fs.readFileSync(FILES.get(m.id)).toString("base64");   /* 위에서 검사한 실제 경로만 */
   return { id: m.id, unit: [m.unit, m.alt].filter((x) => UNIT.test(String(x || ""))).join(" "), sec: m.sec || "", src: `${m.exam} ${m.subject}`.trim(),
     no: m.no, ans: m.ans == null ? null : String(m.ans), pts: m.pts || null, topic: m.topic || "", w: m.w || 0, h: m.h || 0,
     /* 해설(공식 정답 및 해설을 그대로 옮긴 것) — 로그인한 수업 반 학생이 '정답·해설 보기'를 누를 때만 보인다 */

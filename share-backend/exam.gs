@@ -166,6 +166,7 @@ function examPut_(items) {
     else if (String(it.expl || '').length > EXAM_EXPL || String(it.aim || '').length > 200) bad.push(it.id + ': 해설 길이');
     else if (it.explUrl && !/^https:\/\/[^\s"'<>]{1,290}$/.test(String(it.explUrl))) bad.push(it.id + ': 해설 주소');
     else if (!/^[A-Za-z0-9+/]+=*$/.test(String(it.data || '')) || String(it.data).length > EXAM_CHUNK * EXAM_MAXCHUNK) bad.push(it.id + ': 그림');
+    else if (!/^UklGR.{6}XRUJQ/.test(String(it.data))) bad.push(it.id + ': 그림이 WebP 가 아님');   /* 'RIFF....WEBP' 로 시작하는 것만(다른 파일이 그림으로 나가지 않게) */
   });
   if (bad.length) return { ok: false, error: '형식이 맞지 않습니다(그림은 꼭 함께 보내야 합니다)', bad: bad };
   var lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: '잠시 뒤 다시 보내 주세요' };

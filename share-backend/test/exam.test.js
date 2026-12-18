@@ -11,7 +11,7 @@ function t(name, fn) {
   try { fn(); passed++; console.log('  ok  ' + name); }
   catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + (e && e.stack)); }
 }
-const B64 = (n) => Buffer.alloc(n, 7).toString('base64');   // 가짜 그림 바이트
+const B64 = (n) => Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4, 1), Buffer.from('WEBP'), Buffer.alloc(Math.max(0, n - 12), 7)]).toString('base64');   // 가짜 WebP 그림 바이트
 
 function setup() {
   const g = load(path.join(__dirname, '..'));
@@ -416,6 +416,14 @@ t('[21차 A-2] 한 요청에 같은 id 가 두 번 있으면 아무것도 쓰지
   const r = E.put([ITEMS()[0], { ...ITEMS()[0], unit: 'is2-1-1' }]);
   assert.strictEqual(r.ok, false); assert.ok(r.bad.some((x) => /두 번/.test(x)));
   assert.strictEqual(JSON.stringify([E.g.examSheet_().rows, E.g.examImgSheet_().rows]), before, '시트 그대로');
+});
+t('[22차 A-1] WebP 가 아닌 파일 내용은 그림으로 받지 않는다', () => {
+  const E = setup();
+  for (const d of [Buffer.from('비공개 문서 내용입니다').toString('base64'), Buffer.alloc(3000, 7).toString('base64')]) {
+    const r = E.put([{ ...ITEMS()[0], data: d }]);
+    assert.strictEqual(r.ok, false); assert.ok(r.bad.some((x) => /WebP/.test(x)));
+  }
+  assert.strictEqual(E.g.examImgSheet_().getDataRange().getValues().length, 1, '그림 줄 안 생김');
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
