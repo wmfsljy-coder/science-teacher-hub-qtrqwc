@@ -437,5 +437,27 @@ t('[23차 A-1] RIFF 가 아니거나, 첫 조각이 없거나, 길이가 안 맞
   for (const b of bad) { const r = E.put([{ ...ITEMS()[0], data: b.toString('base64') }]); assert.strictEqual(r.ok, false, b.slice(0, 16).toString('latin1')); }
   assert.strictEqual(E.put([{ ...ITEMS()[0], data: WEBP(201).toString('base64') }]).ok, true, '길이 맞는 WebP 는 받음(덧붙임 = 포함)');
 });
+t('[24차 A-1] 명단에서 수업 반이 바뀌면(캐시가 남아 있어도) 같은 토큰으로 목록·그림·정답을 바로 못 받는다', () => {
+  const E = setup(); E.put([ITEMS()[0]]);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).items.length, 1);
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, true);
+  const rs = E.g.rosterSheet_(); const r = rs.getDataRange().getValues().findIndex((x) => String(x[0]) === '20101');
+  rs.rows[r][4] = '2-과학사B';                                        // 지구과학 수업에서 빠짐
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+  rs.deleteRow(r + 1);                                                // 명단에서 빠짐
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('[24차 A-2] base64 끝의 = 가 잘못 붙은 것은 받지 않는다', () => {
+  const E = setup();
+  const b = WEBP(31); const s = b.toString('base64');
+  assert.strictEqual(E.put([{ ...ITEMS()[0], data: s }]).ok, true, '바른 것은 받음');
+  const s30 = WEBP(40).slice(0, 30); s30.writeUInt32LE(23, 4);
+  for (const d of [s30.toString('base64') + '=', s30.toString('base64').replace(/=*$/, '') + '===', s + '=', 'UklGR' + '='.repeat(3)]) {
+    assert.strictEqual(E.put([{ ...ITEMS()[0], data: d }]).ok, false, d.slice(-6));
+  }
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

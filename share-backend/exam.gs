@@ -48,7 +48,14 @@ function examCan_(who, unit) {
 /** 누가 묻는가 — 교사 열쇠면 { teacher: true }, 학생 토큰이면 학생, 아니면 null */
 function examWho_(d) {
   if (d && d.key && isTeacher_(d)) return { teacher: true };
-  return whoAmI_(d && d.t) || null;
+  var me = whoAmI_(d && d.t); if (!me || !me.sid) return null;
+  /* whoAmI_ 는 학생 정보를 최대 1시간 캐시한다 — 기출은 요청마다 지금 명단에서 학년·반·수업 반을 다시 읽어 판단한다(명단에서 빠졌거나 수업 반이 바뀌면 바로 막힘) */
+  var rs = rosterSheet_(), rr = findRow_(rs, 1, String(me.sid));
+  if (!rr) return null;
+  var v = rs.getRange(rr, 1, 1, 11).getValues()[0];
+  if (String(v[0]) !== String(me.sid)) return null;
+  var now = profile_(v); now.pub = me.pub;
+  return now;
 }
 function examUnits_(r) { return String(r[1] || '').split(/[\s,]+/).filter(function (u) { return EXAM_UNIT.test(u); }); }
 function examItem_(r) {
@@ -175,7 +182,7 @@ function examPut_(items) {
     else if (!units.length || units.length > EXAM_MAXUNITS || !units.every(function (u) { return EXAM_UNIT.test(u); })) bad.push(it.id + ': 단원');
     else if (String(it.expl || '').length > EXAM_EXPL || String(it.aim || '').length > 200) bad.push(it.id + ': 해설 길이');
     else if (it.explUrl && !/^https:\/\/[^\s"'<>]{1,290}$/.test(String(it.explUrl))) bad.push(it.id + ': 해설 주소');
-    else if (!/^[A-Za-z0-9+/]+=*$/.test(String(it.data || '')) || String(it.data).length > EXAM_CHUNK * EXAM_MAXCHUNK) bad.push(it.id + ': 그림');
+    else if (!/^(?:[A-Za-z0-9+/]{4})+(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(String(it.data || '')) || String(it.data).length > EXAM_CHUNK * EXAM_MAXCHUNK) bad.push(it.id + ': 그림');   /* 바른 base64(4자 묶음, = 는 끝에 2개까지) */
     else if (!examWebp_(String(it.data))) bad.push(it.id + ': 그림이 WebP 가 아님');   /* 다른 파일이 그림으로 나가지 않게 */
   });
   if (bad.length) return { ok: false, error: '형식이 맞지 않습니다(그림은 꼭 함께 보내야 합니다)', bad: bad };
