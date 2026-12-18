@@ -342,6 +342,18 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual((E.win.sthAccount.me() || {}).sid, '2102');
   });
 
+  await t('[38차] 로그아웃 중에는 늦게 온 로그인 답으로 다시 로그인하지 않음', async () => {
+    const L = Store();
+    L.setItem('sth-acc', acc('2101', 'tokA'));
+    const lo = later();
+    const X = tab(L, { server: (b) => (b.action === 'accLogout' ? lo.pr : { ok: true }) }); await tick();
+    X.win.sthAccount.logout();
+    assert.strictEqual(X.win.__setAcc({ t: 'tokA2', me: { sid: '2101', name: '학생2101' } }, true), false, '로그아웃 중 로그인 거절');
+    assert.strictEqual(L.getItem('sth-acc'), null);
+    lo.go({ ok: true }); await tick();
+    assert.strictEqual(L.getItem('sth-acc'), null, '새로 고침 뒤에도 로그인 없음');
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
