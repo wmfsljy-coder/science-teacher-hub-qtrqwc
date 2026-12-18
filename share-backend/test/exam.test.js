@@ -11,7 +11,8 @@ function t(name, fn) {
   try { fn(); passed++; console.log('  ok  ' + name); }
   catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + (e && e.stack)); }
 }
-const B64 = (n) => Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4, 1), Buffer.from('WEBP'), Buffer.alloc(Math.max(0, n - 12), 7)]).toString('base64');   // 가짜 WebP 그림 바이트
+const WEBP = (n) => { n = Math.max(40, n); const b = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(n - 16, 7)]); b.writeUInt32LE(n - 8, 4); return b; };
+const B64 = (n) => WEBP(n).toString('base64');   // 가짜 WebP 그림 바이트(머리·길이는 맞음)
 
 function setup() {
   const g = load(path.join(__dirname, '..'));
@@ -424,6 +425,17 @@ t('[22차 A-1] WebP 가 아닌 파일 내용은 그림으로 받지 않는다', 
     assert.strictEqual(r.ok, false); assert.ok(r.bad.some((x) => /WebP/.test(x)));
   }
   assert.strictEqual(E.g.examImgSheet_().getDataRange().getValues().length, 1, '그림 줄 안 생김');
+});
+t('[23차 A-1] RIFF 가 아니거나, 첫 조각이 없거나, 길이가 안 맞는 것은 WebP 로 받지 않는다', () => {
+  const E = setup();
+  const bad = [
+    Buffer.concat([Buffer.from('RIFD0000WEBP'), Buffer.alloc(40, 7)]),
+    (() => { const b = Buffer.from('RIFF0000WEBP'); b.writeUInt32LE(4, 4); return b; })(),
+    (() => { const b = WEBP(200); b.write('ABCD', 12, 'latin1'); return b; })(),
+    (() => { const b = WEBP(200); b.writeUInt32LE(999, 4); return b; })(),
+  ];
+  for (const b of bad) { const r = E.put([{ ...ITEMS()[0], data: b.toString('base64') }]); assert.strictEqual(r.ok, false, b.slice(0, 16).toString('latin1')); }
+  assert.strictEqual(E.put([{ ...ITEMS()[0], data: WEBP(201).toString('base64') }]).ok, true, '길이 맞는 WebP 는 받음(덧붙임 = 포함)');
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

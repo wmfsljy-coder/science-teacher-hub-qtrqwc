@@ -116,6 +116,7 @@ function load(dir) {
     ContentService: { createTextOutput: (s) => ({ s, setMimeType() { return this; }, getContent() { return this.s; } }), MimeType: { JSON: 'json' } },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
+      base64Decode: (s) => signed(Buffer.from(String(s), 'base64')),
       computeHmacSha256Signature: (v, k) => signed(crypto.createHmac('sha256', String(k)).update(String(v), 'utf8').digest()),
       base64EncodeWebSafe: (bytes) => Buffer.from(bytes.map((b) => b & 255)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
       computeDigest: (alg, s) => signed(crypto.createHash(alg === 'SHA_1' ? 'sha1' : 'sha256').update(String(s), 'utf8').digest()),

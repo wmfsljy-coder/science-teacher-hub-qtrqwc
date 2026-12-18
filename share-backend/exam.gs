@@ -68,6 +68,16 @@ function examUnitList_(s) {
   String(s || '').split(/[\s,]+/).forEach(function (u) { if (u && out.indexOf(u) < 0) out.push(u); });
   return out;
 }
+/** WebP 인가 — 앞 24바이트를 풀어 'RIFF' · 'WEBP' · 첫 조각('VP8 '·'VP8L'·'VP8X')을 바이트로 보고, RIFF 가 적은 길이+8 이 실제 길이와 같은지 본다 */
+function examWebp_(s) {
+  if (s.length < 40 || s.length % 4) return false;
+  var pad = /==$/.test(s) ? 2 : /=$/.test(s) ? 1 : 0, len = s.length / 4 * 3 - pad;
+  var b = Utilities.base64Decode(s.slice(0, 32)).map(function (x) { return x & 255; });
+  var str = function (i) { return String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]); };
+  if (str(0) !== 'RIFF' || str(8) !== 'WEBP' || ['VP8 ', 'VP8L', 'VP8X'].indexOf(str(12)) < 0) return false;
+  var riff = (b[4] | (b[5] << 8) | (b[6] << 16)) + b[7] * 16777216;
+  return riff + 8 === len && len > 30;
+}
 /** 봉인 — 누가 무엇을 받는지 정하는 칸(id·단원·정답·출제 의도·해설·해설 출처·주소)을 묶은 확인 값 — 출처·주제 같은 칸은 손으로 고쳐도 그대로 보인다. 마지막에 판(M)에 '판:봉인' 으로 적고, 읽을 때마다 다시 계산해 맞을 때만 판으로 인정한다.
     그래서 넣는 도중 줄이 밀려 다른 문항 칸이 섞이거나, 글 칸만 바뀌고 멈춘 줄은 판이 없는 것으로 보고 학생에게 아무것도 주지 않는다 */
 function examSeal_(r) {
@@ -166,7 +176,7 @@ function examPut_(items) {
     else if (String(it.expl || '').length > EXAM_EXPL || String(it.aim || '').length > 200) bad.push(it.id + ': 해설 길이');
     else if (it.explUrl && !/^https:\/\/[^\s"'<>]{1,290}$/.test(String(it.explUrl))) bad.push(it.id + ': 해설 주소');
     else if (!/^[A-Za-z0-9+/]+=*$/.test(String(it.data || '')) || String(it.data).length > EXAM_CHUNK * EXAM_MAXCHUNK) bad.push(it.id + ': 그림');
-    else if (!/^UklGR.{6}XRUJQ/.test(String(it.data))) bad.push(it.id + ': 그림이 WebP 가 아님');   /* 'RIFF....WEBP' 로 시작하는 것만(다른 파일이 그림으로 나가지 않게) */
+    else if (!examWebp_(String(it.data))) bad.push(it.id + ': 그림이 WebP 가 아님');   /* 다른 파일이 그림으로 나가지 않게 */
   });
   if (bad.length) return { ok: false, error: '형식이 맞지 않습니다(그림은 꼭 함께 보내야 합니다)', bad: bad };
   var lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: '잠시 뒤 다시 보내 주세요' };
