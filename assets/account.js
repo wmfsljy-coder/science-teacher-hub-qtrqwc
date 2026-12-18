@@ -120,7 +120,7 @@
     /* 로그아웃 — 단원 메뉴와 수업용 기출 화면이 같이 쓴다 */
     logout: function () { logoutNow(); },
     /* 서버가 로그인이 끝났다고 할 때(기출 화면): 이 기기의 로그인만 지우고 새로 고친다 — 못 보낸 기록·보내기 줄은 그대로 두어 같은 학생이 다시 로그인하면 보낸다 */
-    expire: function () { if (OUT) return; OUT = true; clearTimeout(timer); setAcc(null); lockAll(); location.reload(); } };
+    expire: function () { if (OUT) return; OUT = true; clearTimeout(timer); setAcc(null); lockAll(); cover(); location.reload(); } };
 
   var CSS = false;
   function css() {
@@ -156,6 +156,7 @@
 
   /* ---- 로그인 창 ---- */
   function dialog(then, preset) {
+    if (OUT) return;   /* 로그아웃·만료 정리 중(새로 고칠 때까지)에는 로그인 창을 열지 않는다 */
     css();
     var veil = el("div", "acc-veil"), d = el("div", "acc-dlg"); veil.appendChild(d); document.body.appendChild(veil);
     var step = "id", sid = "", name = "", need = "";
@@ -268,6 +269,11 @@
       put(localStorage, "sth-netc-idx", idx);
     } catch (e) {}
   }
+  function cover() {
+    try { var c = el("div", "acc-out", "⏳ 로그아웃 중…"); c.setAttribute("role", "alert");
+      c.setAttribute("style", "position:fixed;inset:0;z-index:2147483000;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#12203a");
+      document.body.appendChild(c); } catch (e) {}
+  }
   function logoutNow() {
     if (OUT) return;
     var a = acc(); if (!a) { location.reload(); return; }
@@ -277,6 +283,8 @@
     /* 함께 쓰는 기기: 서버에 다 올라간 단원 기록은 이 기기에서 지운다(다음 사람이 이어받지 않게). 못 보낸 것은 남긴다(예전과 같음) */
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(SYNC) !== 0) return; var u = k.slice(SYNC.length), q = get(localStorage, k); if (q && q.raw === localStorage.getItem("sth-" + u)) { localStorage.removeItem("sth-" + u); localStorage.removeItem(k); } }); } catch (e) {}
     setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
+    /* 서버 답을 기다리는 동안(최대 8초) 앞 학생 화면을 더 쓰지 못하게: 문제 풀이 탭을 잠그고 화면 전체를 가린다 */
+    lockAll(); cover();
     var fin = false;
     function done() { if (fin) return; fin = true; location.reload(); }
     setTimeout(done, 8000);

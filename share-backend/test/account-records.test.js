@@ -184,6 +184,19 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.ok(!X.sent.some((x) => x.body && (x.body.t === 'tokA' || x.body.action === 'accLogout')), '만료 토큰으로 보내지 않음');
   });
 
+  await t('[14차 A-2] 로그아웃 답을 기다리는 동안 화면을 가리고 로그인 창을 열지 않음', async () => {
+    const L = Store();
+    L.setItem('sth-acc', acc('2101', 'tokA'));
+    const A = tab(L, { unit: 'eshs-1-1', server: (b) => (b.action === 'accLogout' ? new Promise(() => {}) : { ok: true }) });
+    await tick();
+    A.win.sthAccount.logout(); await tick();
+    assert.ok(A.ctx.document.body.children.some((c) => /로그아웃 중/.test(String(c.textContent))), '가림막');
+    const n = A.ctx.document.body.children.length;
+    A.win.sthAccount.login(); await tick();
+    assert.strictEqual(A.ctx.document.body.children.length, n, '로그인 창 안 엶');
+    assert.ok(!A.ctx.reloaded, '아직 답 전');
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
