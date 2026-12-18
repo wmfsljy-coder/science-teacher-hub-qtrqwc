@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'exam', 'index.html'), 'utf8').replace(/\r\n/g, '\n');
-const a = html.indexOf('  var PASS = "sth-exam-tpass";'), b = html.indexOf('  function token()');
+const a = html.indexOf('  /* 연습 모드(?mock=1)는 실제와 다른 이름에 둔다'), b = html.indexOf('  function token()');
 if (a < 0 || b < a) throw new Error('화면 코드에서 통행증 부분을 못 찾음');
 const core = html.slice(a, b);
 const ng = /  function newGen\(\) \{[\s\S]*?\n  \}\n/.exec(html); if (!ng) throw new Error('newGen 못 찾음');
@@ -14,8 +14,8 @@ function device() {
   const ls = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
   return { ls, m };
 }
-function tab(dev, tok) {
-  const ctx = { localStorage: dev.ls, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, JSON, Math, Date, String, Array, Object, RegExp, Error };
+function tab(dev, tok, mock) {
+  const ctx = { MOCK: !!mock, localStorage: dev.ls, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, JSON, Math, Date, String, Array, Object, RegExp, Error };
   ctx.__tok = tok || '';
   vm.createContext(ctx);
   vm.runInContext(core + ng[0] + '\n  function token() { return __tok; }\n this.api = { tKey: tKey, setPass: setPass, dropKey: dropKey, tokMark: tokMark, ensureEnd: ensureEnd };', ctx);
@@ -134,6 +134,15 @@ t('[57차] 이미 켜진 교사 보기가 있으면 다른 탭이 창을 열어�
   const g = d.ls.getItem('sth-exam-teacher-gen'), e = d.ls.getItem('sth-exam-teacher-end');
   B.open(); assert.strictEqual(d.ls.getItem('sth-exam-teacher-gen'), g); assert.strictEqual(d.ls.getItem('sth-exam-teacher-end'), e);
   assert.strictEqual(A.tKey(), P1);
+});
+t('[58차 A-1] 연습 모드 통행증은 실제 탭에서 교사로 쓰이지 않고, 실제 교사 보기도 흔들지 않는다', () => {
+  const d = device(), R = tab(d), M = tab(d, '', true);
+  assert.strictEqual(M.setPass('xp1.mock-teacher-pass-0000000000', M.open()), true);
+  assert.strictEqual(M.tKey(), 'xp1.mock-teacher-pass-0000000000'); assert.strictEqual(R.tKey(), '', '실제 탭은 교사 아님');
+  assert.strictEqual(d.ls.getItem('sth-exam-tpass'), null);
+  assert.strictEqual(R.setPass(P1, R.open()), true);
+  M.open(); M.dropKey();                                              // 연습 탭에서 창 열기·끝내기
+  assert.strictEqual(R.tKey(), P1, '실제 교사 보기 그대로');
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

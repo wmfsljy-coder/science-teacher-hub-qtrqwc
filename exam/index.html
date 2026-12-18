@@ -98,11 +98,13 @@
      이 기기에 기억해 두고, '선생님 보기 끝내기'를 누를 때까지 다시 묻지 않는다(선생님 2026-12-18 "교사 기기는 계속 교사로").
      통행증은 넣을 때의 학생 로그인(없음 포함)과 묶는다 — 이 기기에서 로그인·로그아웃·다른 학생 로그인이 생기면 잊는다
      (공용 기기에서 다음 학생이 선생님 권한으로 보지 않게). 시트 설정 B1(교사 열쇠)을 바꾸면 모든 기기의 통행증이 끝난다 */
-  var PASS = "sth-exam-tpass";
+  /* 연습 모드(?mock=1)는 실제와 다른 이름에 둔다 — 연습용 통행증·표시가 실제 화면의 교사 보기와 섞이지 않게 */
+  var XSFX = (typeof MOCK !== "undefined" && MOCK) ? "-mock" : "";
+  var PASS = "sth-exam-tpass" + XSFX;
   try { sessionStorage.removeItem("sth-exam-key"); sessionStorage.removeItem("sth-exam-key-who"); } catch (e) {}   /* 예전 판(탭에 교사 열쇠를 두던 것) 정리 */
-  var TGEN = "sth-exam-teacher-gen";   /* 교사 보기 표시(기기 공용, 열쇠는 넣지 않음): 켤 때 새 무작위 값을 만들고 확인, 끌 때 지운다 — 복제된 탭의 열쇠도 같이 풀린다.
+  var TGEN = "sth-exam-teacher-gen" + XSFX;   /* 교사 보기 표시(기기 공용, 열쇠는 넣지 않음): 켤 때 새 무작위 값을 만들고 확인, 끌 때 지운다 — 복제된 탭의 열쇠도 같이 풀린다.
                                           표시가 없으면 교사 열쇠를 인정하지 않는다(지우기는 저장 공간이 없어도 된다) */
-  var TEND = "sth-exam-teacher-end";   /* 교사 보기를 끝낸 횟수 표시(기기 공용, 지우지 않고 끝낼 때마다 새 값) — 끝낸 뒤 늦게 온 열쇠 확인 답이 교사 보기를 다시 켜지 못하게 */
+  var TEND = "sth-exam-teacher-end" + XSFX;   /* 교사 보기를 끝낸 횟수 표시(기기 공용, 지우지 않고 끝낼 때마다 새 값) — 끝낸 뒤 늦게 온 열쇠 확인 답이 교사 보기를 다시 켜지 못하게 */
   /* 상태 표시 = 이 탭 로그인 | 기기 로그인 바뀜 표시 | 교사 보기 표시 | 끝낸 표시 */
   function tokMark() { var t = token(), g = "", h = "", e = ""; try { g = localStorage.getItem("sth-acc-gen") || ""; h = localStorage.getItem(TGEN) || ""; e = localStorage.getItem(TEND) || ""; } catch (x) {} return [t ? "t" + t.length + ":" + t.slice(-8).replace(/\|/g, "_") : "-", g, h, e].join("|"); }   /* 이 탭의 로그인 + 기기 공용 바뀜 표시(다른 탭의 '로그인 유지 끔' 로그인도 잡음) */
   function genPart(m) { var a = String(m || "").split("|"); return a.length === 4 ? a[1] : "?"; }   /* tokMark 중 기기 공용 '로그인 바뀜 표시'(sth-acc-gen) */
