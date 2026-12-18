@@ -209,7 +209,7 @@ t('[15차 A-1] 다시 넣는 도중 선생님이 시트에서 숨김을 바꿔�
   const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let hit = false;
   sh.getRange = function (r, c, nr, nc) {
     const rg = orig(r, c, nr, nc);
-    if (!hit && typeof r === 'number' && r > 1 && c === 1 && nr === 1 && nc > 1) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { hit = true; sh.put(r, 11, '숨김'); return sv(vs); }; }
+    if (!hit && typeof r === 'number' && r > 1 && c === 2 && nr === 1 && nc > 1) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { hit = true; sh.put(r, 11, '숨김'); return sv(vs); }; }
     return rg;
   };
   assert.strictEqual(E.put([{ ...ITEMS()[0], topic: '새 주제' }]).ok, true);
@@ -255,7 +255,7 @@ t('[16차 A-2] 넣는 도중 줄이 없어지면 성공으로 세지 않고 못 
   const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let hit = false;
   sh.getRange = function (r, c, nr, nc) {
     const rg = orig(r, c, nr, nc);
-    if (!hit && c === 1 && nc === 10) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { sv(vs); hit = true; sh.deleteRow(r); return rg; }; }
+    if (!hit && c === 2 && nc === 9) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { sv(vs); hit = true; sh.deleteRow(r); return rg; }; }
     return rg;
   };
   const res = E.put([ITEMS()[0]]);
@@ -270,7 +270,7 @@ t('[17차 A-1] 확인 직후 줄이 밀려 아래 문항 줄에 덮어써도, �
   const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let hit = false;
   sh.getRange = function (r, c, nr, nc) {
     const rg = orig(r, c, nr, nc);
-    if (!hit && c === 1 && nc === 10) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { hit = true; sh.deleteRow(r); return sv(vs); }; }   // 쓰기 직전에 줄 삭제
+    if (!hit && c === 2 && nc === 9) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { hit = true; sh.deleteRow(r); return sv(vs); }; }   // 쓰기 직전에 줄 삭제
     if (hit && c === 12 && nc > 1) rg.setValues = () => { throw new Error('쓰기 실패'); };
     return rg;
   };
@@ -327,6 +327,43 @@ t('봉인: 시트에서 글 칸을 손으로 고치면 다시 넣을 때까지 �
   sh.rows[r][1] = 'is2-1-1';
   assert.strictEqual(E.post({ action: 'examAns', t: E.login('10301', '가나다'), id: 'k2026-11-es1-07' }).ok, false);
   assert.strictEqual(E.post({ action: 'examAns', key: E.tk, id: 'k2026-11-es1-07' }).ok, true);
+});
+t('[18차 A-1] 숨긴 문항을 다시 넣는 중 줄이 밀리고 나머지 쓰기가 다 되어도, 아래 문항의 숨김·판을 물려받아 공개되지 않는다', () => {
+  const E = setup();
+  E.put([ITEMS()[0], { ...ITEMS()[2], expl: '아래 문항 해설' }]);
+  const sh = E.g.examSheet_(); const v0 = sh.getDataRange().getValues();
+  sh.rows[v0.findIndex((x) => x[0] === 'k2026-11-es1-07')][10] = '숨김';             // 위 문항 숨김, 아래 문항 공개
+  const orig = sh.getRange.bind(sh); let hit = false;
+  sh.getRange = function (r, c, nr, nc) {
+    const rg = orig(r, c, nr, nc);
+    if (!hit && c === 2 && nc === 9) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { hit = true; sh.deleteRow(r); return sv(vs); }; }
+    return rg;
+  };
+  const res = E.put([{ ...ITEMS()[0], unit: 'is2-1-1' }]);
+  sh.getRange = orig;
+  assert.ok(hit); assert.strictEqual(res.ok, false); assert.strictEqual(res.put, 0);
+  const t1 = E.login('20101', '차카타'), t3 = E.login('10301', '가나다');
+  for (const tk of [t1, t3]) for (const id of ['k2026-11-es1-07', 'g2025-09-is-12']) {
+    assert.strictEqual(E.post({ action: 'examImg', t: tk, id }).ok, false, '그림 ' + id);
+    assert.strictEqual(E.post({ action: 'examAns', t: tk, id }).ok, false, '정답 ' + id);
+  }
+});
+t('[18차 A-2] 판을 적은 직후 flush 가 실패해도 판을 되돌려 학생에게 주지 않는다', () => {
+  const E = setup();
+  const SA = E.g.SpreadsheetApp; const of = SA.flush; let sealed = false, thrown = false;
+  const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh);
+  sh.getRange = function (r, c, nr, nc) {
+    const rg = orig(r, c, nr, nc);
+    if (c === 13 && (nc || 1) === 1) { const sv = rg.setValue.bind(rg); rg.setValue = (x) => { if (String(x).includes(':')) sealed = true; return sv(x); }; }
+    return rg;
+  };
+  SA.flush = () => { if (sealed && !thrown) { thrown = true; throw new Error('flush 실패'); } };
+  const res = E.put([ITEMS()[0]]);
+  sh.getRange = orig; if (of) SA.flush = of; else delete SA.flush;
+  assert.ok(thrown); assert.strictEqual(res.ok, false); assert.deepStrictEqual(res.unsure, []);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

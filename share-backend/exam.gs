@@ -188,30 +188,39 @@ function examPut_(items) {
         var row = [id, units, "'" + cut_(it.sec, 4), "'" + cut_(it.src, 80), +it.no || '', it.ans == null ? '' : "'" + cut_(it.ans, 10),
           +it.pts || '', "'" + cut_(it.topic, 40), +it.w || '', +it.h || '', '', now, '',
           "'" + cut_(it.aim, 200), "'" + examText_(it.expl, EXAM_EXPL), "'" + cut_(it.explSrc, 100), "'" + cut_(it.explUrl, 300)];
+        /* 이미 있는 줄은 그 줄(r)에서만 쓴다: id 칸(A)과 숨김(K)은 다시 쓰지 않고, 쓰기 전마다 그 줄이 아직 이 id 인지 본다.
+           그사이 줄이 밀렸으면(선생님이 시트에서 줄을 지움 등) 멈춘다 — 다른 문항 줄의 id·숨김·판을 물려받아 확정하지 않게.
+           (밀린 줄에 이미 쓴 칸이 있으면 그 줄은 봉인이 맞지 않아 학생에게 나가지 않는다 — 그 문항도 다시 넣으면 된다) */
+        var same = function () { if (String(sh.getRange(r, 1).getValue()) !== id) throw new Error('줄이 밀림'); };
         if (r) {
-          r = examAt_(sh, id, r); if (!r) throw new Error('줄이 없어짐');
-          sh.getRange(r, 1, 1, 10).setValues([row.slice(0, 10)]);
-          r = examAt_(sh, id, r); if (!r) throw new Error('줄이 없어짐');
-          sh.getRange(r, 12, 1, EXAM_COLS - 11).setValues([row.slice(11)]);
-        } else sh.appendRow(row);
+          same(); sh.getRange(r, 2, 1, 9).setValues([row.slice(1, 10)]);
+          same(); sh.getRange(r, 12, 1, EXAM_COLS - 11).setValues([row.slice(11)]);
+        } else { sh.appendRow(row); r = (examRow_(sh, id, 1) || {}).row || 0; if (!r) throw new Error('줄이 없어짐'); }
         flush();
         /* 그림 줄이 정말 새 판·같은 내용으로 남아 있는지(캐시 없이) 다시 읽어 본다 */
         var iv = (examRow_(ish, id, EXAMIMG_COLS) || {}).v;
         if (!iv || String(iv[1]) !== ver || +iv[2] !== parts.length || iv.slice(3, 3 + parts.length).join('') !== parts.join('')) throw new Error('그림 줄 확인 실패');
-        /* 시트에 실제로 들어간 줄이 넣으려던 것과 같은지 본 뒤 그 줄로 봉인을 만든다 */
-        r = examAt_(sh, id, r); if (!r) throw new Error('줄이 없어짐');
+        /* 시트에 실제로 들어간 줄(같은 줄 r)이 넣으려던 것과 같은지 본 뒤 그 줄로 봉인을 만든다 */
         var want = row.map(function (x) { return typeof x === 'string' && x.charAt(0) === "'" ? x.slice(1) : x; });
         var got = sh.getRange(r, 1, 1, EXAM_COLS).getValues()[0];
         if (String(got[0]) !== id || examSeal_(got) !== examSeal_(want)) throw new Error('글 칸 확인 실패');
         var sealed = ver + ':' + examSeal_(got);
-        sh.getRange(r, 13).setValue(sealed); flush();
         try {
+          sh.getRange(r, 13).setValue(sealed); flush();
           var chk = sh.getRange(r, 1, 1, EXAM_COLS).getValues()[0];
           if (String(chk[0]) !== id || examVer_(chk) !== ver) throw new Error('판 확인 실패');
         } catch (e2) {
-          /* 확인하지 못하면 적은 판을 되돌린다(그 id 줄이고 방금 적은 값일 때만). 되돌리기도 못 하면 '확인 필요'로 알린다 */
-          try { var rb = examAt_(sh, id, r); if (rb && String(sh.getRange(rb, 13).getValue()) === sealed) sh.getRange(rb, 13).setValue(''); }
-          catch (e3) { unsure.push(id); }
+          /* 판 적기·확인 중 무엇이든 실패하면 적은 판을 되돌린다(그 id 줄이고 방금 적은 값일 때만), 되돌린 것을 다시 읽어 확인한다.
+             확인하지 못하면 '확인 필요'(unsure)로 알린다 */
+          var undone = false;
+          try {
+            var rb = examAt_(sh, id, r);
+            if (rb && String(sh.getRange(rb, 13).getValue()) === sealed) sh.getRange(rb, 13).setValue('');
+            flush();
+            var rc = examAt_(sh, id, r);
+            undone = !rc || String(sh.getRange(rc, 13).getValue()) !== sealed;
+          } catch (e3) {}
+          if (!undone) unsure.push(id);
           throw e2;
         }
         put++;
