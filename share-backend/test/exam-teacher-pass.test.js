@@ -18,8 +18,8 @@ function tab(dev, tok) {
   const ctx = { localStorage: dev.ls, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, JSON, Math, Date, String, Array, Object, RegExp, Error };
   ctx.__tok = tok || '';
   vm.createContext(ctx);
-  vm.runInContext(core + ng[0] + '\n  function token() { return __tok; }\n this.api = { tKey: tKey, setPass: setPass, dropKey: dropKey, tokMark: tokMark };', ctx);
-  return ctx.api;
+  vm.runInContext(core + ng[0] + '\n  function token() { return __tok; }\n this.api = { tKey: tKey, setPass: setPass, dropKey: dropKey, tokMark: tokMark, ensureEnd: ensureEnd };', ctx);
+  const api = ctx.api; api.open = () => { assert.strictEqual(api.ensureEnd(), true); return api.tokMark(); }; return api;
 }
 const P1 = 'xp1.' + 'A'.repeat(43), P2 = 'xp1.' + 'B'.repeat(43);
 const studentLoginOnDevice = (dev) => { dev.ls.setItem('sth-acc-gen', 'g' + Math.random()); dev.ls.removeItem('sth-exam-teacher-gen'); dev.ls.removeItem('sth-exam-tpass'); };   // account.js 가 하는 일
@@ -27,13 +27,13 @@ const studentLoginOnDevice = (dev) => { dev.ls.setItem('sth-acc-gen', 'g' + Math
 console.log('교사 통행증 — 화면 경합');
 t('기본: 저장하면 다른 탭(같은 로그인 없음)에서도 교사 보기, 끝내면 모두 풀림', () => {
   const d = device(), A = tab(d), B = tab(d);
-  assert.strictEqual(A.setPass(P1, A.tokMark()), true);
+  assert.strictEqual(A.setPass(P1, A.open()), true);
   assert.strictEqual(A.tKey(), P1); assert.strictEqual(B.tKey(), P1);
   B.dropKey(); assert.strictEqual(A.tKey(), ''); assert.strictEqual(B.tKey(), '');
 });
 t('[54차 A-1] 두 탭이 열쇠를 보냄 → A 답으로 켜짐 → 끝내기 → B 의 늦은 답은 다시 켜지 못한다', () => {
   const d = device(), A = tab(d), B = tab(d);
-  const mA = A.tokMark(), mB = B.tokMark();
+  const mA = A.open(), mB = B.open();
   assert.strictEqual(A.setPass(P1, mA), true);
   A.dropKey();
   assert.strictEqual(B.setPass(P2, mB), 'stale');
@@ -41,7 +41,7 @@ t('[54차 A-1] 두 탭이 열쇠를 보냄 → A 답으로 켜짐 → 끝내기 
 });
 t('[54차 A-2] 저장하는 도중(표시 만든 직후) 다른 탭에서 학생이 로그인하면 교사 보기가 켜지지 않는다', () => {
   const d = device(), A = tab(d);
-  const m0 = A.tokMark();
+  const m0 = A.open();
   const realSet = d.ls.setItem; let once = true;
   d.ls.setItem = (k, v) => { realSet(k, v); if (once && k === 'sth-exam-teacher-gen') { once = false; studentLoginOnDevice(d); } };
   const r = A.setPass(P1, m0); d.ls.setItem = realSet;
@@ -49,7 +49,7 @@ t('[54차 A-2] 저장하는 도중(표시 만든 직후) 다른 탭에서 학생
 });
 t('[54차 A-2] 통행증을 쓴 직후 로그인이 바뀌어도 교사 보기로 쓰이지 않는다', () => {
   const d = device(), A = tab(d);
-  const m0 = A.tokMark();
+  const m0 = A.open();
   const realSet = d.ls.setItem; let once = true;
   d.ls.setItem = (k, v) => { realSet(k, v); if (once && k === 'sth-exam-tpass') { once = false; studentLoginOnDevice(d); } };
   const r = A.setPass(P1, m0); d.ls.setItem = realSet;
@@ -57,32 +57,54 @@ t('[54차 A-2] 통행증을 쓴 직후 로그인이 바뀌어도 교사 보기�
 });
 t('[53차] 열쇠 창을 여는 것(상태 읽기)만으로는 다른 탭 교사 보기가 그대로', () => {
   const d = device(), A = tab(d), B = tab(d, 'student-token-tab-only-xxxxxxxxxxxx');
-  assert.strictEqual(A.setPass(P1, A.tokMark()), true);
-  B.tokMark();                                                       // 창 열기 = mark0 읽기뿐
+  assert.strictEqual(A.setPass(P1, A.open()), true);
+  B.open();                                                       // 창 열기 = mark0 읽기뿐
   assert.strictEqual(A.tKey(), P1);
 });
 t('[52차] 탭 전용 학생 로그인 탭은 교사 보기를 쓰지 않되 공용 통행증을 지우지 않는다', () => {
   const d = device(), A = tab(d), B = tab(d, 'student-token-tab-only-xxxxxxxxxxxx');
-  assert.strictEqual(A.setPass(P1, A.tokMark()), true);
+  assert.strictEqual(A.setPass(P1, A.open()), true);
   assert.strictEqual(B.tKey(), ''); assert.strictEqual(A.tKey(), P1, 'A 는 그대로');
 });
 t('창을 연 뒤 다른 탭에서 새 통행증을 켠 경우 늦은 답은 쓰지 않고 그 통행증도 안 지운다', () => {
   const d = device(), A = tab(d), B = tab(d);
-  const mA = A.tokMark();
-  assert.strictEqual(B.setPass(P2, B.tokMark()), true);
+  const mA = A.open();
+  assert.strictEqual(B.setPass(P2, B.open()), true);
   assert.strictEqual(A.setPass(P1, mA), 'stale');
   assert.strictEqual(A.tKey(), P2); assert.strictEqual(B.tKey(), P2);
 });
 t('기기 로그인이 바뀌면(학생 로그인) 통행증은 버려진다', () => {
   const d = device(), A = tab(d);
-  assert.strictEqual(A.setPass(P1, A.tokMark()), true);
+  assert.strictEqual(A.setPass(P1, A.open()), true);
   d.ls.setItem('sth-acc-gen', 'changed');                           // account.js 가 통행증을 못 지운 경우에도
   assert.strictEqual(A.tKey(), ''); assert.strictEqual(d.ls.getItem('sth-exam-tpass'), null);
 });
 t('모양이 틀린 통행증은 저장하지 않는다', () => {
   const d = device(), A = tab(d);
-  for (const bad of ['', 'xp1.short', 'xx1.' + 'A'.repeat(43), 'xp1.' + 'A'.repeat(43) + '"', null, 5]) assert.notStrictEqual(A.setPass(bad, A.tokMark()), true);
+  for (const bad of ['', 'xp1.short', 'xx1.' + 'A'.repeat(43), 'xp1.' + 'A'.repeat(43) + '"', null, 5]) assert.notStrictEqual(A.setPass(bad, A.open()), true);
   assert.strictEqual(A.tKey(), '');
+});
+t('[55차 A-1] 끝낼 때 끝낸 표시를 새로 못 써도 늦은 답은 다시 켜지 못한다', () => {
+  const d = device(), A = tab(d), B = tab(d);
+  const mA = A.open(), mB = B.open();
+  assert.strictEqual(A.setPass(P1, mA), true);
+  const realSet = d.ls.setItem; d.ls.setItem = (k, v) => { if (k === 'sth-exam-teacher-end') throw new Error('가득 참'); return realSet(k, v); };
+  A.dropKey(); d.ls.setItem = realSet;
+  assert.strictEqual(B.setPass(P2, mB), 'stale'); assert.strictEqual(A.tKey(), ''); assert.strictEqual(B.tKey(), '');
+});
+t('[55차] 끝낸 표시를 만들 수 없으면 창을 열지 않고(ensureEnd false), 표시 없이 받은 답은 저장하지 않는다', () => {
+  const d = device(), A = tab(d);
+  const m0 = A.tokMark(); assert.strictEqual(m0.split('|')[3], '');
+  assert.strictEqual(A.setPass(P1, m0), false);
+  const realSet = d.ls.setItem; d.ls.setItem = () => { throw new Error('가득 참'); };
+  assert.strictEqual(A.ensureEnd(), false); d.ls.setItem = realSet;
+});
+t('[55차] 다른 탭이 열쇠 창을 열며 끝낸 표시를 만들어도 켜진 교사 보기는 그대로', () => {
+  const d = device(), A = tab(d), B = tab(d);
+  assert.strictEqual(A.setPass(P1, A.open()), true);
+  d.ls.removeItem('sth-exam-teacher-end');                           // 표시가 없던 기기라고 치고
+  B.open();
+  assert.strictEqual(A.tKey(), P1);
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

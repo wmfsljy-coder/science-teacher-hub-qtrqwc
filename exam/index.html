@@ -114,7 +114,7 @@
     var g = ""; try { g = localStorage.getItem(TGEN) || ""; } catch (e) {}
     var now = tokMark();
     if (!g || genPart(o.w) !== genPart(now)) { dropKey(); return ""; }   /* 교사 보기 표시가 없거나(끝내기·로그인 바뀜) 넣은 뒤 이 기기의 로그인이 바뀜 → 잊는다 */
-    if (o.w !== now) return "";   /* 이 탭에만 다른 로그인('로그인 유지 끔')이 남았거나, 다른 탭이 지금 새 통행증을 쓰는 중(표시만 먼저 바뀜)
+    if (o.w.split("|").slice(0, 3).join("|") !== now.split("|").slice(0, 3).join("|")) return "";   /* (끝낸 표시는 비교하지 않음 — 끝내면 통행증이 지워진다) 이 탭에만 다른 로그인('로그인 유지 끔')이 남았거나, 다른 탭이 지금 새 통행증을 쓰는 중(표시만 먼저 바뀜)
                                      → 이 탭에서만 교사 보기로 쓰지 않고, 공용 통행증·표시는 건드리지 않는다 */
     return o.p;
   }
@@ -125,7 +125,7 @@
   function setPass(p, mark0) {
     if (tokMark() !== mark0) return "stale";
     if (typeof p !== "string" || !/^xp1\.[A-Za-z0-9_-]{20,64}$/.test(p)) return false;
-    var m0 = String(mark0).split("|"); if (m0.length !== 4) return false;
+    var m0 = String(mark0).split("|"); if (m0.length !== 4 || !m0[3]) return false;   /* 끝낸 표시가 있는 상태에서 연 창만(ensureEnd) */
     var mine = "", w = "";
     /* 실패하면 내가 쓴 것만 되돌린다(그 사이 다른 탭이 쓴 통행증·표시는 그대로) */
     function undo() {
@@ -142,10 +142,16 @@
       return true;
     } catch (e) { undo(); return false; }
   }
-  /* 교사 보기 끝 — 통행증·표시를 지우고 '끝낸 표시'를 새로 바꾼다(그 전에 연 열쇠 창의 답은 모두 쓰지 않게) */
+  /* 교사 보기 끝 — 통행증·표시를 지우고 '끝낸 표시'를 지운 뒤 새로 쓴다(그 전에 연 열쇠 창의 답은 모두 쓰지 않게).
+     새 값을 못 써도 끝낸 표시가 비어 있게 되어, 늘 비어 있지 않은 표시로 연 창(ensureEnd)의 답과 다르다 */
   function dropKey() {
     try { localStorage.removeItem(PASS); } catch (e) {} try { localStorage.removeItem(TGEN); } catch (e) {}
+    try { localStorage.removeItem(TEND); } catch (e) {}
     try { localStorage.setItem(TEND, Math.random().toString(36).slice(2) + Date.now().toString(36)); } catch (e) {}
+  }
+  /* 열쇠 창을 열기 전에 끝낸 표시가 있게 한다(없으면 만들고 확인) — 못 만들면 교사 보기를 켜지 않는다 */
+  function ensureEnd() {
+    try { if (!localStorage.getItem(TEND)) localStorage.setItem(TEND, Math.random().toString(36).slice(2) + Date.now().toString(36)); return !!localStorage.getItem(TEND); } catch (e) { return false; }
   }
   function me() { return ACC.me && ACC.me(); }
   function token() { var m = me(); return m && ACC.tokFor ? ACC.tokFor("@" + m.sid) : ""; }
@@ -248,6 +254,7 @@
     closeKeyBox();
     /* 창을 연 때의 상태(mark0 = 이 탭 로그인 + 기기 로그인 바뀜 표시 + 교사 보기 표시)만 기억한다 — 창을 여는 것만으로는 저장된 것을 바꾸지 않는다.
        창이 열린 사이 어느 탭에서든 로그인이 바뀌면 mark0 와 달라져 입력을 버린다 */
+    if (!ensureEnd()) { try { window.alert("이 기기에 저장 공간이 없어 교사 보기를 켤 수 없습니다."); } catch (e) {} return; }
     var mark0 = tokMark(); keyMark = mark0;
     var veil = el("div"); veil.style.cssText = "position:fixed;inset:0;background:rgba(18,32,58,.45);display:flex;align-items:center;justify-content:center;z-index:50";
     var d = el("div"); d.style.cssText = "background:var(--card);border-radius:16px;padding:20px;width:min(92vw,380px);box-shadow:var(--shadow-pop)";
