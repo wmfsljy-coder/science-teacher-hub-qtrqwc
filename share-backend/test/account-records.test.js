@@ -211,6 +211,16 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.ok(L.getItem('sth-acc-gen') !== g1, '로그아웃(만료) 때 바뀜');
   });
 
+  await t('[30차] 저장 공간이 없어도 로그인이 바뀌면 교사 보기 표시(sth-exam-teacher-gen)를 지움', async () => {
+    const L = Store();
+    L.setItem('sth-exam-teacher-gen', 'g1');
+    const A = tab(L, {}); await tick();
+    L.failAll = true;                                                     // 저장 공간 가득
+    vmSet(A, { t: 'tokS', me: { sid: '2101', name: '학생2101' } }, false);   // 로그인 유지 끔
+    L.failAll = false;
+    assert.strictEqual(L.getItem('sth-exam-teacher-gen'), null);
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
