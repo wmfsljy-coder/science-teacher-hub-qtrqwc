@@ -44,9 +44,14 @@ function examCan_(who, unit) {
   if (!who || !EXAM_UNIT.test(String(unit || ''))) return false;
   if (examPre_(unit) === 'is') {
     /* 통합과학 = 1학년. 학년 칸이 정확히 '1' 이고 반 칸이 '1-반번호' 형식일 때만 — 둘 중 하나라도 비었거나 어긋나면(명단 입력 실수) 거절 */
-    return String(who.grade) === '1' && /^1-[0-9]{1,2}$/.test(String(who.cls));
+    return String(who.grade) === '1' && /^1-[1-9][0-9]?$/.test(String(who.cls));
   }
-  return !!classOfUnit_(who, unit);
+  /* 2학년 선택 과목: 학년 '2', 본반 '2-반번호', 수업 반 코드가 '2-과목코드' + 반 표시(A~Z 한 글자 또는 1~3자리 번호)와 통째로 같을 때만.
+     공용 classOfUnit_(앞부분만 비교)은 바꾸지 않고, 기출 열람에서만 더 엄격하게 본다 */
+  var code = UNIT_CLASS_[examPre_(unit)]; if (!code) return false;
+  if (String(who.grade) !== '2' || !/^2-[1-9][0-9]?$/.test(String(who.cls))) return false;
+  var re = new RegExp('^2-' + code + '(?:[A-Z]|[1-9][0-9]{0,2})$');
+  return (who.classes || []).some(function (c) { return re.test(String(c)); });
 }
 /** 누가 묻는가 — 교사 열쇠면 { teacher: true }, 학생 토큰이면 학생, 아니면 null */
 function examWho_(d) {

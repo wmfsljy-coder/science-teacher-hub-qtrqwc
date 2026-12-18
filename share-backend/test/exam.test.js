@@ -96,6 +96,7 @@ t('[47차] 학년·반 칸의 숫자 0·FALSE 는 빈칸이 아니라 어긋난 
   const E = setup(); E.put(ITEMS());
   const rs = E.g.rosterSheet_();
   const rows = [['20201', '영학년', 0, '1-1'], ['20202', '영반', 1, 0], ['20203', '거짓학년', false, '1-1'],
+    ['20210', '영반번호', 1, '1-0'], ['20211', '영영반', 1, '1-00'],
     ['20204', '반만', '', '1-'], ['20205', '반글자', '', '1-abc'], ['20206', '공백학년', ' ', '1-1'], ['20207', '공백반', 1, ' '], ['20208', '학년없음', '', '1-1'], ['20209', '반없음', 1, '']];   /* [48차] 불완전한 값도 거절 */
   for (const r of rows) rs.appendRow([r[0], r[1], r[2], r[3], '', '', 0, '', '', '', '']);
   for (const r of rows) {
@@ -109,6 +110,20 @@ t('[47차] 학년·반 칸의 숫자 0·FALSE 는 빈칸이 아니라 어긋난 
   rs.appendRow(['10302', '숫자학년', 1, '1-3', '', '', 0, '', '', '', '']);
   const ok = E.login('10302', '숫자학년');
   assert.strictEqual(E.post({ action: 'examList', t: ok, unit: 'is2-1-1' }).ok, true);
+});
+t('[49차] 선택 과목: 수업 반 코드가 통째로 맞고 2학년·2-반번호일 때만(불완전한 코드·1학년은 거절)', () => {
+  const E = setup(); E.put(ITEMS());
+  const rs = E.g.rosterSheet_();
+  const bad = [['20301', '코드만', '2', '2-1', '2-지구과학'], ['20302', '코드이상', '2', '2-1', '2-지구과학???'], ['10303', '일학년', '1', '1-3', '2-지구과학A'], ['20303', '본반이상', '2', '1-3', '2-지구과학A'], ['20304', '학년없음', '', '2-1', '2-지구과학A']];
+  for (const r of bad) rs.appendRow([r[0], r[1], r[2], r[3], r[4], '', 0, '', '', '', '']);
+  for (const r of bad) {
+    const tk = E.login(r[0], r[1]);
+    assert.strictEqual(E.post({ action: 'examList', t: tk, unit: 'eshs-2-1' }).ok, false, r[0] + ' 목록');
+    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'k2026-11-es1-07' }).ok, false, r[0] + ' 그림');
+    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'k2026-11-es1-07' }).ok, false, r[0] + ' 정답');
+  }
+  rs.appendRow(['20305', '번호반', '2', '2-5', '2-지구시스템201', '', 0, '', '', '', '']);
+  assert.strictEqual(E.post({ action: 'examList', t: E.login('20305', '번호반'), unit: 'esys-1-2' }).ok, true, '번호로 된 수업 반(201)은 받음');
 });
 t('숨김 칸이 차 있으면 학생에게는 안 보이고 선생님에게는 보인다', () => {
   const E = setup(); E.put(ITEMS());
