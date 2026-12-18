@@ -122,15 +122,25 @@
          같은 토큰으로 정보만 고칠 때는 원래 로그인의 표시값이 그대로여야 한다 */
       var g = ""; try { g = localStorage.getItem(GEN) || ""; } catch (e) {}
       var want = ch ? mine : (was && was.g) || "";
-      if (!want || g !== want) {
-        o = null; ok = false;
-        if (ch) { try { window.alert("이 기기에서 '로그인 유지 끔' 로그인을 마치지 못했습니다(저장 공간 부족이거나 다른 탭에서 로그인이 바뀜). 다시 로그인해 주세요."); } catch (e) {} }
-      } else { var c = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; c.g = g; o = c; }
+      if (!want || g !== want) ok = false;
+      else { var c = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; c.g = g; o = c; }
     }
-    put(localStorage, KEY, null); put(sessionStorage, KEY, null); if (o) put(remember ? localStorage : sessionStorage, KEY, o); SEEN = (o && o.t) || null; paint();
+    if (ok) {
+      put(localStorage, KEY, null); put(sessionStorage, KEY, null);
+      if (o) {
+        /* 실제로 저장됐는지 다시 읽어 확인한다(저장 공간 부족 등) — 안 됐으면 로그인 실패로 알린다 */
+        var st = remember ? localStorage : sessionStorage; put(st, KEY, o);
+        var back = get(st, KEY); if (!back || back.t !== o.t || back.g !== o.g) { put(st, KEY, null); ok = false; }
+      }
+    } else {
+      /* 거절: 공용 로그인(다른 탭이 방금 한 정상 로그인일 수 있음)은 건드리지 않고, 이 탭의 탭 전용 로그인만 지운다 */
+      put(sessionStorage, KEY, null);
+    }
+    if (!ok && o && ch) { try { window.alert("이 기기에서 로그인을 마치지 못했습니다(저장 공간 부족이거나 다른 탭에서 로그인이 바뀜). 다시 로그인해 주세요."); } catch (e) {} }
+    var now = acc(); SEEN = (now && now.t) || null; paint();
     /* 로그인·로그아웃이 바뀌면 알린다 — 질문 게시판·돌려 읽기가 새로 고침 없이 바로 쓸 수 있게(qboard.js · peer.js) */
-    if ((o && o.t) !== wt) { try { window.dispatchEvent(new CustomEvent("sth-login", { detail: !!o })); } catch (e) {} }
-    return ok;   /* 탭 전용 로그인을 거절했으면 false */
+    if (SEEN !== (wt || null)) { try { window.dispatchEvent(new CustomEvent("sth-login", { detail: !!now })); } catch (e) {} }
+    return ok;   /* 로그인을 저장하지 못했으면(탭 전용 로그인 거절 포함) false */
   }
   window.sthAccount = { me: function () { var a = acc(); return a && a.me; }, on: ON,
     /* 로그인한 학생을 반·이름으로 — 투표·돌려 읽기·질문 게시판이 쓴다. 이름은 '@학번', 서버는 토큰 t 로 확인한다 */

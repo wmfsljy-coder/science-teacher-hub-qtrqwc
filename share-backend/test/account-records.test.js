@@ -298,6 +298,38 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual((b1 || {}).sid, '2102', 'B 유지');
   });
 
+  await t('[36차] 이 탭 유지 끔 로그인 중 다른 탭이 유지 켬으로 로그인 → 이 탭은 거절, 다른 탭의 공용 로그인은 그대로', async () => {
+    const L = Store();
+    const X = tab(L, {}); const E = tab(L, {}); await tick();
+    const orig = X.L.setItem; let done = false;
+    X.L.setItem = function (k, v) { orig(k, v); if (k === 'sth-acc-gen' && !done) { done = true; vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, true); } };
+    const r = X.win.__setAcc({ t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    X.L.setItem = orig; await tick(); await tick();
+    assert.strictEqual(r, false, 'A 거절');
+    assert.ok(String(L.getItem('sth-acc')).includes('tokB'), 'B 공용 로그인 남음');
+    assert.strictEqual((E.win.sthAccount.me() || {}).sid, '2102');
+  });
+
+  await t('[36차] 탭 전용 로그인 객체 저장이 실패하면 false', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    const so = X.ctx.sessionStorage.setItem; X.ctx.sessionStorage.setItem = function (k, v) { if (k === 'sth-acc') throw new Error('QuotaExceededError'); return so(k, v); };
+    const r = X.win.__setAcc({ t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    X.ctx.sessionStorage.setItem = so;
+    assert.strictEqual(r, false);
+    assert.strictEqual(X.win.sthAccount.me(), null);
+  });
+
+  await t('[36차] 공용 로그인 저장이 실패해도 false', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    L.failPrefix = 'sth-acc';
+    const r = X.win.__setAcc({ t: 'tokA', me: { sid: '2101', name: '학생2101' } }, true);
+    L.failPrefix = null;
+    assert.strictEqual(r, false);
+    assert.strictEqual(X.win.sthAccount.me(), null);
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
