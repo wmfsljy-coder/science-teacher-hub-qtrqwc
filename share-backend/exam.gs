@@ -165,8 +165,14 @@ function examPut_(items) {
       var row = [id, units, "'" + cut_(it.sec, 4), "'" + cut_(it.src, 80), +it.no || '', it.ans == null ? '' : "'" + cut_(it.ans, 10),
         +it.pts || '', "'" + cut_(it.topic, 40), +it.w || '', +it.h || '', '', now, ver,
         "'" + cut_(it.aim, 200), "'" + examText_(it.expl, EXAM_EXPL), "'" + cut_(it.explSrc, 100), "'" + cut_(it.explUrl, 300)];
-      var mh = examRow_(sh, id, EXAM_COLS);
-      if (mh) { row[10] = mh.v[10]; sh.getRange(mh.row, 1, 1, EXAM_COLS).setValues([row]); }   /* 숨김은 선생님이 정한 대로 둔다 */
+      var mh = examRow_(sh, id, 1);
+      if (mh) {
+        /* 숨김(K열)은 다시 쓰지 않는다 — 선생님이 시트에서 그사이 숨김을 바꿔도 덮어쓰지 않고, 시트에 있던 값이 수식으로 바뀌지도 않게.
+           A~J 를 쓰고, 줄이 밀리지 않았는지 다시 본 뒤 L~Q(판 포함)를 쓴다. 판은 마지막에 바뀌므로 그 사이에는 그림이 나가지 않는다 */
+        sh.getRange(mh.row, 1, 1, 10).setValues([row.slice(0, 10)]);
+        var r2 = String(sh.getRange(mh.row, 1).getValue()) === id ? mh.row : ((examRow_(sh, id, 1) || {}).row || 0);
+        if (r2) sh.getRange(r2, 12, 1, EXAM_COLS - 11).setValues([row.slice(11)]);
+      }
       else sh.appendRow(row);
       put++;
     });

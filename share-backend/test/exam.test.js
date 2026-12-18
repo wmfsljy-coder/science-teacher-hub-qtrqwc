@@ -204,5 +204,31 @@ t('[재검수 A-6] 단원은 겹친 것을 빼고 6개까지만, 넘으면 그�
   const v = E.g.examSheet_().getDataRange().getValues();
   assert.strictEqual(v[1][1], 'eshs-2-1');
 });
+t('[15차 A-1] 다시 넣는 도중 선생님이 시트에서 숨김을 바꿔도 덮어쓰지 않는다', () => {
+  const E = setup(); E.put([ITEMS()[0]]);
+  const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let hit = false;
+  sh.getRange = function (r, c, nr, nc) {
+    const rg = orig(r, c, nr, nc);
+    if (!hit && typeof r === 'number' && r > 1 && c === 1 && nr === 1 && nc > 1) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { hit = true; sh.put(r, 11, '숨김'); return sv(vs); }; }
+    return rg;
+  };
+  assert.strictEqual(E.put([{ ...ITEMS()[0], topic: '새 주제' }]).ok, true);
+  sh.getRange = orig;
+  assert.ok(hit, '가로챔');
+  const v = sh.getDataRange().getValues(), row = v.find((x) => x[0] === 'k2026-11-es1-07');
+  assert.strictEqual(row[10], '숨김', '숨김 그대로'); assert.strictEqual(row[7], '새 주제', '나머지는 바뀜');
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).items.length, 0);
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('[15차 A-2] 숨김 칸의 수식 모양 글자는 다시 넣어도 다시 쓰지 않는다(수식이 되지 않음)', () => {
+  const E = setup(); E.put([ITEMS()[0]]);
+  const sh = E.g.examSheet_(); const r = sh.getDataRange().getValues().findIndex((x) => x[0] === 'k2026-11-es1-07');
+  sh.rows[r][10] = '=1+1';                                   // 시트에 글자로 들어 있던 값
+  const before = E.g.__ss.formulas.length;
+  assert.strictEqual(E.put([ITEMS()[0]]).ok, true);
+  assert.strictEqual(E.g.__ss.formulas.length, before);
+  assert.strictEqual(sh.rows[r][10], '=1+1');
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
