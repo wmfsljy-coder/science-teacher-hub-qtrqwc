@@ -75,6 +75,19 @@ function examEpoch_(k, locked) {
     return read() === e ? e : '';
   } finally { if (lk) lk.releaseLock(); }
 }
+/** 모든 교사 통행증 폐기 — 번호 칸(C2:D2)을 비운다. 다음 요청에서 새 번호가 생겨 그 전 통행증은 영영 맞지 않는다 */
+function examPassRevoke_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('기출열쇠기록');
+  if (sh) { sh.getRange(2, 3, 1, 2).setValues([['', '']]); if (SpreadsheetApp.flush) SpreadsheetApp.flush(); }
+}
+/** 시트에서 손으로 설정 B1(교사 열쇠)을 고치면 바로 모든 통행증을 폐기한다(단순 트리거 — 설치 필요 없음).
+ *  바꾼 뒤 옛 값으로 되돌려도, 그 사이 요청이 없었어도 옛 통행증은 살아나지 않는다 */
+function onEdit(e) {
+  try {
+    var r = e && e.range; if (!r || r.getSheet().getName() !== CONF) return;
+    if (r.getRow() <= 1 && r.getLastRow() >= 1 && r.getColumn() <= 2 && r.getLastColumn() >= 2) examPassRevoke_();
+  } catch (x) {}
+}
 function examPassFor_(k, locked) { k = String(k == null ? '' : k); if (!k) return ''; var e = examEpoch_(k, locked); return e ? 'xp1.' + hmac_('examPass|' + k + '|' + e) : ''; }   /* k = 한 번 읽은 B1 값 */
 function examPassOk_(p) { if (typeof p !== 'string' || !EXAM_PASS.test(p)) return false; var want = examPassFor_(teacherKey_()); return !!want && keyEq_(p, want); }   /* 글자만(배열·숫자 등은 거절) */
 /** 교사 열쇠 → 이 기기가 기억할 기출 통행증.

@@ -613,5 +613,28 @@ t('[59차] 통행증 번호 칸(C2)을 지우면 모든 통행증이 끝나고, 
   sh.getRange(2, 3).setValue('');
   assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false);
 });
+t('[60차 A-1] 시트에서 B1 을 바꿨다 되돌리면(그 사이 요청 없이) 옛 통행증은 거절 — onEdit 가 폐기', () => {
+  const E = setup(); E.put(ITEMS());
+  const ss = E.g.SpreadsheetApp.getActiveSpreadsheet(), conf = ss.getSheetByName('설정');
+  const edit = (row, col, v, sheet) => { const sh = sheet || conf; sh.getRange(row, col).setValue(v);
+    E.g.onEdit({ range: { getSheet: () => sh, getRow: () => row, getLastRow: () => row, getColumn: () => col, getLastColumn: () => col } }); };
+  const p = E.post({ action: 'examPass', key: E.tk }).pass;
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, true);
+  edit(1, 2, 'sth-잠깐바꿈1234'); edit(1, 2, E.tk);                 // 바꾸고 되돌림, 그 사이 요청 없음
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false, '되돌려도 거절');
+  const p2 = E.post({ action: 'examPass', key: E.tk }).pass; assert.strictEqual(E.post({ action: 'examList', pass: p2, unit: 'eshs-2-1' }).ok, true);
+  edit(5, 2, conf.getRange(5, 2).getValue());                         // 다른 칸 고침은 통행증에 영향 없음
+  assert.strictEqual(E.post({ action: 'examList', pass: p2, unit: 'eshs-2-1' }).ok, true);
+  edit(1, 2, ss.getSheetByName('명단').getRange(1, 2).getValue(), ss.getSheetByName('명단'));   // 다른 탭 B1 도 영향 없음
+  assert.strictEqual(E.post({ action: 'examList', pass: p2, unit: 'eshs-2-1' }).ok, true);
+  E.g.onEdit({}); E.g.onEdit(undefined);                             // 이상한 이벤트에도 멈추지 않음
+});
+t('[60차] 새 학기 열쇠 새로 만들기(ntNewKeys_)도 모든 통행증을 끝낸다', () => {
+  const E = setup(); E.put(ITEMS());
+  const p = E.post({ action: 'examPass', key: E.tk }).pass;
+  const k = E.g.ntNewKeys_();
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examList', pass: E.post({ action: 'examPass', key: k.key }).pass, unit: 'eshs-2-1' }).ok, true);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

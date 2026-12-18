@@ -39,6 +39,7 @@ function ntNewKeys_() {
   sh.getRange('B5').setValue(a);
   sh.getRange('B3').setValue(Utilities.getUuid() + Utilities.getUuid());
   try { CacheService.getScriptCache().remove('accSecret'); } catch (e) {}
+  try { if (typeof examPassRevoke_ === 'function') examPassRevoke_(); } catch (e) {}   /* 수업용 기출 교사 통행증도 모두 끝 */
   return { key: t, admin: a };
 }
 /** 새 학기 정리 본체 — opt { confirm:'정리', clearRoster, newKeys, now }. 결과 요약을 돌려준다.
