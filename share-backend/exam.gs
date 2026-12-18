@@ -224,10 +224,15 @@ function examPut_(items) {
           throw e2;
         }
         put++;
-      } catch (e) { failed.push(id); }   /* 판이 빈(또는 봉인이 안 맞는) 채로 남으므로 학생에게는 나가지 않는다 — 다시 넣으면 된다 */
+      } catch (e) {
+        failed.push(id);
+        /* 판이 빈(봉인이 안 맞는) 채로 남았는지 다시 읽어 본다 — 예전 판이 살아 있거나 확인하지 못하면 '확인 필요'(예전 내용이 계속 보일 수 있음) */
+        try { var lv = examRow_(sh, id, EXAM_COLS); if (lv && examItem_(lv.v).ver && unsure.indexOf(id) < 0) unsure.push(id); }
+        catch (e4) { if (unsure.indexOf(id) < 0) unsure.push(id); }
+      }
     });
     flush();
-    if (failed.length) return { ok: false, put: put, failed: failed, unsure: unsure, error: '일부 문항을 쓰지 못했습니다(그 문항은 학생에게 보이지 않습니다). 다시 넣어 주세요' + (unsure.length ? ' — 확인 필요: ' + unsure.join(', ') : '') };
+    if (failed.length) return { ok: false, put: put, failed: failed, unsure: unsure, error: '일부 문항을 쓰지 못했습니다. 다시 넣어 주세요' + (unsure.length ? ' — 확인 필요(예전 내용이 학생에게 계속 보일 수 있음, 시트에서 숨김 칸을 채우거나 지우기를 다시 해 주세요): ' + unsure.join(', ') : '(못 쓴 문항은 학생에게 보이지 않습니다)') };
     return { ok: true, put: put };
   } finally { lk.releaseLock(); }
 }
@@ -236,7 +241,7 @@ function examDel_(ids) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 200) return { ok: false, error: '지울 id 를 1~200개 보내 주세요' };
   var lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: '잠시 뒤 다시 보내 주세요' };
   try {
-    var sh = examSheet_(), ish = examImgSheet_(), n = 0, unsure = [];
+    var sh = examSheet_(), ish = examImgSheet_(), n = 0, unsure = [], missing = [], seen = {};
     var flush = function () { if (SpreadsheetApp.flush) SpreadsheetApp.flush(); };
     /* 줄을 지우기 직전에 그 줄이 정말 이 id 인지 다시 본다(아니면 지우지 않음) — 선생님이 시트에서 줄을 지워 번호가 밀려도 다른 문항을 지우지 않게 */
     var drop = function (s, id) {
@@ -247,8 +252,9 @@ function examDel_(ids) {
       return !examRow_(s, id, 1);
     };
     ids.forEach(function (id) {
-      id = String(id || ''); if (!EXAM_ID.test(id)) return;
+      id = String(id || ''); if (!EXAM_ID.test(id) || seen[id]) return; seen[id] = 1;   /* 같은 id 는 한 번만 */
       try {
+        if (!examRow_(sh, id, 1) && !examRow_(ish, id, 1)) { missing.push(id); return; }   /* 원래 없던 문항은 지운 수에 넣지 않는다 */
         /* 1) 먼저 판(M)을 비워 학생에게 안 나가게 하고(줄 번호가 밀렸으면 다시 찾아서), 비었는지 다시 읽어 확인한다 */
         for (var k = 0; k < 2; k++) {
           var h = examRow_(sh, id, 1); if (!h) break;
@@ -266,7 +272,7 @@ function examDel_(ids) {
         unsure.push(id);
       }
     });
-    if (unsure.length) return { ok: false, deleted: n, unsure: unsure, error: '일부 문항을 다 지우지 못했습니다: ' + unsure.join(', ') };
-    return { ok: true, deleted: n };
+    if (unsure.length) return { ok: false, deleted: n, missing: missing, unsure: unsure, error: '일부 문항을 다 지우지 못했습니다: ' + unsure.join(', ') };
+    return { ok: true, deleted: n, missing: missing };
   } finally { lk.releaseLock(); }
 }

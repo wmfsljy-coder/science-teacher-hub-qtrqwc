@@ -388,5 +388,18 @@ t('[19차 A-1] 지우는 도중 앞 줄이 지워져 번호가 밀려도 다른 
   assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-03' }).ok, true, 'C 는 그대로 나감');
   assert.ok(res.ok === true || (res.unsure || []).includes('k2026-11-es1-07'));
 });
+t('[20차 A-1] 다시 넣을 때 첫 판 비우기부터 실패하면 예전 문항이 계속 보일 수 있다고 확인 필요로 알린다', () => {
+  const E = setup(); E.put([ITEMS()[2]]);
+  const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let hit = false;
+  sh.getRange = function (r, c, nr, nc) { const rg = orig(r, c, nr, nc); if (!hit && c === 13 && (nc || 1) === 1) rg.setValue = () => { hit = true; throw new Error('쓰기 실패'); }; return rg; };
+  const res = E.put([{ ...ITEMS()[2], unit: 'eshs-2-1' }]);
+  sh.getRange = orig;
+  assert.ok(hit); assert.strictEqual(res.ok, false); assert.deepStrictEqual(res.unsure, ['g2025-09-is-12']); assert.ok(/계속 보일 수 있음/.test(res.error));
+});
+t('[20차 A-2] 지운 수는 실제로 있던 문항만, 같은 id 는 한 번만 센다', () => {
+  const E = setup(); E.put([ITEMS()[0]]);
+  const r = E.post({ action: 'examDel', key: E.tk, admin: E.ak, ids: ['k2026-11-es1-07', 'k2026-11-es1-07', 'k2099-11-es1-01'] });
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.deleted, 1); assert.deepStrictEqual(r.missing, ['k2099-11-es1-01']);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
