@@ -191,6 +191,7 @@
     if (tKey()) {
       w.appendChild(el("span", "me", "🧑‍🏫 선생님 보기 중 — 모든 과목·단원·숨긴 문항이 보입니다"));
       w.appendChild(el("span", "msg", "이 기기에서는 끝낼 때까지 이어집니다. 교실 공용 기기라면 수업 뒤 꼭 끝내 주세요."));
+      w.appendChild(el("span", "msg", "기기를 잃어버렸거나 학생이 썼다면: 구글 시트 메뉴 '우리 반 공유 → 수업용 기출: 모든 교사 기기의 교사 보기 끝내기'를 누르세요."));
       var x = el("button", "big small", "선생님 보기 끝내기"); x.type = "button"; x.onclick = function () { dropKey(); fresh(); }; w.appendChild(x);
       return;
     }
@@ -268,6 +269,7 @@
     var veil = el("div"); veil.style.cssText = "position:fixed;inset:0;background:rgba(18,32,58,.45);display:flex;align-items:center;justify-content:center;z-index:50";
     var d = el("div"); d.style.cssText = "background:var(--card);border-radius:16px;padding:20px;width:min(92vw,380px);box-shadow:var(--shadow-pop)";
     d.appendChild(el("h3", null, "🧑‍🏫 교사 열쇠")); d.appendChild(el("p", "msg", "한 번 넣으면 이 기기에서는 '선생님 보기 끝내기'를 누를 때까지 다시 묻지 않습니다. 열쇠 자체는 저장하지 않습니다."));
+    d.appendChild(el("p", "msg", "기기를 잃어버렸거나 학생이 썼다면 구글 시트 메뉴 '우리 반 공유 → 수업용 기출: 모든 교사 기기의 교사 보기 끝내기'로 모든 기기를 한꺼번에 끝냅니다."));
     var i = document.createElement("input"); i.type = "password"; i.autocomplete = "off"; i.style.cssText = "width:100%;font:inherit;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box"; d.appendChild(i);
     var row = el("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:12px";
     var c = el("button", "big small", "닫기"); c.type = "button"; var ok = el("button", "big small primary", "확인"); ok.type = "button";
