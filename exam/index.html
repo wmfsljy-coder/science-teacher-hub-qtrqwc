@@ -110,9 +110,7 @@
   }
   function setKey(v) {
     try {
-      var g = Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem(TGEN, g);
-      if (localStorage.getItem(TGEN) !== g) throw new Error("표시 저장 실패");
+      if (!newGen()) throw new Error("표시 저장 실패");
       sessionStorage.setItem(KEYW, tokMark()); sessionStorage.setItem(KEYS, v);
       if (sessionStorage.getItem(KEYS) !== v) throw new Error("열쇠 저장 실패");
       return true;
@@ -199,8 +197,14 @@
   /* 열쇠 창은 연 때의 로그인 상태(tokMark)와 묶는다 — 창이 열린 사이 로그인이 바뀌면(다른 탭 포함) 창을 닫고 입력을 버린다 */
   var keyBox = null, keyMark = "";
   function closeKeyBox() { if (keyBox) { var k = keyBox; keyBox = null; k(); } }
+  function newGen() {   /* 교사 보기 표시를 새로 만들고 저장됐는지 확인한다 */
+    try { var g = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(TGEN, g); return localStorage.getItem(TGEN) === g; } catch (e) { return false; }
+  }
   function askKey(then) {
     closeKeyBox();
+    /* 창을 열 때부터 표시를 만든다 — 창이 열린 사이 어느 탭에서든 로그인이 바뀌면 표시가 지워져(account.js) 확인이 거절된다.
+       표시를 저장하지 못하면(저장 공간 없음) 창을 열지 않는다 */
+    if (!newGen()) { try { window.alert("이 기기에 저장 공간이 없어 교사 보기를 켤 수 없습니다."); } catch (e) {} return; }
     var mark0 = tokMark(); keyMark = mark0;
     var veil = el("div"); veil.style.cssText = "position:fixed;inset:0;background:rgba(18,32,58,.45);display:flex;align-items:center;justify-content:center;z-index:50";
     var d = el("div"); d.style.cssText = "background:var(--card);border-radius:16px;padding:20px;width:min(92vw,380px);box-shadow:var(--shadow-pop)";
