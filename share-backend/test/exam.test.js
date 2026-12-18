@@ -79,6 +79,19 @@ t('1학년은 통합과학 단원을 받는다', () => {
   assert.strictEqual(E.post({ action: 'examAns', t: t3, id: 'g2025-09-is-12' }).ans, '2');
   assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'eshs-2-1' }).ok, false);
 });
+t('[46차] 학년과 반이 서로 어긋나면(2학년인데 반 칸이 1-1 등) 통합과학 목록·그림·정답을 모두 거절', () => {
+  const E = setup(); E.put(ITEMS());
+  const rs = E.g.rosterSheet_();
+  rs.appendRow(['20199', '어긋남', '2', '1-1', '', '', 0, '', '', '', '']);
+  rs.appendRow(['10199', '어긋남둘', '1', '2-1', '', '', 0, '', '', '', '']);
+  for (const [sid, name] of [['20199', '어긋남'], ['10199', '어긋남둘']]) {
+    const tk = E.login(sid, name);
+    assert.ok(tk, '로그인은 됨');
+    assert.strictEqual(E.post({ action: 'examList', t: tk, unit: 'is2-1-1' }).ok, false, sid + ' 목록');
+    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'g2025-09-is-12' }).ok, false, sid + ' 그림');
+    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'g2025-09-is-12' }).ok, false, sid + ' 정답');
+  }
+});
 t('숨김 칸이 차 있으면 학생에게는 안 보이고 선생님에게는 보인다', () => {
   const E = setup(); E.put(ITEMS());
   const sh = E.g.examSheet_(); const v = sh.getDataRange().getValues();

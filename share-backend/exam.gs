@@ -42,7 +42,13 @@ function examPre_(unit) { return String(unit || '').replace(/[0-9]*-.*$/, '').re
 /** 이 학생이 이 단원 수업을 듣는가 */
 function examCan_(who, unit) {
   if (!who || !EXAM_UNIT.test(String(unit || ''))) return false;
-  if (examPre_(unit) === 'is') return String(who.grade) === '1' || /^1-/.test(String(who.cls || ''));
+  if (examPre_(unit) === 'is') {
+    /* 통합과학 = 1학년. 학년 칸과 반 칸이 서로 어긋나면(명단 입력 실수) 거절한다 — 둘 중 하나만 1학년이어도 열어 주지 않게 */
+    var grade = String(who.grade == null ? '' : who.grade).trim(), cls = String(who.cls || '').trim();
+    if (grade && grade !== '1') return false;
+    if (cls && !/^1-/.test(cls)) return false;
+    return grade === '1' || /^1-/.test(cls);
+  }
   return !!classOfUnit_(who, unit);
 }
 /** 누가 묻는가 — 교사 열쇠면 { teacher: true }, 학생 토큰이면 학생, 아니면 null */
