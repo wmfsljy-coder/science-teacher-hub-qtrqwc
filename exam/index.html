@@ -98,7 +98,7 @@
   /* 교사 열쇠는 넣을 때의 학생 로그인(없음 포함)과 묶는다 — 이 탭이나 다른 탭에서 로그인·로그아웃·다른 학생 로그인이 생기면
      열쇠를 잊는다(공용 기기에서 다음 사람이 앞 선생님 권한으로 보지 않게). 새로 고침·뒤로 가기로 돌아와도 같은 검사를 한다 */
   var KEYW = "sth-exam-key-who";
-  function tokMark() { var t = token(); return t ? "t" + t.length + ":" + t.slice(-8) : "-"; }
+  function tokMark() { var t = token(), g = ""; try { g = localStorage.getItem("sth-acc-gen") || ""; } catch (e) {} return (t ? "t" + t.length + ":" + t.slice(-8) : "-") + "|" + g; }   /* 이 탭의 로그인 + 기기 공용 바뀜 표시(다른 탭의 '로그인 유지 끔' 로그인도 잡음) */
   function tKey() {
     try {
       var k = sessionStorage.getItem(KEYS) || "";
@@ -135,7 +135,7 @@
     var w = $("who"); w.innerHTML = "";
     if (tKey()) {
       w.appendChild(el("span", "me", "🧑‍🏫 선생님 열쇠로 보는 중 (숨긴 문항도 보임)"));
-      var x = el("button", "big small", "선생님 보기 끝내기"); x.type = "button"; x.onclick = function () { dropKey(); paintWho(); reset(); reload(); }; w.appendChild(x);
+      var x = el("button", "big small", "선생님 보기 끝내기"); x.type = "button"; x.onclick = function () { dropKey(); fresh(); }; w.appendChild(x);
       return;
     }
     var m = me();
@@ -152,7 +152,7 @@
       w.appendChild(el("span", "msg", "단원 화면에서 로그인했다면 이 기기에서는 그대로 열립니다."));
     }
     var k = el("button", "big small", "선생님 열쇠"); k.type = "button";
-    k.onclick = function () { askKey(function (v) { setKey(v); paintWho(); reset(); reload(); }); };
+    k.onclick = function () { askKey(function (v) { setKey(v); fresh(); });   /* fresh 가 기준 상태(lastAuth)도 새로 적는다 — 그래야 다음 바뀜을 알아챈다 */ };
     w.appendChild(k);
   }
 
@@ -340,7 +340,7 @@
   function fresh() { lastAuth = authNow(); paintWho(); reset(); reload(); }   /* 화면의 문항을 먼저 지우고 서버에 다시 묻는다 */
   function recheck() { if (authNow() !== lastAuth) fresh(); }
   window.addEventListener("sth-login", fresh);
-  window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc") recheck(); });
+  window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc" || e.key === "sth-acc-gen") recheck(); });
   /* 뒤로 가기 캐시에서 되살아난 화면은 예전 문항이 그대로 있으므로 무조건 지우고 다시 받는다 */
   window.addEventListener("pageshow", function (e) { if (e.persisted) fresh(); else recheck(); });
   window.addEventListener("focus", recheck);

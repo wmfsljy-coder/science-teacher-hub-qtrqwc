@@ -100,6 +100,8 @@
     var was = acc(), wt = was && was.t;
     put(localStorage, KEY, null); put(sessionStorage, KEY, null); if (o) put(remember ? localStorage : sessionStorage, KEY, o); SEEN = (o && o.t) || null; paint();
     /* 로그인·로그아웃이 바뀌면 알린다 — 질문 게시판·돌려 읽기가 새로 고침 없이 바로 쓸 수 있게(qboard.js · peer.js) */
+    /* 로그인이 바뀌면(로그인 유지를 끈 탭 로그인 포함) 기기 공용 '바뀜 표시'를 새 무작위 값으로 — 다른 탭(수업용 기출의 교사 열쇠 등)이 알아채게. 개인정보 없음 */
+    if ((o && o.t) !== wt) { try { localStorage.setItem("sth-acc-gen", Math.random().toString(36).slice(2) + Date.now().toString(36)); } catch (e) {} }
     if ((o && o.t) !== wt) { try { window.dispatchEvent(new CustomEvent("sth-login", { detail: !!o })); } catch (e) {} }
   }
   window.sthAccount = { me: function () { var a = acc(); return a && a.me; }, on: ON,

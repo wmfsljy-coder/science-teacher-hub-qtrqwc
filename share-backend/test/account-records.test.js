@@ -9,7 +9,9 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'account.js'), 'utf8');
+const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'account.js'), 'utf8')
+  .replace('  function acc() {', '  window.__setAcc = function (o, r) { setAcc(o, r); };\n  function acc() {');   /* 시험 때만 setAcc 를 꺼내 쓴다 */
+const vmSet = (T, o, remember) => T.win.__setAcc(o, remember);
 let passed = 0, failed = 0;
 async function t(name, fn) {
   try { await fn(); passed++; console.log('  ok  ' + name); }
@@ -195,6 +197,18 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     A.win.sthAccount.login(); await tick();
     assert.strictEqual(A.ctx.document.body.children.length, n, '로그인 창 안 엶');
     assert.ok(!A.ctx.reloaded, '아직 답 전');
+  });
+
+  await t('[26차] 로그인 유지를 끈(탭 안) 로그인·로그아웃도 기기 공용 바뀜 표시(sth-acc-gen)를 바꿈', async () => {
+    const L = Store();
+    const A = tab(L, {}); await tick();
+    const g0 = L.getItem('sth-acc-gen');
+    vmSet(A, { t: 'tokS', me: { sid: '2101', name: '학생2101' } }, false);
+    const g1 = L.getItem('sth-acc-gen');
+    assert.ok(g1 && g1 !== g0, '로그인 때 바뀜');
+    assert.strictEqual(L.getItem('sth-acc'), null, '로그인은 탭 안(sessionStorage)에만');
+    A.win.sthAccount.expire(); await tick();
+    assert.ok(L.getItem('sth-acc-gen') !== g1, '로그아웃(만료) 때 바뀜');
   });
 
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
