@@ -106,5 +106,17 @@ t('[55차] 다른 탭이 열쇠 창을 열며 끝낸 표시를 만들어도 켜�
   B.open();
   assert.strictEqual(A.tKey(), P1);
 });
+t('[56차 A-1] 열쇠 창을 연 뒤 다른 탭 로그인·로그아웃(바뀜 표시 쓰기 실패) → 늦은 답은 교사 보기를 켜지 못한다', () => {
+  const acc = fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'account.js'), 'utf8');
+  for (const k of ['sth-exam-teacher-gen', 'sth-exam-tpass', 'sth-exam-teacher-end']) assert.ok(acc.includes('localStorage.removeItem("' + k + '")'), 'account.js 가 로그인 바뀔 때 ' + k + ' 를 지움');
+  const d = device(), A = tab(d);
+  const m0 = A.open();
+  const loginChange = () => { const realSet = d.ls.setItem; d.ls.setItem = (k, v) => { if (k === 'sth-acc-gen') throw new Error('가득 참'); return realSet(k, v); };
+    for (const k of ['sth-exam-teacher-gen', 'sth-exam-tpass', 'sth-exam-teacher-end']) d.ls.removeItem(k);   // account.js 의 if (ch) 와 같은 지우기
+    try { d.ls.setItem('sth-acc-gen', 'x'); } catch (e) {} d.ls.setItem = realSet; };
+  loginChange(); loginChange();                                       // 로그인 → 로그아웃(둘 다 바뀜 표시 쓰기 실패)
+  assert.strictEqual(A.setPass(P1, m0), 'stale');
+  const C = tab(d); assert.strictEqual(C.tKey(), ''); assert.strictEqual(d.ls.getItem('sth-exam-tpass'), null);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

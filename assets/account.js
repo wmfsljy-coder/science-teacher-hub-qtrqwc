@@ -123,6 +123,7 @@
       mine = Math.random().toString(36).slice(2) + Date.now().toString(36);
       try { localStorage.removeItem("sth-exam-teacher-gen"); } catch (e) {}
       try { localStorage.removeItem("sth-exam-tpass"); } catch (e) {}   /* 수업용 기출의 교사 통행증도 — 로그인이 바뀌면 이 기기의 교사 보기를 끝낸다 */
+      try { localStorage.removeItem("sth-exam-teacher-end"); } catch (e) {}   /* 끝낸 표시도 지운다 — 로그인 바뀌기 전에 연 교사 열쇠 창의 늦은 답이 맞지 않게(바뀜 표시 쓰기가 실패해도) */
       try { localStorage.removeItem(GEN); } catch (e) {}
       try { localStorage.setItem(GEN, mine); } catch (e) {}
     }
