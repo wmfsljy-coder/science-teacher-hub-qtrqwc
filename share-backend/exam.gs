@@ -80,6 +80,13 @@ function examPassRevoke_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('기출열쇠기록');
   if (sh) { sh.getRange(2, 3, 1, 2).setValues([['', '']]); if (SpreadsheetApp.flush) SpreadsheetApp.flush(); }
 }
+/** 시트 메뉴 — 교사 열쇠(B1)를 바꾸지 않고도 모든 기기의 기출 교사 보기를 끝낸다(교사 기기를 잃어버렸거나 학생이 썼을 때).
+ *  B1 을 바꿀 때도 이 메뉴를 먼저 누르면 확실하다. 다음에 기출 화면에서 '선생님 열쇠'를 다시 넣으면 된다 */
+function 기출교사보기끝내기() {
+  var lk = LockService.getScriptLock(); lk.waitLock(15000);
+  try { examPassRevoke_(); } finally { lk.releaseLock(); }
+  try { SpreadsheetApp.getUi().alert('모든 기기의 수업용 기출 교사 보기를 끝냈습니다. 다시 볼 때는 기출 화면에서 선생님 열쇠를 넣으세요.'); } catch (e) {}
+}
 /** 시트에서 손으로 설정 B1(교사 열쇠)을 고치면 바로 모든 통행증을 폐기한다(단순 트리거 — 설치 필요 없음).
  *  바꾼 뒤 옛 값으로 되돌려도, 그 사이 요청이 없었어도 옛 통행증은 살아나지 않는다 */
 function onEdit(e) {

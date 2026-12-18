@@ -636,5 +636,13 @@ t('[60차] 새 학기 열쇠 새로 만들기(ntNewKeys_)도 모든 통행증을
   assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false);
   assert.strictEqual(E.post({ action: 'examList', pass: E.post({ action: 'examPass', key: k.key }).pass, unit: 'eshs-2-1' }).ok, true);
 });
+t('[61차] 시트 메뉴 \'교사 보기 끝내기\'는 B1 을 안 바꾸고 모든 통행증을 끝낸다', () => {
+  const E = setup(); E.put(ITEMS());
+  const p = E.post({ action: 'examPass', key: E.tk }).pass;
+  E.g['기출교사보기끝내기']();
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false);
+  const p2 = E.post({ action: 'examPass', key: E.tk }).pass; assert.notStrictEqual(p2, p);
+  assert.strictEqual(E.post({ action: 'examList', pass: p2, unit: 'eshs-2-1' }).ok, true);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
