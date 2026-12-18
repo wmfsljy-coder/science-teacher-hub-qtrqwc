@@ -118,5 +118,22 @@ t('[56차 A-1] 열쇠 창을 연 뒤 다른 탭 로그인·로그아웃(바뀜 �
   assert.strictEqual(A.setPass(P1, m0), 'stale');
   const C = tab(d); assert.strictEqual(C.tKey(), ''); assert.strictEqual(d.ls.getItem('sth-exam-tpass'), null);
 });
+t('[57차 A-1] 예전 account.js(교사 보기 표시만 지움)가 남은 탭에서 로그인·로그아웃(바뀜 표시 쓰기 실패) → 늦은 답은 안 켜진다', () => {
+  const d = device(), A = tab(d);
+  const m0 = A.open();
+  assert.ok(m0.split('|')[2], '창을 열면 교사 보기 표시가 있다');
+  const oldLoginChange = () => { const realSet = d.ls.setItem; d.ls.setItem = (k, v) => { if (k === 'sth-acc-gen') throw new Error('가득 참'); return realSet(k, v); };
+    d.ls.removeItem('sth-exam-teacher-gen'); d.ls.removeItem('sth-acc-gen'); try { d.ls.setItem('sth-acc-gen', 'x'); } catch (e) {} d.ls.setItem = realSet; };   // origin/main 의 setAcc 가 하는 일
+  oldLoginChange(); oldLoginChange();
+  assert.strictEqual(A.setPass(P1, m0), 'stale');
+  assert.strictEqual(tab(d).tKey(), ''); assert.strictEqual(d.ls.getItem('sth-exam-tpass'), null);
+});
+t('[57차] 이미 켜진 교사 보기가 있으면 다른 탭이 창을 열어도 표시를 바꾸지 않는다', () => {
+  const d = device(), A = tab(d), B = tab(d);
+  assert.strictEqual(A.setPass(P1, A.open()), true);
+  const g = d.ls.getItem('sth-exam-teacher-gen'), e = d.ls.getItem('sth-exam-teacher-end');
+  B.open(); assert.strictEqual(d.ls.getItem('sth-exam-teacher-gen'), g); assert.strictEqual(d.ls.getItem('sth-exam-teacher-end'), e);
+  assert.strictEqual(A.tKey(), P1);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
