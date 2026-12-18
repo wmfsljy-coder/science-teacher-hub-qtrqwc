@@ -56,8 +56,20 @@ for (const m of items) {
   }
 }
 pub.sort((a, b) => (a.unit + a.sec + a.src).localeCompare(b.unit + b.sec + b.src) || a.no - b.no);
+/* 공개 저장소에 올라가는 칸이므로 형식·길이를 검사하고, 하나라도 어긋나면 색인을 쓰기 전에 멈춘다(그림 데이터·해설이 실수로 섞이지 않게) */
+const LONGRUN = /[A-Za-z0-9+/=_-]{40,}/;   /* base64 같은 긴 덩어리 */
+const bad = [];
+for (const x of pub) {
+  if (!/^(\d{1,2})?$/.test(x.sec)) bad.push(`${x.unit} ${x.no}: 소단원(sec) 형식 "${x.sec.slice(0, 20)}"`);
+  if (x.src.length > 60) bad.push(`${x.unit} ${x.no}: 출처(src) ${x.src.length}자`);
+  if (!Number.isInteger(x.no) || x.no < 0 || x.no > 99) bad.push(`${x.unit}: 번호(no) ${x.no}`);
+  if (x.url.length > 300) bad.push(`${x.unit} ${x.no}: 주소 ${x.url.length}자`);
+  for (const k of ["sec", "src", "topic"]) if (LONGRUN.test(x[k])) bad.push(`${x.unit} ${x.no}: ${k} 에 긴 데이터 덩어리`);
+}
+if (bad.length) { console.error("공개 색인에 넣을 수 없는 값이 있어 멈춥니다(아무것도 쓰지 않음):\n  " + bad.slice(0, 20).join("\n  ")); process.exit(1); }
 const idxPath = path.join(HUB, "exam", "index.json");
-if (!DRY) fs.writeFileSync(idxPath, JSON.stringify(pub, null, 0).replace(/\},\{/g, "},\n{") + "\n");
+/* 항목마다 따로 직렬화해 줄로 잇는다(문자열 안의 '},{' 를 건드리지 않게) */
+if (!DRY) fs.writeFileSync(idxPath, "[" + pub.map((x) => JSON.stringify(x)).join(",\n") + "]\n");
 console.log(`공개 색인 ${pub.length}줄 → ${path.relative(HUB, idxPath)}${DRY ? " (--dry: 쓰지 않음)" : ""}`);
 if (INDEX_ONLY) process.exit(0);
 
