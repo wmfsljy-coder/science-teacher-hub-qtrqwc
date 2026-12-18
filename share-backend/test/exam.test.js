@@ -92,6 +92,23 @@ t('[46차] 학년과 반이 서로 어긋나면(2학년인데 반 칸이 1-1 등
     assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'g2025-09-is-12' }).ok, false, sid + ' 정답');
   }
 });
+t('[47차] 학년·반 칸의 숫자 0·FALSE 는 빈칸이 아니라 어긋난 값으로 보고 통합과학 거절', () => {
+  const E = setup(); E.put(ITEMS());
+  const rs = E.g.rosterSheet_();
+  const rows = [['20201', '영학년', 0, '1-1'], ['20202', '영반', 1, 0], ['20203', '거짓학년', false, '1-1']];
+  for (const r of rows) rs.appendRow([r[0], r[1], r[2], r[3], '', '', 0, '', '', '', '']);
+  for (const r of rows) {
+    const tk = E.login(r[0], r[1]);
+    assert.ok(tk, '로그인은 됨');
+    assert.strictEqual(E.post({ action: 'examList', t: tk, unit: 'is2-1-1' }).ok, false, r[0] + ' 목록');
+    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'g2025-09-is-12' }).ok, false, r[0] + ' 그림');
+    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'g2025-09-is-12' }).ok, false, r[0] + ' 정답');
+  }
+  /* 숫자 1·반 1-3 처럼 정상인 숫자 학년은 그대로 받는다 */
+  rs.appendRow(['10302', '숫자학년', 1, '1-3', '', '', 0, '', '', '', '']);
+  const ok = E.login('10302', '숫자학년');
+  assert.strictEqual(E.post({ action: 'examList', t: ok, unit: 'is2-1-1' }).ok, true);
+});
 t('숨김 칸이 차 있으면 학생에게는 안 보이고 선생님에게는 보인다', () => {
   const E = setup(); E.put(ITEMS());
   const sh = E.g.examSheet_(); const v = sh.getDataRange().getValues();

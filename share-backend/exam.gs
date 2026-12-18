@@ -61,6 +61,10 @@ function examWho_(d) {
   var v = rs.getRange(rr, 1, 1, 11).getValues()[0];
   if (String(v[0]) !== String(me.sid)) return null;
   var now = profile_(v); now.pub = me.pub;
+  /* profile_ 은 숫자 0·FALSE 를 빈칸으로 바꾼다 — 열람 판단에서는 원본이 정말 빈칸(null·'')일 때만 빈칸으로 보고, 다른 값은 그대로 글자로 남겨 검사한다 */
+  var blank = function (x) { return x == null || x === ''; };
+  now.grade = blank(v[2]) ? '' : String(v[2]);
+  now.cls = blank(v[3]) ? '' : (clsv_(v[3]) || String(v[3]));
   return now;
 }
 function examUnits_(r) { return String(r[1] || '').split(/[\s,]+/).filter(function (u) { return EXAM_UNIT.test(u); }); }
