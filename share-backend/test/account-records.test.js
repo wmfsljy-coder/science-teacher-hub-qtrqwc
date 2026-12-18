@@ -20,7 +20,7 @@ async function t(name, fn) {
 const BUS = [];
 function Store(shared, self) {
   const m = shared || new Map();
-  const tell = (k, v) => { if (!self) return; BUS.forEach((tb) => { if (tb !== self && tb.map === m) setTimeout(() => tb.fire('storage', { key: k, newValue: v }), 0); }); };
+  const tell = (k, v) => { if (!self) return; BUS.forEach((tb) => { if (tb !== self && tb.map === m && !tb.closed) setTimeout(() => tb.fire('storage', { key: k, newValue: v }), 0); }); };
   const s = {
     _m: m, get failPrefix() { return m.failPrefix || null; }, set failPrefix(v) { m.failPrefix = v; }, get failAll() { return !!m.failAll; }, set failAll(v) { m.failAll = v; },
     get length() { return m.size; }, key(i) { return [...m.keys()][i] ?? null; },
@@ -178,13 +178,15 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.ok(!JSON.parse(L.getItem('sth-hold-2101')).u['eshs-1-1'].includes('B'), 'A 몫에 B 기록 없음');
   });
 
-  await t('[10차 A-2] 주인 표시 쓰기만 실패해도 그 탭이 기억해 정리 때 A 몫으로, B 이름으로 보내지 않음', async () => {
+  await t('[10차 A-2] 주인 표시 쓰기만 실패해도 B 로그인 때 B 것이 되지 않고(A 몫 또는 주인 모름 보관), B 이름으로 보내지 않음', async () => {
     const L = Store();
     const A = tab(L, { unit: 'eshs-1-1' }); A.win.__t.loggedIn(J('2101', 'tokA'), false); await tick();
     L.failPrefix = 'sth-own-'; store(A, 'A'); L.failPrefix = null;
     assert.strictEqual(L.getItem('sth-own-eshs-1-1'), null, '주인 표시 실패');
     const B = tab(L, { unit: 'eshs-1-1' }); B.win.__t.loggedIn(J('2102', 'tokB'), false); await tick(); await tick();
-    assert.ok(JSON.parse(L.getItem('sth-hold-2101')).u['eshs-1-1'].includes('A의 답'), 'A 몫으로');
+    /* B 로그인이 먼저 치우면 '주인 모름 보관', A 탭이 먼저 정리하면 A 몫 — 어느 쪽이든 B 것이 되지 않는다 */
+    const kept = (L.getItem('sth-hold-2101') || '') + (L.getItem('sth-hold-~') || '');
+    assert.ok(kept.includes('A의 답'), 'A 몫 또는 주인 모름 보관');
     assert.strictEqual(L.getItem('sth-eshs-1-1'), null);
     B.fire('pagehide', {}); B.win.sthAccount.logout(); await tick(); await tick();
     assert.ok(!tokSent(B, 'tokB').some((w) => w.includes('A 메모')), 'A 기록을 B 토큰으로 보내지 않음');
@@ -202,6 +204,34 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     const T3 = tab(L, { unit: 'eshs-1-1' }); T3.win.__t.loggedIn(J('2101', 'tokA2'), true); await tick();
     assert.ok(L.getItem('sth-eshs-1-1').includes('A의 답'), 'A 기록 되돌아옴'); assert.strictEqual(L.getItem('sth-own-eshs-1-1'), '2101');
     assert.ok(JSON.parse(L.getItem('sth-hold-2102')).u['eshs-1-1'].includes('B의 답'), 'B 기록은 B 몫');
+  });
+
+  await t('[11차 A-1] 주인 표시 실패 → A 탭 닫힘 → B 로그인·서버 기록 받기: A 기록에 합치지도 B 이름으로 보내지도 않고 주인 모름 보관으로', async () => {
+    const L = Store();
+    const A = tab(L, { unit: 'eshs-1-1' }); A.win.__t.loggedIn(J('2101', 'tokA'), true); await tick();
+    L.failPrefix = 'sth-own-'; store(A, 'A'); L.failPrefix = null;
+    BUS.find((x) => x.fire === A.fire).closed = true;                                // 탭을 닫음(메모리 TOUCHED 도 사라짐)
+    L.removeItem('sth-acc');
+    const srv = (b) => (b.action === 'accPull' ? { ok: true, me: J('2102').me, units: { 'eshs-1-1': { at: 1, d: { s: { q9: 'B 서버' }, w: {} } } } } : { ok: true });
+    const B = tab(L, { unit: 'eshs-1-1', server: srv }); B.win.__t.loggedIn(J('2102', 'tokB'), true); await tick(); await tick();
+    const cur = L.getItem('sth-eshs-1-1') || '';
+    assert.ok(!cur.includes('A의 답'), 'A 기록이 B 화면 기록에 없음');
+    assert.ok(JSON.stringify(JSON.parse(L.getItem('sth-hold-~')).u).includes('A의 답'), '주인 모름 보관');
+    B.win.sthOnStore('sth-eshs-1-1'); B.fire('pagehide', {}); B.win.sthAccount.logout(); await tick(); await tick();
+    assert.ok(!tokSent(B, 'tokB').some((w) => w.includes('A 메모')), 'A 기록을 B 토큰으로 보내지 않음');
+  });
+
+  await t('[11차 A-2] 만료되면 단원 화면을 새로 고치고, 그 전까지 저장·보내기·로그인 창을 막음', async () => {
+    const L = Store();
+    const A = tab(L, { unit: 'eshs-1-1', server: (b) => (b.action === 'accSync' ? { ok: false, relogin: 1 } : { ok: true }) });
+    A.win.__t.loggedIn(J('2101', 'tokA'), true); await tick();
+    store(A, 'A'); A.fire('online', {}); await tick(); await tick();
+    assert.ok(A.ctx.reloaded >= 1, '새로 고침');
+    assert.ok(JSON.parse(L.getItem('sth-hold-2101')).u['eshs-1-1'], 'A 몫');
+    const n = A.sent.length;
+    L.setItem('sth-acc', acc('2102', 'tokB'));                                       // 새로 고침 전 같은 화면에 B 로그인이 생겨도
+    store(A, 'A'); A.fire('pagehide', {}); await tick();
+    assert.strictEqual(A.sent.filter((x) => x.body.action === 'accSync').length, A.sent.slice(0, n).filter((x) => x.body.action === 'accSync').length, '더 보내지 않음');
   });
 
   console.log(`\n${passed} 통과, ${failed} 실패`);

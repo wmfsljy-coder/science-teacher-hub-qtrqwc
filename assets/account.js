@@ -159,7 +159,12 @@
      ①·③으로 화면에 보이던 기록이 바뀌었으면 단원 화면은 새로 고친다(화면의 옛 상태가 다음 저장 때 덮어쓰지 않게) */
   function loggedIn(j, keep, then) {
     var sid = (j.me && j.me.sid) ? String(j.me.sid) : "", moved = 0;
-    localUnits().forEach(function (u) { var ow = ownerOf(u); if (ow && ow !== sid) { park(ow, [u]); moved++; } });
+    localUnits().forEach(function (u) {
+      var ow = ownerOf(u);
+      if (ow && ow !== sid) { park(ow, [u]); moved++; }
+      else if (!ow) { if (PRE[u] && sid) claim(u, sid); else if (orphan(u)) moved++; }
+    });
+    PRE = {};
     setAcc({ t: j.t, me: j.me, at: Date.now() }, keep);
     var back = restoreHold(sid);
     if ((moved || back) && unitId()) { try { location.reload(); } catch (x) {} return; }
@@ -168,7 +173,7 @@
 
   /* ---- 로그인 창 ---- */
   function dialog(then, preset) {
-    if (OUT) return;   /* 로그아웃이 끝날 때까지(새로 고침 전) 새 로그인은 받지 않는다 */
+    if (OUT || (DEAD && unitId())) return;   /* 로그아웃이 끝날 때까지(새로 고침 전) 새 로그인은 받지 않는다 */
     css();
     var veil = el("div", "acc-veil"), d = el("div", "acc-dlg"); veil.appendChild(d); document.body.appendChild(veil);
     var step = "id", sid = "", name = "", need = "";
@@ -275,7 +280,19 @@
   function ownerOf(u) { try { return localStorage.getItem(OWN + u) || ""; } catch (e) { return ""; } }
   function setOwner(u, sid) { try { if (sid) localStorage.setItem(OWN + u, String(sid)); else localStorage.removeItem(OWN + u); } catch (e) {} }
   function mySid(A) { return (A && A.me && A.me.sid) ? String(A.me.sid) : ""; }
-  var TOUCHED = {}, STORED = {};   /* STORED: 지금 로그인으로 이 탭이 저장한 단원 */
+  var TOUCHED = {}, STORED = {}, PRE = {};   /* STORED: 지금 로그인으로 이 탭이 저장한 단원 · PRE: 이 탭에서 로그인 전에 저장한 단원(로그인 확인 중 미리 푼 것) */
+  var ORPH = HOLD + "~";   /* 주인을 알 수 없는 기록 보관(누구 이름으로도 보내지 않고 60일 뒤 버린다) */
+  /* 주인 없는 기록을 치운다: 서버에 올라간 그대로면 지우고, 아니면 주인 모름 보관에 옮긴 뒤(쓰기 확인) 지운다. 옮기지 못하면 그대로 둔다 */
+  function orphan(u) {
+    try {
+      var raw = localStorage.getItem("sth-" + u), q = get(localStorage, SYNC + u);
+      if (raw && !(q && q.raw === raw && !q.b)) {
+        var H = get(localStorage, ORPH) || { u: {} }; if (!H.u) H.u = {}; H.u[u + "@" + Date.now().toString(36)] = raw; H.at = Date.now();
+        var hs = JSON.stringify(H); localStorage.setItem(ORPH, hs); if (localStorage.getItem(ORPH) !== hs) return false;
+      }
+      localStorage.removeItem("sth-" + u); localStorage.removeItem(SYNC + u); localStorage.removeItem(OWN + u); return true;
+    } catch (e) { return false; }
+  }
   /* 주인 표시를 적고 읽어 확인한다. 실패하면 이 탭의 메모리에 '내가 쓴 단원'으로 기억해 정리(park) 때 내 것으로 본다 */
   function claim(u, sid) {
     var ok = false; try { localStorage.setItem(OWN + u, sid); ok = localStorage.getItem(OWN + u) === sid; } catch (e) { ok = false; }
@@ -375,14 +392,14 @@
     flushAll(true);   /* 지금 단원은 예전처럼 마지막으로 한 번 보낸다(답을 못 받으므로 '보냄'으로 치지 않는다 — 아래에서 따로 둔다) */
     try { localStorage.setItem(OUTK, JSON.stringify({ h: tokHash(t), at: Date.now() })); } catch (e) {}
     if (a.me && a.me.sid) { if (window.sthNet) window.sthNet.forgetUser("@" + a.me.sid, true); else forgetHere("@" + a.me.sid, t); }
-    setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
     /* 이 기기의 단원 기록 정리 — 다음 학생이 앞 학생 기록을 이어받지 않게:
        · 주인이 다른 학생인 기록(다른 탭의 다른 로그인)은 건드리지 않는다
        · 서버가 ok 로 답한 그대로인 기록은 지운다(sendBeacon 으로만 보낸 것은 서버가 받았는지 모르므로 '보냄'이 아니다)
        · 아직 서버에 없는 내 기록은 이 학번 몫(sth-hold-학번)으로 옮긴다 — 몫 쓰기가 성공한 것을 확인한 뒤에만 원본을 지운다.
          같은 학번이 다시 로그인하면 되돌려 다시 보낸다. 쓰기에 실패하면 원본(주인 표시 포함)을 그대로 두어 다른 학생 이름으로는 보내지 않는다
-       · 주인 표시가 없는 기록(로그인 없이 만든 것·이 판 이전 기록)은 예전과 같이 서버에 올라간 것만 지운다 */
-    park(sid, units);
+       · 주인 표시가 없는 기록(로그인 없이 만든 것·이 판 이전 기록)은 서버에 올라간 것만 지우고, 나머지는 다음 로그인 때 '주인 모름 보관'으로 옮긴다 */
+    park(sid, units);   /* 로그인을 지우기 전에(이 탭이 저장한 단원을 알아보게) */
+    setAcc(null); if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
     var fin = false;
     function done(ok) { if (fin) return; fin = true;
       if (!ok && !MOCK) { try { window.alert("이 기기에서는 로그아웃했지만 서버에 알리지 못했습니다. 인터넷이 연결된 뒤 선생님께 알려 주세요."); } catch (e) {} }
@@ -399,6 +416,7 @@
       var gone = [], moved = [];
       units.forEach(function (u) {
         var raw = localStorage.getItem("sth-" + u), q = get(localStorage, SYNC + u), ow = ownerOf(u) || TOUCHED[u] || "";
+        if (!ow && sid && SEENSID === sid && (STORED[u] === SEEN || (u !== unitId() && syncUnits().indexOf(u) >= 0))) ow = sid;
         if (ow && ow !== sid) return;
         var sent = !!(raw && q && q.raw === raw && !q.b);
         if (!raw || sent) { gone.push(u); return; }
@@ -413,7 +431,10 @@
     } catch (e) {}
   }
   /* 서버가 '다시 로그인'(토큰 만료·폐기)이라고 하면: 기록을 정리하고(내 것은 몫으로) 로그인을 지운 뒤 잠근다 */
-  function expired() { var a = acc(); park(mySid(a)); setAcc(null); lockAll(); }
+  function expired() {
+    var a = acc(); park(mySid(a)); setAcc(null); lockAll();
+    if (unitId()) { DEAD = true; try { location.reload(); } catch (x) {} }   /* 새로 고침 전까지 이 탭은 저장 표시·보내기를 하지 않는다 */
+  }
   /* ---- 문제 풀이 탭 잠금 ---- */
   function tabsToLock() {
     var out = [];
@@ -453,7 +474,11 @@
     var A0 = acc(); if (A0 && SEEN && A0.t !== SEEN) return;   /* 이 탭이 보던 로그인이 아니면(다른 탭에서 바뀜) 아무것도 안 한다 */
     /* 이 기록의 주인 = 지금 로그인한 학생. 단 주인이 이미 다른 학생이면 바꾸지 않는다 — 저장이 실패해 남은 앞 학생 기록을
        내 이름으로 보내지 않게(그 단원은 주인 학생이 다시 로그인할 때까지 보내지 않는다) */
-    if (A0 && mySid(A0) && /^sth-[\w-]{2,24}$/.test(String(unit || ""))) { var uo = String(unit).slice(4); STORED[uo] = A0.t; if (!ownerOf(uo)) claim(uo, mySid(A0)); }
+    if (/^sth-[\w-]{2,24}$/.test(String(unit || ""))) {
+      var uo = String(unit).slice(4);
+      if (A0 && mySid(A0)) { STORED[uo] = A0.t; if (!ownerOf(uo)) claim(uo, mySid(A0)); }
+      else if (!A0) PRE[uo] = 1;
+    }
     if (!ON || (!URL_ && !MOCK) || !A0) return; clearTimeout(timer); timer = setTimeout(flushAll, Math.max(2500, 15000 - (Date.now() - lastSent))); };
   function diff(a, b, pre, out, t) {   /* 바뀐 항목: [항목, 새 값, 시각] — s.키 / w.키, 객체는 한 단계 더 들어간다(문항별 기록 등) */
     a = a || {}; b = b || {};
@@ -509,6 +534,7 @@
       list.forEach(function (uu) {
         var srv = (j.units || {})[uu]; if (!srv || !srv.d) return;
         var ow = ownerOf(uu); if (ow && ow !== mySid(C)) return;   /* 다른 학생 기록에는 합치지 않는다 */
+        if (!ow && localStorage.getItem("sth-" + uu) && STORED[uu] !== C.t) return;   /* 주인 모를 기록에는 합치지 않는다(앞 학생 기록일 수 있음) */
         var loc = {}; try { loc = JSON.parse(localStorage.getItem("sth-" + uu) || "{}"); } catch (e) {}
         var s = loc.s || {}, w = loc.w || {}, added = 0;
         Object.keys(srv.d.s || {}).forEach(function (k) { if (!(k in s)) { s[k] = srv.d.s[k]; added++; } });
