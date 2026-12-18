@@ -93,14 +93,19 @@
 
   /* ---- 내 로그인 ---- */
   function acc() { return get(localStorage, KEY) || get(sessionStorage, KEY); }
-  var SEEN = null;   /* 이 탭이 마지막으로 보던 로그인 토큰 — 다른 탭의 변화와 견준다 */
+  /* 이 탭이 마지막으로 보던 로그인(토큰·학번) — 다른 탭의 변화와 견준다.
+     한 브라우저에는 한 번에 한 학생만: 로그인하면 'sth-acc-live' 에 토큰 지문을 적고, 다른 탭에서 다른 학생이 로그인하면
+     이 탭의 로그인은 끝낸다(endHere — 기록 정리 후 잠그고 새로 고침). DEAD 인 탭은 더 저장 표시·보내기를 하지 않는다. */
+  var SEEN = null, SEENSID = null, DEAD = false, LIVE = "sth-acc-live";
   function setAcc(o, remember) {
-    var was = acc(), wt = was && was.t; SEEN = (o && o.t) || null;
+    var was = acc(), wt = was && was.t; SEEN = (o && o.t) || null; SEENSID = (o && o.me && o.me.sid) ? String(o.me.sid) : null;
+    if (o) DEAD = false; if ((o && o.t) !== wt) STORED = {};
     put(localStorage, KEY, null); put(sessionStorage, KEY, null); if (o) put(remember ? localStorage : sessionStorage, KEY, o); paint();
+    if (o && o.t !== wt) { try { localStorage.setItem(LIVE, JSON.stringify({ h: tokHash(o.t), at: Date.now() })); } catch (e) {} }
     /* 로그인·로그아웃이 바뀌면 알린다 — 질문 게시판·돌려 읽기가 새로 고침 없이 바로 쓸 수 있게(qboard.js · peer.js) */
     if ((o && o.t) !== wt) { try { window.dispatchEvent(new CustomEvent("sth-login", { detail: !!o })); } catch (e) {} }
   }
-  SEEN = (acc() || {}).t || null;
+  SEEN = (acc() || {}).t || null; SEENSID = mySid(acc()) || null;
   window.sthAccount = { me: function () { var a = acc(); return a && a.me; }, on: ON,
     /* 로그인한 학생을 반·이름으로 — 투표·돌려 읽기·질문 게시판이 쓴다. 이름은 '@학번', 서버는 토큰 t 로 확인한다 */
     ident: function (unit) { var a = acc(); if (!a || !a.me || !a.me.sid) return null; var c = classOfUnit(a.me, unit || unitId()); return c ? { cls: c, nick: "@" + a.me.sid, t: a.t } : null; },
@@ -150,6 +155,17 @@
     document.head.appendChild(s);
   }
 
+  /* 로그인 성공: ① 이 기기에 남은 다른 학생 기록(주인 표시가 다른 것)을 그 학생 몫으로 치우고 ② 로그인 ③ 내 몫을 되돌린다.
+     ①·③으로 화면에 보이던 기록이 바뀌었으면 단원 화면은 새로 고친다(화면의 옛 상태가 다음 저장 때 덮어쓰지 않게) */
+  function loggedIn(j, keep, then) {
+    var sid = (j.me && j.me.sid) ? String(j.me.sid) : "", moved = 0;
+    localUnits().forEach(function (u) { var ow = ownerOf(u); if (ow && ow !== sid) { park(ow, [u]); moved++; } });
+    setAcc({ t: j.t, me: j.me, at: Date.now() }, keep);
+    var back = restoreHold(sid);
+    if ((moved || back) && unitId()) { try { location.reload(); } catch (x) {} return; }
+    pullNow(true); setTimeout(loadClass, 800); if (then) then();
+  }
+
   /* ---- 로그인 창 ---- */
   function dialog(then, preset) {
     if (OUT) return;   /* 로그아웃이 끝날 때까지(새로 고침 전) 새 로그인은 받지 않는다 */
@@ -193,10 +209,7 @@
           call(body).then(function (j) {
             if (OUT) return;
             if (!j.ok) { pendingChip(null); lockAll(); return dialog(then, { sid: ns, name: nn, need: j.need || nd, err: j.error || "로그인하지 못했습니다" }); }
-            setAcc({ t: j.t, me: j.me, at: Date.now() }, keep);
-            /* 되돌린 기록이 있으면 단원 화면은 새로 고쳐 화면에 보이게 한다(안 그러면 화면의 옛 상태가 다음 저장 때 덮어쓴다) */
-            if (restoreHold(j.me && j.me.sid) && unitId()) { try { location.reload(); } catch (x) {} return; }
-            pullNow(true); setTimeout(loadClass, 800); if (then) then();
+            loggedIn(j, keep, then);
           }, function () { pendingChip(null); lockAll(); dialog(then, { sid: ns, name: nn, need: nd, err: "연결하지 못했습니다. 잠시 뒤 다시 해 보세요." }); });
         };
         [p1, p2].forEach(function (x) { if (x) x.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); }); });
@@ -262,6 +275,13 @@
   function ownerOf(u) { try { return localStorage.getItem(OWN + u) || ""; } catch (e) { return ""; } }
   function setOwner(u, sid) { try { if (sid) localStorage.setItem(OWN + u, String(sid)); else localStorage.removeItem(OWN + u); } catch (e) {} }
   function mySid(A) { return (A && A.me && A.me.sid) ? String(A.me.sid) : ""; }
+  var TOUCHED = {}, STORED = {};   /* STORED: 지금 로그인으로 이 탭이 저장한 단원 */
+  /* 주인 표시를 적고 읽어 확인한다. 실패하면 이 탭의 메모리에 '내가 쓴 단원'으로 기억해 정리(park) 때 내 것으로 본다 */
+  function claim(u, sid) {
+    var ok = false; try { localStorage.setItem(OWN + u, sid); ok = localStorage.getItem(OWN + u) === sid; } catch (e) { ok = false; }
+    if (!ok) TOUCHED[u] = sid; else delete TOUCHED[u];
+    return ok;
+  }
   /* 이 기기에 있는 단원 기록 열쇠('sth-단원', 내용이 {s, w} 꼴 — theme.js store()·review.js 가 쓰는 모양) */
   function localUnits() {
     var out = [];
@@ -307,20 +327,30 @@
   /* 다른 탭에서 로그아웃(알림 sth-acc-out)하거나 공용 로그인(sth-acc)이 지워지거나 바뀌면, 이 탭이 보던 로그인(SEEN)을 기준으로 판단한다.
      알림보다 공용 로그인 삭제가 먼저 와도(acc() 가 이미 비어도) 이 탭은 잠그고 정리한다. 다른 학생의 새 로그인은 지우지 않는다. */
   window.addEventListener("storage", function (e) {
-    if (e.key !== OUTK && e.key !== KEY && e.key !== null) return;
-    var was = SEEN, a = acc();
-    if (!was) { SEEN = a ? a.t : null; return; }
-    if (e.key === OUTK) {
-      var m = null; try { m = JSON.parse(e.newValue || "null"); } catch (x) {}
-      if (!m || m.h !== tokHash(was)) return;
-      if (a && a.t === was) setAcc(null);   /* 로그인 유지를 끈 탭(sessionStorage)의 같은 로그인도 지운다 */
-    } else if (a && a.t === was) return;     /* 이 탭이 보던 로그인이 그대로면 할 일 없음 */
-    SEEN = (acc() || {}).t || null;
+    /* 지금 화면의 단원 기록이 다른 탭에서 치워졌으면(앞 학생 기록 정리) 화면의 옛 상태가 다시 저장되지 않게 새로 고친다 */
+    var cu = unitId(); if (cu && e.key === "sth-" + cu && e.newValue == null && !OUT) { try { location.reload(); } catch (x) {} return; }
+    if (e.key !== OUTK && e.key !== KEY && e.key !== LIVE && e.key !== null) return;
+    if (DEAD) { var ad = acc(); if (ad) { DEAD = false; SEEN = ad.t; SEENSID = mySid(ad) || null; } return; }   /* 끝난 탭: 이 브라우저에 새 로그인이 생기면 그것을 본다 */
+    if (!SEEN) { var a0 = acc(); SEEN = a0 ? a0.t : null; SEENSID = mySid(a0) || null; return; }
+    var m = null;
+    if (e.key === OUTK || e.key === LIVE) { try { m = JSON.parse(e.newValue || "null"); } catch (x) {} if (!m) return; }
+    if (e.key === OUTK) { if (m.h === tokHash(SEEN)) endHere(); return; }       /* 다른 탭에서 같은 로그인이 로그아웃 */
+    if (e.key === LIVE) { if (m.h !== tokHash(SEEN)) endHere(); return; }       /* 다른 탭에서 다른 로그인이 시작됨 */
+    var a = acc(); if (a && a.t === SEEN) return; endHere();                    /* 공용 로그인이 지워지거나 바뀜 */
+  });
+  /* 이 탭의 로그인을 끝낸다(다른 탭의 로그아웃·다른 학생 로그인): 이 학생 기록을 정리하고(내 것은 몫으로), 이 탭이 가진 그 로그인만 지우고
+     (다른 학생의 새 로그인은 건드리지 않는다), 잠그고, 단원 화면은 새로 고친다. 기출 화면은 sth-login·storage 로 스스로 지운다 */
+  function endHere() {
+    if (DEAD) return; DEAD = true;
+    var t = SEEN, sid = SEENSID; park(sid);
+    try { var s1 = get(sessionStorage, KEY); if (s1 && s1.t === t) sessionStorage.removeItem(KEY); } catch (x) {}
+    try { var l1 = get(localStorage, KEY); if (l1 && l1.t === t) localStorage.removeItem(KEY); } catch (x) {}
+    SEEN = null; SEENSID = null;
     if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null;
     lockAll(); paint();
-    /* 단원 화면은 새로 고쳐 화면에 남은 앞 학생 기록을 지운다(기록 정리는 로그아웃한 탭이 이미 했다). 기출 화면은 storage·sth-login 으로 스스로 지운다 */
+    try { window.dispatchEvent(new CustomEvent("sth-login", { detail: false })); } catch (x) {}
     if (unitId()) { try { location.reload(); } catch (x) {} }
-  });
+  }
   /* theme.js(sthNet)를 싣지 않는 화면(수업용 기출 등)에서 로그아웃할 때도 sthNet.forgetUser 와 똑같이 정리한다:
      이 학생 이름으로 보내기 줄(sth-outbox)에 남은 것은 마지막으로 한 번 보내고(sendBeacon) 줄·상태·받아 둔 목록에서 지운다. */
   function forgetHere(nick, tok) {
@@ -368,7 +398,7 @@
       var hold = (sid && get(localStorage, HOLD + sid)) || { u: {} }; if (!hold.u) hold.u = {};
       var gone = [], moved = [];
       units.forEach(function (u) {
-        var raw = localStorage.getItem("sth-" + u), q = get(localStorage, SYNC + u), ow = ownerOf(u);
+        var raw = localStorage.getItem("sth-" + u), q = get(localStorage, SYNC + u), ow = ownerOf(u) || TOUCHED[u] || "";
         if (ow && ow !== sid) return;
         var sent = !!(raw && q && q.raw === raw && !q.b);
         if (!raw || sent) { gone.push(u); return; }
@@ -379,7 +409,7 @@
         try { localStorage.setItem(HOLD + sid, hs); okw = localStorage.getItem(HOLD + sid) === hs; } catch (x) { okw = false; }
         if (okw) gone = gone.concat(moved);
       }
-      gone.forEach(function (u) { localStorage.removeItem("sth-" + u); localStorage.removeItem(SYNC + u); localStorage.removeItem(OWN + u); });
+      gone.forEach(function (u) { localStorage.removeItem("sth-" + u); localStorage.removeItem(SYNC + u); localStorage.removeItem(OWN + u); delete TOUCHED[u]; });
     } catch (e) {}
   }
   /* 서버가 '다시 로그인'(토큰 만료·폐기)이라고 하면: 기록을 정리하고(내 것은 몫으로) 로그인을 지운 뒤 잠근다 */
@@ -414,15 +444,16 @@
   var timer = null, last = null;
   /* 지금 단원 + 이 과목의 간격 복습 기록('rv-묶음', review.js) + 다른 부품이 맡긴 기록(window.STH_SYNC_EXTRA) */
   function syncUnits() { var a = [], u = unitId(); if (u) { a.push(u); var g = u.replace(/[0-9]*-.*$/, "").replace(/[0-9]+$/, ""); if (g && u !== "unit") a.push("rv-" + g); } (window.STH_SYNC_EXTRA || []).forEach(function (x) { if (/^[\w-]{2,24}$/.test(x) && a.indexOf(x) < 0) a.push(x); }); return a; }
-  function pendingU(u) { var A = acc(), ow = ownerOf(u); if (!A || (ow && ow !== mySid(A))) return false; var q = get(localStorage, SYNC + u); var cur = localStorage.getItem("sth-" + u); return !!(cur && (!q || q.raw !== cur)); }
+  function pendingU(u) { var A = acc(), ow = ownerOf(u); if (DEAD || !A || (ow && ow !== mySid(A))) return false; var q = get(localStorage, SYNC + u); var cur = localStorage.getItem("sth-" + u); return !!(cur && (!q || q.raw !== cur)); }
   function pending() { return syncUnits().some(pendingU); }
   function flushAll(keep) { syncUnits().forEach(function (u) { flush(keep, u); }); }
   var lastSent = 0;   /* 한 반이 한꺼번에 풀 때 서버가 밀리지 않게 — 바뀐 뒤 2.5초, 그리고 앞 전송에서 15초가 지난 뒤 보낸다 */
   window.sthOnStore = function (unit) {
-    var A0 = acc();
-    /* 이 기록의 주인 = 지금 로그인한 학생. 단 주인이 이미 다른 학생이면 바꾸지 않는다 — 저장이 실패해 남은 앞 학생 기록이나
-       같은 브라우저 다른 탭의 다른 학생 기록을 내 이름으로 보내지 않게(그 단원은 주인 학생이 다시 로그인할 때까지 보내지 않는다) */
-    if (A0 && mySid(A0) && /^sth-[\w-]{2,24}$/.test(String(unit || ""))) { var uo = String(unit).slice(4), ow0 = ownerOf(uo); if (!ow0) setOwner(uo, mySid(A0)); }
+    if (DEAD) return;
+    var A0 = acc(); if (A0 && SEEN && A0.t !== SEEN) return;   /* 이 탭이 보던 로그인이 아니면(다른 탭에서 바뀜) 아무것도 안 한다 */
+    /* 이 기록의 주인 = 지금 로그인한 학생. 단 주인이 이미 다른 학생이면 바꾸지 않는다 — 저장이 실패해 남은 앞 학생 기록을
+       내 이름으로 보내지 않게(그 단원은 주인 학생이 다시 로그인할 때까지 보내지 않는다) */
+    if (A0 && mySid(A0) && /^sth-[\w-]{2,24}$/.test(String(unit || ""))) { var uo = String(unit).slice(4); STORED[uo] = A0.t; if (!ownerOf(uo)) claim(uo, mySid(A0)); }
     if (!ON || (!URL_ && !MOCK) || !A0) return; clearTimeout(timer); timer = setTimeout(flushAll, Math.max(2500, 15000 - (Date.now() - lastSent))); };
   function diff(a, b, pre, out, t) {   /* 바뀐 항목: [항목, 새 값, 시각] — s.키 / w.키, 객체는 한 단계 더 들어간다(문항별 기록 등) */
     a = a || {}; b = b || {};
@@ -438,8 +469,13 @@
   function flush(keep, u) {
     clearTimeout(timer);
     if (!URL_ && !MOCK) return;
-    var A = acc(); u = u || unitId(); if (!A || !u) return;
-    var ow = ownerOf(u); if (ow && ow !== mySid(A)) return;   /* 다른 학생 기록은 이 로그인으로 보내지 않는다 */
+    if (DEAD) return;
+    var A = acc(); u = u || unitId(); if (!A || !u || (SEEN && A.t !== SEEN)) return;
+    /* 주인이 나인 기록만 보낸다. 주인 표시가 없는 기록은 이 탭이 지금 로그인으로 저장한 단원(STORED)이거나 단원 화면 밖 기록(rv-·STH_SYNC_EXTRA)일 때만
+       먼저 내 것으로 적고, 적은 것이 확인될 때만 보낸다 — 앞 학생이 남긴 주인 없는 기록을 로그인하자마자 내 이름으로 보내지 않게 */
+    var ow = ownerOf(u), mine = STORED[u] === A.t || u !== unitId();
+    if (!ow && mine && localStorage.getItem("sth-" + u) && claim(u, mySid(A))) ow = mySid(A);
+    if (ow !== mySid(A)) return;
     var raw = null; try { raw = localStorage.getItem("sth-" + u); } catch (e) {}
     if (!raw) return;
     var prev = get(localStorage, SYNC + u) || {}; if (prev.raw === raw) return;
@@ -478,7 +514,7 @@
         Object.keys(srv.d.s || {}).forEach(function (k) { if (!(k in s)) { s[k] = srv.d.s[k]; added++; } });
         Object.keys(srv.d.w || {}).forEach(function (k) { if (!(k in w) || !String(w[k] || "").trim()) { if (String(srv.d.w[k] || "").trim()) { w[k] = srv.d.w[k]; added++; } } });
         if (!added) return;
-        try { localStorage.setItem("sth-" + uu, JSON.stringify({ s: s, w: w })); setOwner(uu, mySid(C)); } catch (e) {}
+        try { localStorage.setItem("sth-" + uu, JSON.stringify({ s: s, w: w })); claim(uu, mySid(C)); } catch (e) {}
         if (uu === u) reload = true;
         else { try { window.dispatchEvent(new CustomEvent("sth-pulled", { detail: uu })); } catch (e) {} }
       });
