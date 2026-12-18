@@ -330,6 +330,18 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual(X.win.sthAccount.me(), null);
   });
 
+  await t('[37차] 두 탭 모두 유지 켬: A 저장 직후 B 로그인 → A 는 false, B 공용 로그인은 그대로', async () => {
+    const L = Store();
+    const X = tab(L, {}); const E = tab(L, {}); await tick();
+    const orig = X.L.setItem; let done = false;
+    X.L.setItem = function (k, v) { orig(k, v); if (k === 'sth-acc' && !done) { done = true; vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, true); } };
+    const r = X.win.__setAcc({ t: 'tokA', me: { sid: '2101', name: '학생2101' } }, true);
+    X.L.setItem = orig; await tick(); await tick();
+    assert.strictEqual(r, false);
+    assert.ok(String(L.getItem('sth-acc')).includes('tokB'), 'B 공용 로그인 남음');
+    assert.strictEqual((E.win.sthAccount.me() || {}).sid, '2102');
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();

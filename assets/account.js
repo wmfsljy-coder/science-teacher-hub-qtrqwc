@@ -130,7 +130,8 @@
       if (o) {
         /* 실제로 저장됐는지 다시 읽어 확인한다(저장 공간 부족 등) — 안 됐으면 로그인 실패로 알린다 */
         var st = remember ? localStorage : sessionStorage; put(st, KEY, o);
-        var back = get(st, KEY); if (!back || back.t !== o.t || back.g !== o.g) { put(st, KEY, null); ok = false; }
+        /* 다시 읽은 값이 다른 토큰이면 그사이 다른 탭이 한 정상 로그인이므로 지우지 않는다(내 값일 때만 지움) */
+        var back = get(st, KEY); if (!back || back.t !== o.t || back.g !== o.g) { if (back && back.t === o.t) put(st, KEY, null); ok = false; }
       }
     } else {
       /* 거절: 공용 로그인(다른 탭이 방금 한 정상 로그인일 수 있음)은 건드리지 않고, 이 탭의 탭 전용 로그인만 지운다 */
