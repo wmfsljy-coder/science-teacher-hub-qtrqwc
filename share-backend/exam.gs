@@ -156,8 +156,10 @@ function examImgGet_(id, ver) {
 
 function examPut_(items) {
   if (!Array.isArray(items) || !items.length || items.length > 40) return { ok: false, error: '한 번에 1~40개씩 보내 주세요' };
-  var bad = [];
+  var bad = [], ids = Object.create(null);
   items.forEach(function (it, i) {
+    var iid = it && String(it.id || '');
+    if (iid && ids[iid]) bad.push(iid + ': 같은 id 가 두 번'); else if (iid) ids[iid] = 1;   /* 한 요청 안의 같은 id 는 받지 않는다(앞의 것이 실패하고 뒤의 것이 공개되는 등 결과가 엇갈리지 않게) */
     var units = it ? examUnitList_(it.unit) : [];
     if (!it || !EXAM_ID.test(String(it.id || ''))) bad.push(i + ': id');
     else if (!units.length || units.length > EXAM_MAXUNITS || !units.every(function (u) { return EXAM_UNIT.test(u); })) bad.push(it.id + ': 단원');
@@ -241,7 +243,7 @@ function examDel_(ids) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 200) return { ok: false, error: '지울 id 를 1~200개 보내 주세요' };
   var lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: '잠시 뒤 다시 보내 주세요' };
   try {
-    var sh = examSheet_(), ish = examImgSheet_(), n = 0, unsure = [], missing = [], seen = {};
+    var sh = examSheet_(), ish = examImgSheet_(), n = 0, unsure = [], missing = [], seen = Object.create(null);   /* 'constructor' 같은 id 도 처음 것으로 보게(상속 속성 없는 빈 객체) */
     var flush = function () { if (SpreadsheetApp.flush) SpreadsheetApp.flush(); };
     /* 줄을 지우기 직전에 그 줄이 정말 이 id 인지 다시 본다(아니면 지우지 않음) — 선생님이 시트에서 줄을 지워 번호가 밀려도 다른 문항을 지우지 않게 */
     var drop = function (s, id) {

@@ -401,5 +401,21 @@ t('[20차 A-2] 지운 수는 실제로 있던 문항만, 같은 id 는 한 번�
   const r = E.post({ action: 'examDel', key: E.tk, admin: E.ak, ids: ['k2026-11-es1-07', 'k2026-11-es1-07', 'k2099-11-es1-01'] });
   assert.strictEqual(r.ok, true); assert.strictEqual(r.deleted, 1); assert.deepStrictEqual(r.missing, ['k2099-11-es1-01']);
 });
+t('[21차 A-1] id 가 constructor 같은 이름이어도 지우기가 제대로 된다', () => {
+  const E = setup();
+  assert.strictEqual(E.put([{ ...ITEMS()[0], id: 'constructor' }]).ok, true);
+  const r = E.post({ action: 'examDel', key: E.tk, admin: E.ak, ids: ['constructor'] });
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.deleted, 1);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'constructor' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'constructor' }).ok, false);
+});
+t('[21차 A-2] 한 요청에 같은 id 가 두 번 있으면 아무것도 쓰지 않고 거절한다', () => {
+  const E = setup();
+  const before = JSON.stringify([E.g.examSheet_().rows, E.g.examImgSheet_().rows]);
+  const r = E.put([ITEMS()[0], { ...ITEMS()[0], unit: 'is2-1-1' }]);
+  assert.strictEqual(r.ok, false); assert.ok(r.bad.some((x) => /두 번/.test(x)));
+  assert.strictEqual(JSON.stringify([E.g.examSheet_().rows, E.g.examImgSheet_().rows]), before, '시트 그대로');
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

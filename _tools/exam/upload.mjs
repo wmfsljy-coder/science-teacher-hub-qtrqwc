@@ -25,6 +25,8 @@ const ID = /^[a-z0-9][a-z0-9-]{2,39}$/, UNIT = /^[a-z]{2,5}[0-9]?-[0-9]{1,2}(-[0
 const man = JSON.parse(fs.readFileSync(path.join(DIR, "manifest.json"), "utf8"));
 const items = man.filter((m) => m && ID.test(String(m.id || "")) && (UNIT.test(String(m.unit || "")) || UNIT.test(String(m.alt || ""))));
 console.log(`manifest ${man.length}개 중 단원이 붙은 문항 ${items.length}개`);
+{ const seenId = new Set(), dup = new Set(); for (const m of man) { const k = String((m && m.id) || ""); if (seenId.has(k)) dup.add(k); seenId.add(k); }
+  if (dup.size) { console.error("manifest 에 같은 id 가 여러 번 있습니다:", [...dup].join(", ")); process.exit(1); } }
 
 const official = (s) => { try { const x = new URL(String(s || "")); return x.protocol === "https:" && !x.username && !x.password && /^(www\.)?(suneung\.re\.kr|kice\.re\.kr|ebsi\.co\.kr|(sen|goe|ice|pen|dge|gen|dje|use|sje|kwe|cbe|cne|jbe|jne|gbe|gne|jje)\.go\.kr)$/.test(x.hostname); } catch { return false; } };
 /* ---- 공개 색인: 출처·번호·핵심(우리가 쓴 말)·공식 주소만. 그림·정답·발문은 넣지 않는다 ---- */
