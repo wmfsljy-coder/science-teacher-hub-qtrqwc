@@ -23,7 +23,16 @@ if (!DIR) { console.error("--dir <비공개 폴더> 가 필요합니다"); proce
 
 const ID = /^[a-z0-9][a-z0-9-]{2,39}$/, UNIT = /^[a-z]{2,5}[0-9]?-[0-9]{1,2}(-[0-9]{1,2})?$/;
 const man = JSON.parse(fs.readFileSync(path.join(DIR, "manifest.json"), "utf8"));
-const items = man.filter((m) => m && ID.test(String(m.id || "")) && (UNIT.test(String(m.unit || "")) || UNIT.test(String(m.alt || ""))));
+if (!Array.isArray(man)) { console.error("manifest.json 은 배열이어야 합니다"); process.exit(1); }
+/* id·단원은 서버의 열람 범위를 정하므로 자료형부터 검사한다(배열·객체를 String() 으로 바꿔 통과시키지 않게) — 비어 있지 않은 문자열이 아닌 값이 있으면 멈춘다 */
+{ const wrong = [];
+  man.forEach((m, i) => {
+    if (!m || typeof m !== "object" || Array.isArray(m)) { wrong.push(`${i}번째: 항목이 객체가 아님`); return; }
+    for (const k of ["id", "unit", "alt"]) { const v = m[k]; if (v != null && v !== "" && typeof v !== "string") wrong.push(`${m.id || i}: ${k} 가 문자열이 아님(${Array.isArray(v) ? "배열" : typeof v})`); }
+  });
+  if (wrong.length) { console.error("manifest 에 잘못된 값이 있어 멈춥니다(아무것도 쓰거나 보내지 않음):\n  " + wrong.slice(0, 20).join("\n  ")); process.exit(1); } }
+const unitsOf = (m) => [m.unit, m.alt].filter((x) => typeof x === "string" && UNIT.test(x));   /* 색인과 업로드가 같은 단원 목록을 쓴다 */
+const items = man.filter((m) => typeof m.id === "string" && ID.test(m.id) && unitsOf(m).length);
 console.log(`manifest ${man.length}개 중 단원이 붙은 문항 ${items.length}개`);
 { const seenId = new Set(), dup = new Set(); for (const m of man) { const k = String((m && m.id) || ""); if (seenId.has(k)) dup.add(k); seenId.add(k); }
   if (dup.size) { console.error("manifest 에 같은 id 가 여러 번 있습니다:", [...dup].join(", ")); process.exit(1); } }
@@ -60,7 +69,7 @@ const txt = (m, k, max) => {
   if (max && v.length > max) bad.push(`${m.id}: ${k} ${v.length}자(${max}자까지)`);
   return v;
 };
-const pub = [];
+const pub = [], CHECKED = new Map();   /* 검사를 마친 값 — 업로드 요청도 이것을 쓴다 */
 for (const m of items) {
   const sec = m.sec == null || m.sec === "" ? "" : (typeof m.sec === "string" || typeof m.sec === "number") && /^\d{1,2}$/.test(String(m.sec)) ? String(m.sec) : (bad.push(`${m.id}: 소단원(sec) 형식`), "");
   const no = m.no == null || m.no === "" ? 0 : (typeof m.no === "string" || typeof m.no === "number") && /^\d{1,2}$/.test(String(m.no)) ? Number(m.no) : (bad.push(`${m.id}: 번호(no) 형식`), 0);
@@ -68,7 +77,8 @@ for (const m of items) {
   const topic = txt(m, "topic", 0).slice(0, 40);   /* 검사는 원본 전체로, 자르기는 그 뒤 */
   const su = txt(m, "srcUrl", 300);
   const url = su && official(su) ? su : "";
-  for (const u of [m.unit, m.alt].filter((x) => typeof x === "string" && UNIT.test(x))) pub.push({ unit: u, sec, src, no, topic, url });
+  CHECKED.set(m.id, { sec, src, no });
+  for (const u of unitsOf(m)) pub.push({ unit: u, sec, src, no, topic, url });
 }
 pub.sort((a, b) => (a.unit + a.sec + a.src).localeCompare(b.unit + b.sec + b.src) || a.no - b.no);
 if (bad.length) { console.error("공개 색인에 넣을 수 없는 값이 있어 멈춥니다(아무것도 쓰지 않음):\n  " + bad.slice(0, 20).join("\n  ")); process.exit(1); }
@@ -92,8 +102,9 @@ if (!DRY && (!URL_ || !KEY || !ADMIN)) { console.error("공유 주소 또는 열
 
 const body = (m) => {
   const data = FILES.get(m.id);   /* 위에서 검사한 내용 그대로 */
-  return { id: m.id, unit: [m.unit, m.alt].filter((x) => UNIT.test(String(x || ""))).join(" "), sec: m.sec || "", src: `${m.exam} ${m.subject}`.trim(),
-    no: m.no, ans: m.ans == null ? null : String(m.ans), pts: m.pts || null, topic: m.topic || "", w: m.w || 0, h: m.h || 0,
+  const c = CHECKED.get(m.id);
+  return { id: m.id, unit: unitsOf(m).join(" "), sec: c.sec, src: c.src,
+    no: c.no, ans: m.ans == null ? null : String(m.ans), pts: m.pts || null, topic: m.topic || "", w: m.w || 0, h: m.h || 0,
     /* 해설(공식 정답 및 해설을 그대로 옮긴 것) — 로그인한 수업 반 학생이 '정답·해설 보기'를 누를 때만 보인다 */
     aim: String(m.aim || ""), expl: String(m.expl || ""), explSrc: String(m.explSrc || ""),
     explUrl: /^https:\/\//.test(String(m.explUrl || "")) ? String(m.explUrl) : "", data };
