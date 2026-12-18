@@ -236,13 +236,37 @@ function examDel_(ids) {
   if (!Array.isArray(ids) || !ids.length || ids.length > 200) return { ok: false, error: '지울 id 를 1~200개 보내 주세요' };
   var lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: '잠시 뒤 다시 보내 주세요' };
   try {
-    var n = 0;
+    var sh = examSheet_(), ish = examImgSheet_(), n = 0, unsure = [];
+    var flush = function () { if (SpreadsheetApp.flush) SpreadsheetApp.flush(); };
+    /* 줄을 지우기 직전에 그 줄이 정말 이 id 인지 다시 본다(아니면 지우지 않음) — 선생님이 시트에서 줄을 지워 번호가 밀려도 다른 문항을 지우지 않게 */
+    var drop = function (s, id) {
+      for (var k = 0; k < 2; k++) {
+        var h = examRow_(s, id, 1); if (!h) return true;
+        if (String(s.getRange(h.row, 1).getValue()) === id) { s.deleteRow(h.row); }
+      }
+      return !examRow_(s, id, 1);
+    };
     ids.forEach(function (id) {
       id = String(id || ''); if (!EXAM_ID.test(id)) return;
-      /* '기출' 줄부터 지운다 — 그 뒤로는 권한 확인에서 막히므로 그림 줄이 잠깐 남아도 나가지 않는다 */
-      [examSheet_(), examImgSheet_()].forEach(function (sh) { var h = examRow_(sh, id, 1); if (h) { sh.deleteRow(h.row); n++; } });
+      try {
+        /* 1) 먼저 판(M)을 비워 학생에게 안 나가게 하고(줄 번호가 밀렸으면 다시 찾아서), 비었는지 다시 읽어 확인한다 */
+        for (var k = 0; k < 2; k++) {
+          var h = examRow_(sh, id, 1); if (!h) break;
+          if (String(sh.getRange(h.row, 1).getValue()) === id) sh.getRange(h.row, 13).setValue('');
+          flush();
+        }
+        var left = examRow_(sh, id, EXAM_COLS);
+        if (left && examItem_(left.v).ver) throw new Error('판을 비우지 못함');
+        /* 2) 그다음 줄을 지운다('기출' 먼저, 그다음 그림) */
+        var ok1 = drop(sh, id), ok2 = drop(ish, id); flush();
+        if (!ok1 || !ok2) throw new Error('줄이 남음');
+        n++;
+      } catch (e) {
+        /* 판이 비어 있으면 학생에게는 안 나간다 — 그래도 지우지 못했으니 알린다 */
+        unsure.push(id);
+      }
     });
-    SpreadsheetApp.flush && SpreadsheetApp.flush();
+    if (unsure.length) return { ok: false, deleted: n, unsure: unsure, error: '일부 문항을 다 지우지 못했습니다: ' + unsure.join(', ') };
     return { ok: true, deleted: n };
   } finally { lk.releaseLock(); }
 }

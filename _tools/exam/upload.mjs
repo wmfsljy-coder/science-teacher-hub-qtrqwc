@@ -19,7 +19,7 @@ const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : nu
 const DIR = opt("--dir");
 const INDEX_ONLY = args.includes("--index-only"), DRY = args.includes("--dry");
 if (!DIR) { console.error("--dir <비공개 폴더> 가 필요합니다"); process.exit(1); }
-{ const rel = path.relative(fs.realpathSync(HUB), fs.realpathSync(path.resolve(DIR))); if (!rel || (!rel.startsWith("..") && !path.isAbsolute(rel))) { console.error("비공개 폴더가 저장소 안에 있으면 안 됩니다"); process.exit(1); } }
+{ const rel = path.relative(fs.realpathSync(HUB), fs.realpathSync(path.resolve(DIR))); if (!rel || (rel !== ".." && !rel.startsWith(".." + path.sep) && !path.isAbsolute(rel))) { console.error("비공개 폴더가 저장소 안에 있으면 안 됩니다"); process.exit(1); } }
 
 const ID = /^[a-z0-9][a-z0-9-]{2,39}$/, UNIT = /^[a-z]{2,5}[0-9]?-[0-9]{1,2}(-[0-9]{1,2})?$/;
 const man = JSON.parse(fs.readFileSync(path.join(DIR, "manifest.json"), "utf8"));

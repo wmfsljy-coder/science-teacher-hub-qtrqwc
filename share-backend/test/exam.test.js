@@ -104,7 +104,8 @@ t('지우기는 관리 열쇠가 있어야 하고, 지우면 그림도 함께 �
   const E = setup(); E.put(ITEMS());
   assert.strictEqual(E.post({ action: 'examDel', key: E.tk, ids: ['k2026-11-es1-07'] }).ok, false);
   const r = E.post({ action: 'examDel', key: E.tk, admin: E.ak, ids: ['k2026-11-es1-07'] });
-  assert.strictEqual(r.ok, true); assert.strictEqual(r.deleted, 2);
+  assert.strictEqual(r.ok, true); assert.strictEqual(r.deleted, 1, '지운 문항 수');
+  assert.strictEqual(E.g.examImgSheet_().getDataRange().getValues().filter((x) => x[0] === 'k2026-11-es1-07').length, 0, '그림 줄도 없어짐');
   assert.strictEqual(E.post({ action: 'examImg', key: E.tk, id: 'k2026-11-es1-07' }).ok, false);
 });
 t('로그아웃하면 그 토큰으로는 더 못 받는다', () => {
@@ -364,6 +365,28 @@ t('[18차 A-2] 판을 적은 직후 flush 가 실패해도 판을 되돌려 학�
   const t1 = E.login('20101', '차카타');
   assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false);
   assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('[19차 A-1] 지우는 도중 앞 줄이 지워져 번호가 밀려도 다른 문항을 지우지 않고, 지울 문항은 학생에게 더 나가지 않는다', () => {
+  const E = setup();
+  E.put([ITEMS()[2], ITEMS()[0], { ...ITEMS()[1], unit: 'eshs-2-1' }]);              // A(통합)·B(지구 07)·C(지구 03)
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, true, 'B 그림 캐시');
+  const sh = E.g.examSheet_(); const od = sh.deleteRow.bind(sh); let hit = false;
+  const orig = sh.getRange.bind(sh);
+  sh.getRange = function (r, c, nr, nc) {   // B 줄을 찾은(examRow_) 직후 앞(A) 줄이 지워짐
+    const rg = orig(r, c, nr, nc);
+    if (!hit && c === 1 && (nr || 1) === 1 && (nc || 1) === 1) { const gv = rg.getValues.bind(rg); rg.getValues = () => { const v = gv(); if (v[0][0] === 'k2026-11-es1-07') { hit = true; od(2); } return v; }; }
+    return rg;
+  };
+  const res = E.post({ action: 'examDel', key: E.tk, admin: E.ak, ids: ['k2026-11-es1-07'] });
+  sh.getRange = orig;
+  assert.ok(hit);
+  const ids = sh.getDataRange().getValues().map((x) => x[0]);
+  assert.ok(ids.includes('k2026-11-es1-03'), 'C 는 남음');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, 'B 그림 안 나감');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false, 'B 정답 안 나감');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-03' }).ok, true, 'C 는 그대로 나감');
+  assert.ok(res.ok === true || (res.unsure || []).includes('k2026-11-es1-07'));
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
