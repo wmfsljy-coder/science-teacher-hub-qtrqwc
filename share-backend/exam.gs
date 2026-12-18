@@ -54,7 +54,7 @@ function examUnits_(r) { return String(r[1] || '').split(/[\s,]+/).filter(functi
 function examItem_(r) {
   return { id: String(r[0]), units: examUnits_(r), sec: cut_(r[2], 4), src: cut_(r[3], 80), no: +r[4] || 0,
     ans: r[5] === '' || r[5] == null ? null : cut_(r[5], 10), pts: +r[6] || null, topic: cut_(r[7], 40), w: +r[8] || 0, h: +r[9] || 0,
-    hidden: r[10] != null && String(r[10]).trim() !== '', ver: String(r[12] || ''),
+    hidden: r[10] != null && r[10] !== '', ver: examVer_(r),
     aim: cut_(r[13], 200), expl: examText_(r[14], EXAM_EXPL), explSrc: cut_(r[15], 100), explUrl: cut_(r[16], 300) };
 }
 /** 해설 글 — 문단(줄바꿈)은 남기고 줄 안의 겹친 공백만 줄인다 */
@@ -67,6 +67,18 @@ function examUnitList_(s) {
   var out = [];
   String(s || '').split(/[\s,]+/).forEach(function (u) { if (u && out.indexOf(u) < 0) out.push(u); });
   return out;
+}
+/** 봉인 — 누가 무엇을 받는지 정하는 칸(id·단원·정답·출제 의도·해설·해설 출처·주소)을 묶은 확인 값 — 출처·주제 같은 칸은 손으로 고쳐도 그대로 보인다. 마지막에 판(M)에 '판:봉인' 으로 적고, 읽을 때마다 다시 계산해 맞을 때만 판으로 인정한다.
+    그래서 넣는 도중 줄이 밀려 다른 문항 칸이 섞이거나, 글 칸만 바뀌고 멈춘 줄은 판이 없는 것으로 보고 학생에게 아무것도 주지 않는다 */
+function examSeal_(r) {
+  var s = [0, 1, 5, 13, 14, 15, 16].map(function (i) { return String(r[i] == null ? '' : r[i]); }).join('\u0001');
+  var h1 = 0x811c9dc5, h2 = 0x2f6b1d3a;
+  for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; h2 = ((h2 << 13) | (h2 >>> 19)) >>> 0; }
+  return ('0000000' + h1.toString(16)).slice(-8) + ('0000000' + h2.toString(16)).slice(-8);
+}
+function examVer_(r) {
+  var m = String(r[12] == null ? '' : r[12]), k = m.indexOf(':');
+  return k > 0 && m.slice(k + 1) === examSeal_(r) ? m.slice(0, k) : '';
 }
 /** r 줄이 아직 그 id 인지 보고, 아니면(그사이 줄이 밀림) 다시 찾는다. 없으면 0 */
 function examAt_(sh, id, r) {
@@ -156,7 +168,7 @@ function examPut_(items) {
   if (bad.length) return { ok: false, error: '형식이 맞지 않습니다(그림은 꼭 함께 보내야 합니다)', bad: bad };
   var lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: '잠시 뒤 다시 보내 주세요' };
   try {
-    var sh = examSheet_(), ish = examImgSheet_(), now = new Date(), put = 0, failed = [];
+    var sh = examSheet_(), ish = examImgSheet_(), now = new Date(), put = 0, failed = [], unsure = [];
     var flush = function () { if (SpreadsheetApp.flush) SpreadsheetApp.flush(); };
     items.forEach(function (it) {
       var id = String(it.id), units = examUnitList_(it.unit).join(' ');
@@ -183,14 +195,30 @@ function examPut_(items) {
           sh.getRange(r, 12, 1, EXAM_COLS - 11).setValues([row.slice(11)]);
         } else sh.appendRow(row);
         flush();
+        /* 그림 줄이 정말 새 판·같은 내용으로 남아 있는지(캐시 없이) 다시 읽어 본다 */
+        var iv = (examRow_(ish, id, EXAMIMG_COLS) || {}).v;
+        if (!iv || String(iv[1]) !== ver || +iv[2] !== parts.length || iv.slice(3, 3 + parts.length).join('') !== parts.join('')) throw new Error('그림 줄 확인 실패');
+        /* 시트에 실제로 들어간 줄이 넣으려던 것과 같은지 본 뒤 그 줄로 봉인을 만든다 */
         r = examAt_(sh, id, r); if (!r) throw new Error('줄이 없어짐');
-        sh.getRange(r, 13).setValue(ver);
-        if (String(sh.getRange(r, 1).getValue()) !== id || String(sh.getRange(r, 13).getValue()) !== ver) throw new Error('판 확인 실패');
+        var want = row.map(function (x) { return typeof x === 'string' && x.charAt(0) === "'" ? x.slice(1) : x; });
+        var got = sh.getRange(r, 1, 1, EXAM_COLS).getValues()[0];
+        if (String(got[0]) !== id || examSeal_(got) !== examSeal_(want)) throw new Error('글 칸 확인 실패');
+        var sealed = ver + ':' + examSeal_(got);
+        sh.getRange(r, 13).setValue(sealed); flush();
+        try {
+          var chk = sh.getRange(r, 1, 1, EXAM_COLS).getValues()[0];
+          if (String(chk[0]) !== id || examVer_(chk) !== ver) throw new Error('판 확인 실패');
+        } catch (e2) {
+          /* 확인하지 못하면 적은 판을 되돌린다(그 id 줄이고 방금 적은 값일 때만). 되돌리기도 못 하면 '확인 필요'로 알린다 */
+          try { var rb = examAt_(sh, id, r); if (rb && String(sh.getRange(rb, 13).getValue()) === sealed) sh.getRange(rb, 13).setValue(''); }
+          catch (e3) { unsure.push(id); }
+          throw e2;
+        }
         put++;
-      } catch (e) { failed.push(id); }   /* 판이 빈 채로 남으므로 학생에게는 나가지 않는다 — 다시 넣으면 된다 */
+      } catch (e) { failed.push(id); }   /* 판이 빈(또는 봉인이 안 맞는) 채로 남으므로 학생에게는 나가지 않는다 — 다시 넣으면 된다 */
     });
     flush();
-    if (failed.length) return { ok: false, put: put, failed: failed, error: '일부 문항을 쓰지 못했습니다(그 문항은 학생에게 보이지 않습니다). 다시 넣어 주세요' };
+    if (failed.length) return { ok: false, put: put, failed: failed, unsure: unsure, error: '일부 문항을 쓰지 못했습니다(그 문항은 학생에게 보이지 않습니다). 다시 넣어 주세요' + (unsure.length ? ' — 확인 필요: ' + unsure.join(', ') : '') };
     return { ok: true, put: put };
   } finally { lk.releaseLock(); }
 }

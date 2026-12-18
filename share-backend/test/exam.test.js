@@ -264,5 +264,69 @@ t('[16차 A-2] 넣는 도중 줄이 없어지면 성공으로 세지 않고 못 
   const t3 = E.login('10301', '가나다');
   assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'is2-1-1' }).items.length, 1, '다른 문항은 그대로');
 });
+t('[17차 A-1] 확인 직후 줄이 밀려 아래 문항 줄에 덮어써도, 봉인이 안 맞아 어느 학생에게도 그 줄의 정답·해설을 주지 않는다', () => {
+  const E = setup();
+  E.put([ITEMS()[0], { ...ITEMS()[2], expl: '통합과학 해설' }]);
+  const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let hit = false;
+  sh.getRange = function (r, c, nr, nc) {
+    const rg = orig(r, c, nr, nc);
+    if (!hit && c === 1 && nc === 10) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { hit = true; sh.deleteRow(r); return sv(vs); }; }   // 쓰기 직전에 줄 삭제
+    if (hit && c === 12 && nc > 1) rg.setValues = () => { throw new Error('쓰기 실패'); };
+    return rg;
+  };
+  const res = E.put([ITEMS()[0]]);
+  sh.getRange = orig;
+  assert.ok(hit); assert.strictEqual(res.ok, false);
+  const t1 = E.login('20101', '차카타'), t3 = E.login('10301', '가나다');
+  for (const tk of [t1, t3]) for (const id of ['k2026-11-es1-07', 'g2025-09-is-12']) {
+    const r = E.post({ action: 'examAns', t: tk, id });
+    assert.ok(!r.ok || !/통합과학 해설/.test(r.expl || ''), '섞인 줄의 해설을 주지 않음 ' + id);
+  }
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('[17차 A-2] 그림 줄이 넣은 직후 없어지면 성공으로 세지 않고 학생에게 정답도 주지 않는다', () => {
+  const E = setup();
+  const ish = E.g.examImgSheet_(); const oa = ish.appendRow.bind(ish);
+  ish.appendRow = (v) => { oa(v); ish.deleteRow(ish.getLastRow()); return ish; };
+  const res = E.put([ITEMS()[0]]);
+  ish.appendRow = oa;
+  assert.strictEqual(res.ok, false); assert.strictEqual(res.put, 0);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('[17차 A-3] 판을 적은 뒤 확인에서 실패하면 판을 되돌려 학생에게 주지 않는다', () => {
+  const E = setup();
+  const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let sealed = false, thrown = false;
+  sh.getRange = function (r, c, nr, nc) {
+    const rg = orig(r, c, nr, nc);
+    if (c === 13 && (nc || 1) === 1) { const sv = rg.setValue.bind(rg); rg.setValue = (v) => { if (String(v).includes(':')) sealed = true; return sv(v); }; }
+    if (sealed && !thrown && c === 1 && nc > 10) { thrown = true; rg.getValues = () => { throw new Error('읽기 실패'); }; }
+    return rg;
+  };
+  const res = E.put([ITEMS()[0]]);
+  sh.getRange = orig;
+  assert.ok(thrown); assert.strictEqual(res.ok, false);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false);
+});
+t('[17차 A-4] 숨김 칸에 공백·탭만 있어도 숨김으로 본다', () => {
+  for (const val of [' ', '\t']) {
+    const E = setup(); E.put([ITEMS()[0]]);
+    const sh = E.g.examSheet_(); const r = sh.getDataRange().getValues().findIndex((x) => x[0] === 'k2026-11-es1-07');
+    sh.rows[r][10] = val;
+    const t1 = E.login('20101', '차카타');
+    assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false, JSON.stringify(val));
+  }
+});
+t('봉인: 시트에서 글 칸을 손으로 고치면 다시 넣을 때까지 학생에게 주지 않는다(선생님 열쇠로는 보임)', () => {
+  const E = setup(); E.put([ITEMS()[0]]);
+  const t1 = E.login('20101', '차카타');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, true);
+  const sh = E.g.examSheet_(); const r = sh.getDataRange().getValues().findIndex((x) => x[0] === 'k2026-11-es1-07');
+  sh.rows[r][1] = 'is2-1-1';
+  assert.strictEqual(E.post({ action: 'examAns', t: E.login('10301', '가나다'), id: 'k2026-11-es1-07' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examAns', key: E.tk, id: 'k2026-11-es1-07' }).ok, true);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
