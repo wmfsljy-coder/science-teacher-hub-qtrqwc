@@ -98,6 +98,12 @@
        (이 탭이 알림을 놓쳤거나 늦게 받아도) 이 탭 로그인은 끝난 것으로 본다. 앞 학생으로 저절로 돌아가지 않게 */
     var s = get(sessionStorage, KEY); if (!s) return null;
     var g = ""; try { g = localStorage.getItem(GEN) || ""; } catch (e) {}
+    if (!s.g && s.t) {
+      /* 옛 형식(아직 새 account.js 로 바뀌지 않은 단원 사본이 만든, g 없는 탭 전용 로그인): 지우지 않고 처음 읽을 때 지금 표시와 묶어 넘겨받는다.
+         표시가 없으면 새로 만들고, 다시 읽어 확인되면 g 를 넣어 저장한다. 그 뒤로는 새 형식과 똑같이 로그인이 바뀌면 끝난다 */
+      try { if (!g) { localStorage.setItem(GEN, Math.random().toString(36).slice(2) + Date.now().toString(36)); g = localStorage.getItem(GEN) || ""; } } catch (e) {}
+      if (g) { var c = {}; for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) c[k] = s[k]; c.g = g; put(sessionStorage, KEY, c); var b = get(sessionStorage, KEY); if (b && b.t === c.t && b.g === g) return b; }
+    }
     if (!s.g || s.g !== g) { try { sessionStorage.removeItem(KEY); } catch (e) {} return null; }
     return s;
   }

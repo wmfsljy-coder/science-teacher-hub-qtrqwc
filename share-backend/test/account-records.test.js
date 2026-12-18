@@ -354,6 +354,17 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual(L.getItem('sth-acc'), null, '새로 고침 뒤에도 로그인 없음');
   });
 
+  await t('[40차] 옛 단원 사본이 만든 g 없는 탭 전용 로그인은 넘겨받아 유지, 그 뒤 다른 탭 로그인으로는 끝남', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    X.ctx.sessionStorage.setItem('sth-acc', acc('2101', 'tokOld'));   // 옛 형식 {t, me, at}
+    assert.strictEqual((X.win.sthAccount.me() || {}).sid, '2101', '옛 형식 로그인 유지');
+    assert.ok(JSON.parse(X.ctx.sessionStorage.getItem('sth-acc')).g, '표시와 묶임');
+    const E = tab(L, {}); await tick();
+    vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, false); vmSet(E, null); await tick();
+    assert.strictEqual(X.win.sthAccount.me(), null, '다른 탭 로그인·로그아웃 뒤 끝');
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
