@@ -71,7 +71,7 @@ for (let i = 0; i < items.length; ) {
   if (DRY) { console.log(`  (dry) ${batch.length}개 ${Math.round(size / 1024)}KB`); continue; }
   const r = await fetch(URL_, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "examPut", key: KEY, admin: ADMIN, items: batch }), redirect: "follow" });
   const j = await r.json().catch(() => ({ ok: false, error: "답을 읽지 못함 " + r.status }));
-  if (!j.ok) { console.error("  ✗", j.error, j.bad || ""); process.exit(1); }
+  if (!j.ok) { console.error("  ✗", j.error, j.bad || "", j.failed ? "못 쓴 문항: " + j.failed.join(", ") : ""); process.exit(1); }
   sent += j.put; console.log(`  ✓ ${sent}/${items.length}`);
 }
 console.log(`끝: ${sent}개 넣음, 그림 ${Math.round(bytes / 1024)}KB`);

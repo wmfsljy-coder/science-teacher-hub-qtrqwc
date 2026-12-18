@@ -68,6 +68,11 @@ function examUnitList_(s) {
   String(s || '').split(/[\s,]+/).forEach(function (u) { if (u && out.indexOf(u) < 0) out.push(u); });
   return out;
 }
+/** r 줄이 아직 그 id 인지 보고, 아니면(그사이 줄이 밀림) 다시 찾는다. 없으면 0 */
+function examAt_(sh, id, r) {
+  if (r && String(sh.getRange(r, 1).getValue()) === id) return r;
+  return (examRow_(sh, id, 1) || {}).row || 0;
+}
 /** id 줄을 찾아 읽고, 읽은 줄의 id 가 정말 그 id 인지 다시 본다(그사이 다른 줄이 지워져 줄이 밀렸으면 한 번 더 찾는다). */
 function examRow_(sh, id, ncol) {
   for (var k = 0; k < 2; k++) {
@@ -95,7 +100,7 @@ function exam_(d) {
     if (!who.teacher && !examCan_(who, unit)) return { ok: false, error: EXAM_DENY };
     var sh = examSheet_(), n = sh.getLastRow(), rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, EXAM_COLS).getValues();
     var items = rows.map(examItem_).filter(function (it) {
-      return EXAM_ID.test(it.id) && it.units.indexOf(unit) >= 0 && (who.teacher || !it.hidden);
+      return EXAM_ID.test(it.id) && it.units.indexOf(unit) >= 0 && (who.teacher || (!it.hidden && !!it.ver));   /* 판이 빈 문항 = 넣는 중·넣다 멈춤 */
     }).map(function (it) {
       /* 정답·해설은 목록에 싣지 않는다 — 학생이 누를 때 examAns 가 권한(숨김 포함)을 다시 보고 준다 */
       var o = { id: it.id, sec: it.sec, src: it.src, no: it.no, pts: it.pts, topic: it.topic, w: it.w, h: it.h };
@@ -114,7 +119,7 @@ function exam_(d) {
   if (!hit) return { ok: false, error: '문항이 없습니다' };
   var it = examItem_(hit.v);
   if (!who.teacher) {
-    if (it.hidden) return { ok: false, error: '문항이 없습니다' };
+    if (it.hidden || !it.ver) return { ok: false, error: '문항이 없습니다' };   /* 판이 비어 있으면(넣는 중·넣다 멈춤) 그림·정답·해설 모두 주지 않는다 */
     if (!it.units.some(function (u) { return examCan_(who, u); })) return { ok: false, error: EXAM_DENY };
   }
   if (a === 'examAns') {
@@ -151,32 +156,41 @@ function examPut_(items) {
   if (bad.length) return { ok: false, error: '형식이 맞지 않습니다(그림은 꼭 함께 보내야 합니다)', bad: bad };
   var lk = LockService.getScriptLock(); if (!lk.tryLock(20000)) return { ok: false, error: '잠시 뒤 다시 보내 주세요' };
   try {
-    var sh = examSheet_(), ish = examImgSheet_(), now = new Date(), put = 0;
+    var sh = examSheet_(), ish = examImgSheet_(), now = new Date(), put = 0, failed = [];
+    var flush = function () { if (SpreadsheetApp.flush) SpreadsheetApp.flush(); };
     items.forEach(function (it) {
       var id = String(it.id), units = examUnitList_(it.unit).join(' ');
       var ver = 'v' + now.getTime().toString(36) + Utilities.getUuid().replace(/-/g, '').slice(0, 6);
-      /* 1) 그림 줄을 새 판으로 먼저 쓰고 2) 그다음 '기출' 줄의 판을 바꾼다 — 그 사이에는 판이 달라 아무것도 보내지 않는다 */
-      var s = String(it.data), parts = [];
-      for (var i = 0; i < s.length; i += EXAM_CHUNK) parts.push('x' + s.slice(i, i + EXAM_CHUNK));
-      var irow = [id, ver, parts.length].concat(parts); while (irow.length < EXAMIMG_COLS) irow.push('');
-      var ih = examRow_(ish, id, 1);
-      if (ih) ish.getRange(ih.row, 1, 1, EXAMIMG_COLS).setValues([irow]); else ish.appendRow(irow);
-      /* 글 칸은 모두 글자로(앞에 ' ) — 출처·핵심이 = + - @ 로 시작해도 수식이 되지 않게 */
-      var row = [id, units, "'" + cut_(it.sec, 4), "'" + cut_(it.src, 80), +it.no || '', it.ans == null ? '' : "'" + cut_(it.ans, 10),
-        +it.pts || '', "'" + cut_(it.topic, 40), +it.w || '', +it.h || '', '', now, ver,
-        "'" + cut_(it.aim, 200), "'" + examText_(it.expl, EXAM_EXPL), "'" + cut_(it.explSrc, 100), "'" + cut_(it.explUrl, 300)];
-      var mh = examRow_(sh, id, 1);
-      if (mh) {
-        /* 숨김(K열)은 다시 쓰지 않는다 — 선생님이 시트에서 그사이 숨김을 바꿔도 덮어쓰지 않고, 시트에 있던 값이 수식으로 바뀌지도 않게.
-           A~J 를 쓰고, 줄이 밀리지 않았는지 다시 본 뒤 L~Q(판 포함)를 쓴다. 판은 마지막에 바뀌므로 그 사이에는 그림이 나가지 않는다 */
-        sh.getRange(mh.row, 1, 1, 10).setValues([row.slice(0, 10)]);
-        var r2 = String(sh.getRange(mh.row, 1).getValue()) === id ? mh.row : ((examRow_(sh, id, 1) || {}).row || 0);
-        if (r2) sh.getRange(r2, 12, 1, EXAM_COLS - 11).setValues([row.slice(11)]);
-      }
-      else sh.appendRow(row);
-      put++;
+      try {
+        /* 순서 — 중간에 멈춰도 학생에게 옛 것·섞인 것이 나가지 않게:
+           1) 이미 있는 문항이면 '기출' 줄의 판(M)부터 비운다(판이 빈 문항은 목록·그림·정답 모두 안 나감)
+           2) 그림 줄을 새 판으로 3) 글 칸(A~J, L~Q — 판은 빈칸, 숨김 K 는 쓰지 않음) 4) 마지막에 판을 새 것으로 */
+        var r = (examRow_(sh, id, 1) || {}).row || 0;
+        if (r) { sh.getRange(r, 13).setValue(''); flush(); }
+        var s = String(it.data), parts = [];
+        for (var i = 0; i < s.length; i += EXAM_CHUNK) parts.push('x' + s.slice(i, i + EXAM_CHUNK));
+        var irow = [id, ver, parts.length].concat(parts); while (irow.length < EXAMIMG_COLS) irow.push('');
+        var ih = examRow_(ish, id, 1);
+        if (ih) ish.getRange(ih.row, 1, 1, EXAMIMG_COLS).setValues([irow]); else ish.appendRow(irow);
+        /* 글 칸은 모두 글자로(앞에 ' ) — 출처·핵심이 = + - @ 로 시작해도 수식이 되지 않게 */
+        var row = [id, units, "'" + cut_(it.sec, 4), "'" + cut_(it.src, 80), +it.no || '', it.ans == null ? '' : "'" + cut_(it.ans, 10),
+          +it.pts || '', "'" + cut_(it.topic, 40), +it.w || '', +it.h || '', '', now, '',
+          "'" + cut_(it.aim, 200), "'" + examText_(it.expl, EXAM_EXPL), "'" + cut_(it.explSrc, 100), "'" + cut_(it.explUrl, 300)];
+        if (r) {
+          r = examAt_(sh, id, r); if (!r) throw new Error('줄이 없어짐');
+          sh.getRange(r, 1, 1, 10).setValues([row.slice(0, 10)]);
+          r = examAt_(sh, id, r); if (!r) throw new Error('줄이 없어짐');
+          sh.getRange(r, 12, 1, EXAM_COLS - 11).setValues([row.slice(11)]);
+        } else sh.appendRow(row);
+        flush();
+        r = examAt_(sh, id, r); if (!r) throw new Error('줄이 없어짐');
+        sh.getRange(r, 13).setValue(ver);
+        if (String(sh.getRange(r, 1).getValue()) !== id || String(sh.getRange(r, 13).getValue()) !== ver) throw new Error('판 확인 실패');
+        put++;
+      } catch (e) { failed.push(id); }   /* 판이 빈 채로 남으므로 학생에게는 나가지 않는다 — 다시 넣으면 된다 */
     });
-    SpreadsheetApp.flush && SpreadsheetApp.flush();
+    flush();
+    if (failed.length) return { ok: false, put: put, failed: failed, error: '일부 문항을 쓰지 못했습니다(그 문항은 학생에게 보이지 않습니다). 다시 넣어 주세요' };
     return { ok: true, put: put };
   } finally { lk.releaseLock(); }
 }

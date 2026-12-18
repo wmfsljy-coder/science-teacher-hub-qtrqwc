@@ -230,5 +230,39 @@ t('[15차 A-2] 숨김 칸의 수식 모양 글자는 다시 넣어도 다시 쓰
   assert.strictEqual(E.g.__ss.formulas.length, before);
   assert.strictEqual(sh.rows[r][10], '=1+1');
 });
+t('[16차 A-1] 다른 과목으로 다시 넣다가 중간에 멈춰도 새 과목 학생에게 옛 그림(캐시 포함)·해설을 주지 않는다', () => {
+  const E = setup();
+  E.put([{ ...ITEMS()[0], expl: '옛 지구과학 해설' }]);
+  const t1 = E.login('20101', '차카타'), t3 = E.login('10301', '가나다');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, true, '옛 그림 캐시 생김');
+  assert.strictEqual(E.post({ action: 'examImg', t: t3, id: 'k2026-11-es1-07' }).ok, false, '바꾸기 전 통합과학 학생은 거절');
+  const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh);
+  sh.getRange = function (r, c, nr, nc) { const rg = orig(r, c, nr, nc); if (c === 12 && nc > 1) rg.setValues = () => { throw new Error('쓰기 실패'); }; return rg; };
+  const res = E.put([{ ...ITEMS()[0], unit: 'is2-1-1', expl: '새 해설' }]);
+  sh.getRange = orig;
+  assert.strictEqual(res.ok, false); assert.deepStrictEqual(res.failed, ['k2026-11-es1-07']);
+  for (const tk of [t1, t3]) {
+    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'k2026-11-es1-07' }).ok, false, '그림 안 줌');
+    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'k2026-11-es1-07' }).ok, false, '정답·해설 안 줌');
+  }
+  assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'is2-1-1' }).items.length, 0, '목록에도 없음');
+  assert.strictEqual(E.put([{ ...ITEMS()[0], unit: 'is2-1-1', expl: '새 해설' }]).ok, true, '다시 넣으면 됨');
+  assert.strictEqual(E.post({ action: 'examAns', t: t3, id: 'k2026-11-es1-07' }).expl, '새 해설');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, '옛 과목 학생은 이제 거절');
+});
+t('[16차 A-2] 넣는 도중 줄이 없어지면 성공으로 세지 않고 못 쓴 문항으로 알린다', () => {
+  const E = setup(); E.put([ITEMS()[0], ITEMS()[2]]);
+  const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh); let hit = false;
+  sh.getRange = function (r, c, nr, nc) {
+    const rg = orig(r, c, nr, nc);
+    if (!hit && c === 1 && nc === 10) { const sv = rg.setValues.bind(rg); rg.setValues = (vs) => { sv(vs); hit = true; sh.deleteRow(r); return rg; }; }
+    return rg;
+  };
+  const res = E.put([ITEMS()[0]]);
+  sh.getRange = orig;
+  assert.ok(hit); assert.strictEqual(res.ok, false); assert.strictEqual(res.put, 0); assert.deepStrictEqual(res.failed, ['k2026-11-es1-07']);
+  const t3 = E.login('10301', '가나다');
+  assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'is2-1-1' }).items.length, 1, '다른 문항은 그대로');
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);
