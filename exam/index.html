@@ -94,42 +94,49 @@
   var $ = function (id) { return document.getElementById(id); };
   var ACC = window.sthAccount || { me: function () { return null; }, on: false };
   var MOCK = !!window.sthAccMock;
-  var KEYS = "sth-exam-key";   /* 선생님 열쇠 — 이 탭을 닫으면 잊는다 */
-  /* 교사 열쇠는 넣을 때의 학생 로그인(없음 포함)과 묶는다 — 이 탭이나 다른 탭에서 로그인·로그아웃·다른 학생 로그인이 생기면
-     열쇠를 잊는다(공용 기기에서 다음 사람이 앞 선생님 권한으로 보지 않게). 새로 고침·뒤로 가기로 돌아와도 같은 검사를 한다 */
-  var KEYW = "sth-exam-key-who";
+  /* 교사 보기: 교사 열쇠를 한 번 넣으면 서버가 주는 '기출 교사 통행증'(기출 보기에만 통함, 교사 열쇠 자체는 저장하지 않음)을
+     이 기기에 기억해 두고, '선생님 보기 끝내기'를 누를 때까지 다시 묻지 않는다(선생님 2026-12-18 "교사 기기는 계속 교사로").
+     통행증은 넣을 때의 학생 로그인(없음 포함)과 묶는다 — 이 기기에서 로그인·로그아웃·다른 학생 로그인이 생기면 잊는다
+     (공용 기기에서 다음 학생이 선생님 권한으로 보지 않게). 시트 설정 B1(교사 열쇠)을 바꾸면 모든 기기의 통행증이 끝난다 */
+  var PASS = "sth-exam-tpass";
+  try { sessionStorage.removeItem("sth-exam-key"); sessionStorage.removeItem("sth-exam-key-who"); } catch (e) {}   /* 예전 판(탭에 교사 열쇠를 두던 것) 정리 */
   var TGEN = "sth-exam-teacher-gen";   /* 교사 보기 표시(기기 공용, 열쇠는 넣지 않음): 켤 때 새 무작위 값을 만들고 확인, 끌 때 지운다 — 복제된 탭의 열쇠도 같이 풀린다.
                                           표시가 없으면 교사 열쇠를 인정하지 않는다(지우기는 저장 공간이 없어도 된다) */
   function tokMark() { var t = token(), g = "", h = ""; try { g = localStorage.getItem("sth-acc-gen") || ""; h = localStorage.getItem(TGEN) || ""; } catch (e) {} return (t ? "t" + t.length + ":" + t.slice(-8) : "-") + "|" + g + "|" + h; }   /* 이 탭의 로그인 + 기기 공용 바뀜 표시(다른 탭의 '로그인 유지 끔' 로그인도 잡음) */
-  function tKey() {
-    try {
-      var k = sessionStorage.getItem(KEYS) || "";
-      if (k && (!localStorage.getItem(TGEN) || sessionStorage.getItem(KEYW) !== tokMark())) { sessionStorage.removeItem(KEYS); sessionStorage.removeItem(KEYW); return ""; }
-      return k;
-    } catch (e) { return ""; }
+  function tKey() {   /* 지금 쓸 수 있는 교사 통행증(없으면 "") */
+    var raw = null; try { raw = localStorage.getItem(PASS); } catch (e) { return ""; }
+    if (!raw) return "";
+    var o = null; try { o = JSON.parse(raw); } catch (e) {}
+    if (!o || typeof o.p !== "string" || !/^xp1\.[A-Za-z0-9_-]{20,64}$/.test(o.p) || typeof o.w !== "string") { dropKey(); return ""; }
+    var g = ""; try { g = localStorage.getItem(TGEN) || ""; } catch (e) {}
+    if (!g || o.w !== tokMark()) { dropKey(); return ""; }   /* 표시가 없거나 넣은 뒤 로그인이 바뀜 → 잊는다 */
+    return o.p;
   }
-  function setKey(v) {
+  /* 통행증 저장 — 열쇠 창을 연 때(mark0)와 지금 로그인 상태가 같을 때만 */
+  function setPass(p, mark0) {
     try {
-      if (!newGen()) throw new Error("표시 저장 실패");
-      sessionStorage.setItem(KEYW, tokMark()); sessionStorage.setItem(KEYS, v);
-      if (sessionStorage.getItem(KEYS) !== v) throw new Error("열쇠 저장 실패");
+      if (typeof p !== "string" || !/^xp1\.[A-Za-z0-9_-]{20,64}$/.test(p)) throw new Error("통행증 형식");
+      if (!localStorage.getItem(TGEN) || tokMark() !== mark0) throw new Error("로그인 바뀜");
+      localStorage.setItem(PASS, JSON.stringify({ p: p, w: mark0 }));
+      if (tKey() !== p) throw new Error("저장 실패");
       return true;
     } catch (e) { dropKey(); return false; }
   }
-  function dropKey() { try { localStorage.removeItem(TGEN); } catch (e) {} try { sessionStorage.removeItem(KEYS); sessionStorage.removeItem(KEYW); } catch (e) {} }
+  function dropKey() { try { localStorage.removeItem(PASS); } catch (e) {} try { localStorage.removeItem(TGEN); } catch (e) {} }
   function me() { return ACC.me && ACC.me(); }
   function token() { var m = me(); return m && ACC.tokFor ? ACC.tokFor("@" + m.sid) : ""; }
 
   /* ---- 서버 부르기(연습용이면 가짜 자료) ---- */
   function call(body) {
-    if (tKey()) body.key = tKey(); else body.t = token();
+    var p = tKey(); if (p) body.pass = p; else body.t = token();
     if (MOCK) return Promise.resolve(fake(body));
     if (!window.sthAccCall) return Promise.resolve({ ok: false, error: "공유 주소가 꺼져 있습니다" });
     return window.sthAccCall(body);
   }
   function fake(b) {
-    if (!b.key && !b.t) return { ok: false, need: "login", error: "로그인해야 볼 수 있습니다" };
-    if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.key ? "선생님" : (me() || {}).sid, items: [1, 2].map(function (n) {
+    if (b.action === "examPass") return b.key ? { ok: true, pass: "xp1.mock-teacher-pass-0000000000" } : { ok: false, error: "교사 열쇠가 맞지 않습니다" };
+    if (!b.pass && !b.t) return { ok: false, need: "login", error: "로그인해야 볼 수 있습니다" };
+    if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.pass ? "선생님" : (me() || {}).sid, items: [1, 2].map(function (n) {
       return { id: "mock-" + b.unit + "-" + n, sec: "0" + n, src: "연습용 시험지 (실제 문항 아님)", no: n, pts: 2, topic: "연습 문항 " + n, w: 900, h: 420, ex: n === 1 }; }) };
     if (b.action === "examAns") return /-1$/.test(b.id) ? { ok: true, id: b.id, ans: "2", pts: 2, aim: "연습용 출제 의도", expl: "연습용 해설입니다.\n둘째 문단: 실제 해설은 로그인한 수업 반 학생에게만 보입니다.", explSrc: "연습용 출처", explUrl: "https://www.ebsi.co.kr/" } : { ok: true, id: b.id, ans: "3", pts: 2, aim: "", expl: "" };
     if (b.action === "examImg") { var c = document.createElement("canvas"); c.width = 900; c.height = 420; var g = c.getContext("2d");
@@ -143,7 +150,8 @@
   function paintWho() {
     var w = $("who"); w.innerHTML = "";
     if (tKey()) {
-      w.appendChild(el("span", "me", "🧑‍🏫 선생님 열쇠로 보는 중 (숨긴 문항도 보임)"));
+      w.appendChild(el("span", "me", "🧑‍🏫 선생님 보기 중 — 모든 과목·단원·숨긴 문항이 보입니다"));
+      w.appendChild(el("span", "msg", "이 기기에서는 끝낼 때까지 이어집니다. 교실 공용 기기라면 수업 뒤 꼭 끝내 주세요."));
       var x = el("button", "big small", "선생님 보기 끝내기"); x.type = "button"; x.onclick = function () { dropKey(); fresh(); }; w.appendChild(x);
       return;
     }
@@ -161,7 +169,19 @@
       w.appendChild(el("span", "msg", "단원 화면에서 로그인했다면 이 기기에서는 그대로 열립니다."));
     }
     var k = el("button", "big small", "선생님 열쇠"); k.type = "button";
-    k.onclick = function () { askKey(function (v) { if (!setKey(v)) { try { window.alert("이 기기에 저장 공간이 없어 교사 보기를 켤 수 없습니다."); } catch (e) {} } fresh(); });   /* fresh 가 기준 상태(lastAuth)도 새로 적는다 — 그래야 다음 바뀜을 알아챈다 */ };
+    k.onclick = function () { askKey(function (v, mark0) {
+      /* 교사 열쇠는 통행증을 받는 데 한 번만 쓰고 버린다. fresh 가 기준 상태(lastAuth)도 새로 적는다 — 그래야 다음 바뀜을 알아챈다 */
+      var say = function (m) { try { window.alert(m); } catch (e) {} };
+      k.disabled = true; k.textContent = "⏳ 확인 중…";
+      var req = { action: "examPass", key: v }; v = "";
+      var go = MOCK ? Promise.resolve(fake(req)) : window.sthAccCall ? window.sthAccCall(req) : Promise.resolve({ ok: false, error: "공유 주소가 꺼져 있습니다" });
+      req.key = "";
+      go.then(function (j) {
+        if (j && j.ok && j.pass) { if (!setPass(j.pass, mark0)) say(tokMark() !== mark0 ? "확인하는 사이 이 기기의 로그인이 바뀌어 교사 보기를 켜지 않았습니다." : "이 기기에 저장 공간이 없어 교사 보기를 켤 수 없습니다."); }
+        else { dropKey(); say((j && j.error) || "교사 열쇠가 맞지 않습니다"); }
+        fresh();
+      }, function () { dropKey(); say("연결이 안 됩니다. 잠시 뒤 다시 해 주세요."); fresh(); });
+    }); };
     w.appendChild(k);
   }
 
@@ -208,7 +228,7 @@
     var mark0 = tokMark(); keyMark = mark0;
     var veil = el("div"); veil.style.cssText = "position:fixed;inset:0;background:rgba(18,32,58,.45);display:flex;align-items:center;justify-content:center;z-index:50";
     var d = el("div"); d.style.cssText = "background:var(--card);border-radius:16px;padding:20px;width:min(92vw,380px);box-shadow:var(--shadow-pop)";
-    d.appendChild(el("h3", null, "🧑‍🏫 교사 열쇠")); d.appendChild(el("p", "msg", "이 탭을 닫으면 잊습니다."));
+    d.appendChild(el("h3", null, "🧑‍🏫 교사 열쇠")); d.appendChild(el("p", "msg", "한 번 넣으면 이 기기에서는 '선생님 보기 끝내기'를 누를 때까지 다시 묻지 않습니다. 열쇠 자체는 저장하지 않습니다."));
     var i = document.createElement("input"); i.type = "password"; i.autocomplete = "off"; i.style.cssText = "width:100%;font:inherit;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box"; d.appendChild(i);
     var row = el("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:12px";
     var c = el("button", "big small", "닫기"); c.type = "button"; var ok = el("button", "big small primary", "확인"); ok.type = "button";
@@ -252,7 +272,7 @@
     reset();
     var box = $("list"); box.appendChild(el("h2", null, "기출 문항"));
     if (was !== authNow()) { fresh(); return true; }
-    if (was.indexOf("k:") === 0) { dropKey(); lastAuth = authNow(); paintWho(); box.appendChild(el("p", "err", "교사 열쇠가 맞지 않습니다. 다시 넣어 주세요.")); paintPublic(box, ""); return true; }
+    if (was.indexOf("k:") === 0) { dropKey(); lastAuth = authNow(); paintWho(); box.appendChild(el("p", "err", "교사 보기가 끝났습니다(교사 열쇠가 바뀌었을 수 있음). '선생님 열쇠'를 다시 넣어 주세요.")); paintPublic(box, ""); return true; }
     box.appendChild(el("p", "err", "로그인이 끝났습니다. 다시 로그인해 주세요."));
     if (me()) { if (ACC.expire) ACC.expire(); else if (ACC.logout) ACC.logout(); else location.reload(); }
     else paintPublic(box, "");
@@ -361,7 +381,7 @@
   function fresh() { closeKeyBox(); lastAuth = authNow(); paintWho(); reset(); reload(); }   /* 화면의 문항을 먼저 지우고 서버에 다시 묻는다 */
   function recheck() { if (authNow() !== lastAuth || (keyBox && keyMark !== tokMark())) fresh(); }   /* 열쇠 창이 열린 채 다른 탭에서 로그인만 바뀐 경우도 */
   window.addEventListener("sth-login", fresh);
-  window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc" || e.key === "sth-acc-gen" || e.key === TGEN) recheck(); });
+  window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc" || e.key === "sth-acc-gen" || e.key === TGEN || e.key === PASS) recheck(); });
   /* 뒤로 가기 캐시에서 되살아난 화면은 예전 문항이 그대로 있으므로 무조건 지우고 다시 받는다 */
   window.addEventListener("pageshow", function (e) { if (e.persisted) fresh(); else recheck(); });
   window.addEventListener("focus", recheck);

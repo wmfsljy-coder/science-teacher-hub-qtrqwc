@@ -505,5 +505,51 @@ t('[24차 A-2] base64 끝의 = 가 잘못 붙은 것은 받지 않는다', () =>
     assert.strictEqual(E.put([{ ...ITEMS()[0], data: d }]).ok, false, d.slice(-6));
   }
 });
+console.log('교사 통행증(교사 기기는 계속 교사로)');
+t('교사 열쇠로 통행증을 받고, 통행증으로 숨긴 문항까지 목록·그림·정답을 본다', () => {
+  const E = setup(); E.put(ITEMS());
+  const sh = E.g.examSheet_(); const v = sh.getDataRange().getValues();
+  sh.getRange(v.findIndex((x) => x[0] === 'k2026-11-es1-07') + 1, 11).setValue('수업 뒤');
+  assert.strictEqual(E.post({ action: 'examPass' }).ok, false, '열쇠 없음');
+  assert.strictEqual(E.post({ action: 'examPass', key: '틀린열쇠' }).ok, false, '틀린 열쇠');
+  const r = E.post({ action: 'examPass', key: E.tk });
+  assert.strictEqual(r.ok, true); assert.ok(/^xp1\.[A-Za-z0-9_-]{20,64}$/.test(r.pass), r.pass);
+  assert.ok(!r.pass.includes(E.tk), '통행증에 교사 열쇠가 그대로 들어 있지 않음');
+  assert.strictEqual(E.post({ action: 'examPass', key: E.tk }).pass, r.pass, '같은 열쇠면 같은 통행증(여러 기기)');
+  const l = E.post({ action: 'examList', pass: r.pass, unit: 'eshs-2-1' });
+  assert.strictEqual(l.ok, true); assert.strictEqual(l.mark, '선생님'); assert.strictEqual(l.items.length, 1); assert.strictEqual(l.items[0].hidden, true);
+  assert.strictEqual(E.post({ action: 'examList', pass: r.pass, unit: 'is2-1-1' }).items.length, 1, '다른 과목도 다 보임');
+  assert.strictEqual(E.post({ action: 'examImg', pass: r.pass, id: 'k2026-11-es1-07' }).ok, true);
+  assert.strictEqual(E.post({ action: 'examAns', pass: r.pass, id: 'k2026-11-es1-07' }).ans, '3');
+});
+t('통행증은 기출 보기에만 — 넣기·지우기·명단·반 관리에는 안 통하고, 모양이 틀리거나 다르면 거절', () => {
+  const E = setup(); E.put(ITEMS());
+  const p = E.post({ action: 'examPass', key: E.tk }).pass;
+  assert.strictEqual(E.post({ action: 'examPut', pass: p, admin: E.ak, items: ITEMS() }).ok, false);
+  assert.strictEqual(E.post({ action: 'examPut', key: p, admin: E.ak, items: ITEMS() }).ok, false);
+  assert.strictEqual(E.post({ action: 'examDel', pass: p, admin: E.ak, ids: ['k2026-11-es1-07'] }).ok, false);
+  assert.strictEqual(E.post({ action: 'accRoster', key: p }).ok, false, '통행증을 교사 열쇠 자리에 넣어도 명단 안 나옴');
+  assert.strictEqual(E.post({ action: 'accRoster', pass: p }).ok, false);
+  assert.strictEqual(E.post({ action: 'examPass', key: p }).ok, false, '통행증으로 통행증을 못 받음');
+  for (const bad of [p + 'x', p.slice(0, -1) + (p.slice(-1) === 'A' ? 'B' : 'A'), 'xp1.' + 'A'.repeat(43), p.toUpperCase(), ' ' + p, 12345, null, [p], { p }]) {
+    const j = E.post({ action: 'examList', pass: bad, unit: 'eshs-2-1' });
+    assert.strictEqual(j.ok, false, String(bad)); assert.strictEqual(j.need, 'login');
+  }
+});
+t('시트 설정 B1(교사 열쇠)을 바꾸면 모든 통행증이 끝난다', () => {
+  const E = setup(); E.put(ITEMS());
+  const p = E.post({ action: 'examPass', key: E.tk }).pass;
+  E.g.SpreadsheetApp.getActiveSpreadsheet().getSheetByName('설정').getRange('B1').setValue('sth-새열쇠1234');
+  const j = E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' });
+  assert.strictEqual(j.ok, false); assert.strictEqual(j.need, 'login');
+  const p2 = E.post({ action: 'examPass', key: 'sth-새열쇠1234' }).pass;
+  assert.notStrictEqual(p2, p); assert.strictEqual(E.post({ action: 'examList', pass: p2, unit: 'eshs-2-1' }).ok, true);
+});
+t('틀린 열쇠를 자꾸 넣으면 통행증 받기를 잠시 막는다(맞는 열쇠도)', () => {
+  const E = setup();
+  for (let i = 0; i < 30; i++) assert.strictEqual(E.post({ action: 'examPass', key: '틀림' + i }).ok, false);
+  const j = E.post({ action: 'examPass', key: E.tk });
+  assert.strictEqual(j.ok, false); assert.ok(!j.pass);
+});
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

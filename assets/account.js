@@ -122,6 +122,7 @@
     if (ch) {
       mine = Math.random().toString(36).slice(2) + Date.now().toString(36);
       try { localStorage.removeItem("sth-exam-teacher-gen"); } catch (e) {}
+      try { localStorage.removeItem("sth-exam-tpass"); } catch (e) {}   /* 수업용 기출의 교사 통행증도 — 로그인이 바뀌면 이 기기의 교사 보기를 끝낸다 */
       try { localStorage.removeItem(GEN); } catch (e) {}
       try { localStorage.setItem(GEN, mine); } catch (e) {}
     }

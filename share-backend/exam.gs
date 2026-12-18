@@ -17,9 +17,10 @@
  *                    그림은 '기출' 줄과 '판'이 같을 때만 보낸다 — 넣는 도중이거나 어긋나 있으면 보내지 않는다.
  *
  *  요청(POST, action 이 exam 으로 시작 — Code.gs doPost 가 넘긴다):
- *   examList {t | key, unit}          → 그 단원 문항 목록(그림 없이)
- *   examImg  {t | key, id}            → 그림 한 장(data URL)
- *   examAns  {t | key, id}            → 그 문항의 정답·배점·출제 의도·해설·해설 출처(학생이 '정답 보기'를 누를 때만)
+ *   examPass {key}                  → 기출 교사 통행증(교사 기기가 기억, 기출 보기에만 통함, B1 바꾸면 끝)
+ *   examList {t | key | pass, unit}          → 그 단원 문항 목록(그림 없이)
+ *   examImg  {t | key | pass, id}            → 그림 한 장(data URL)
+ *   examAns  {t | key | pass, id}            → 그 문항의 정답·배점·출제 의도·해설·해설 출처(학생이 '정답 보기'를 누를 때만)
  *   examPut  {key, admin, items:[…]}  → 넣기·덮어쓰기(관리 열쇠). 항목: {id, unit, sec, src, no, ans, pts, topic, w, h, aim, expl, explSrc, explUrl, data(base64 webp, 꼭 있어야 함)}
  *   examDel  {key, admin, ids:[…]}    → 지우기(관리 열쇠)
  */
@@ -53,9 +54,16 @@ function examCan_(who, unit) {
   var re = new RegExp('^2-' + code + '(?:[A-Z]|[1-9][0-9]{0,2})$');
   return (who.classes || []).some(function (c) { return re.test(String(c)); });
 }
-/** 누가 묻는가 — 교사 열쇠면 { teacher: true }, 학생 토큰이면 학생, 아니면 null */
+/** 기출 교사 통행증 — 교사 기기가 교사 열쇠 대신 기억해 두는 값. 기출 보기(목록·그림·정답)에만 통하고,
+ *  명단·PIN·반 관리 같은 다른 교사 일과 기출 넣기·지우기(관리 열쇠)에는 쓸 수 없다.
+ *  교사 열쇠(설정 B1)에서 만들어지므로 B1 을 바꾸면 모든 기기의 통행증이 한꺼번에 끝난다. */
+var EXAM_PASS = /^xp1\.[A-Za-z0-9_-]{20,64}$/;
+function examPassFor_() { var k = teacherKey_(); return k ? 'xp1.' + hmac_('examPass|' + k) : ''; }
+function examPassOk_(p) { return typeof p === 'string' && EXAM_PASS.test(p) && keyEq_(p, examPassFor_()); }   /* 글자만(배열·숫자 등은 거절) */
+/** 누가 묻는가 — 교사 열쇠·교사 통행증이면 { teacher: true }, 학생 토큰이면 학생, 아니면 null */
 function examWho_(d) {
   if (d && d.key && isTeacher_(d)) return { teacher: true };
+  if (d && d.pass && examPassOk_(d.pass)) return { teacher: true };
   var me = whoAmI_(d && d.t); if (!me || !me.sid) return null;
   /* whoAmI_ 는 학생 정보를 최대 1시간 캐시한다 — 기출은 요청마다 지금 명단에서 학년·반·수업 반을 다시 읽어 판단한다(명단에서 빠졌거나 수업 반이 바뀌면 바로 막힘) */
   var rs = rosterSheet_(), rr = findRow_(rs, 1, String(me.sid));
@@ -129,6 +137,12 @@ function exam_(d) {
   if (a === 'examPut' || a === 'examDel') {
     if (!isAdmin_(d)) return { ok: false, error: ADMIN_ERR };
     return a === 'examPut' ? examPut_(d.items) : examDel_(d.ids);
+  }
+  if (a === 'examPass') {   /* 교사 열쇠 → 이 기기가 기억할 기출 통행증. 틀린 열쇠를 자꾸 넣으면 잠시 막는다 */
+    if ((+CacheService.getScriptCache().get('expassFail') || 0) >= 30) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
+    if (!isTeacher_(d)) { hit_('expassFail', 1e9, 600); return { ok: false, error: '교사 열쇠가 맞지 않습니다' }; }
+    var pass = examPassFor_(); if (!pass) return { ok: false, error: '교사 열쇠가 맞지 않습니다' };
+    return { ok: true, pass: pass };
   }
   if (a !== 'examList' && a !== 'examImg' && a !== 'examAns') return { ok: false, error: '모르는 요청' };
   var who = examWho_(d);
