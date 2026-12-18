@@ -103,6 +103,7 @@
          표시가 없으면 새로 만들고, 다시 읽어 확인되면 g 를 넣어 저장한다. 그 뒤로는 새 형식과 똑같이 로그인이 바뀌면 끝난다 */
       try { if (!g) { localStorage.setItem(GEN, Math.random().toString(36).slice(2) + Date.now().toString(36)); g = localStorage.getItem(GEN) || ""; } } catch (e) {}
       if (g) { var c = {}; for (var k in s) if (Object.prototype.hasOwnProperty.call(s, k)) c[k] = s[k]; c.g = g; put(sessionStorage, KEY, c); var b = get(sessionStorage, KEY); if (b && b.t === c.t && b.g === g) return b; }
+      return s;   /* 저장 공간 부족 등으로 넘겨받지 못하면 지우지 않고 예전(origin/main)과 같이 그대로 쓴다 */
     }
     if (!s.g || s.g !== g) { try { sessionStorage.removeItem(KEY); } catch (e) {} return null; }
     return s;

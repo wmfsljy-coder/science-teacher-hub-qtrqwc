@@ -156,7 +156,7 @@
       w.appendChild(o);
     } else {
       var b = el("button", "big primary", "👤 학번·이름·PIN 으로 로그인"); b.type = "button";
-      b.onclick = function () { if (ACC.login) ACC.login(function () { paintWho(); reset(); reload(); }); };
+      b.onclick = function () { if (ACC.login) ACC.login(function () { recheck(); }); };   /* 새로 받기는 sth-login(fresh) 한 곳에서 — 여기서는 바뀐 게 남았을 때만 */
       w.appendChild(b);
       w.appendChild(el("span", "msg", "단원 화면에서 로그인했다면 이 기기에서는 그대로 열립니다."));
     }

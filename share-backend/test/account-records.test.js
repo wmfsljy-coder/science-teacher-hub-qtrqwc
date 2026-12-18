@@ -365,6 +365,21 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual(X.win.sthAccount.me(), null, '다른 탭 로그인·로그아웃 뒤 끝');
   });
 
+  await t('[41차] 옛 형식 넘겨받기에 실패해도(공용·탭 저장 실패) 로그인은 지우지 않음', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    X.ctx.sessionStorage.setItem('sth-acc', acc('2101', 'tokOld'));
+    L.failAll = true;
+    assert.strictEqual((X.win.sthAccount.me() || {}).sid, '2101', '공용 저장 실패여도 유지');
+    L.failAll = false;
+    const Y = tab(Store(), {}); await tick();
+    Y.ctx.sessionStorage.setItem('sth-acc', acc('2102', 'tokOld2'));
+    const so = Y.ctx.sessionStorage.setItem; Y.ctx.sessionStorage.setItem = function (k, v) { if (k === 'sth-acc') throw new Error('QuotaExceededError'); return so(k, v); };
+    assert.strictEqual((Y.win.sthAccount.me() || {}).sid, '2102', '탭 저장 실패여도 유지');
+    Y.ctx.sessionStorage.setItem = so;
+    assert.ok(Y.ctx.sessionStorage.getItem('sth-acc'));
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
