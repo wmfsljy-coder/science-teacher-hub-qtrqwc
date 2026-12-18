@@ -43,11 +43,8 @@ function examPre_(unit) { return String(unit || '').replace(/[0-9]*-.*$/, '').re
 function examCan_(who, unit) {
   if (!who || !EXAM_UNIT.test(String(unit || ''))) return false;
   if (examPre_(unit) === 'is') {
-    /* 통합과학 = 1학년. 학년 칸과 반 칸이 서로 어긋나면(명단 입력 실수) 거절한다 — 둘 중 하나만 1학년이어도 열어 주지 않게 */
-    var grade = String(who.grade == null ? '' : who.grade).trim(), cls = String(who.cls || '').trim();
-    if (grade && grade !== '1') return false;
-    if (cls && !/^1-/.test(cls)) return false;
-    return grade === '1' || /^1-/.test(cls);
+    /* 통합과학 = 1학년. 학년 칸이 정확히 '1' 이고 반 칸이 '1-반번호' 형식일 때만 — 둘 중 하나라도 비었거나 어긋나면(명단 입력 실수) 거절 */
+    return String(who.grade) === '1' && /^1-[0-9]{1,2}$/.test(String(who.cls));
   }
   return !!classOfUnit_(who, unit);
 }
