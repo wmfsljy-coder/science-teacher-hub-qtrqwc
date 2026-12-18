@@ -102,8 +102,10 @@
   try { sessionStorage.removeItem("sth-exam-key"); sessionStorage.removeItem("sth-exam-key-who"); } catch (e) {}   /* 예전 판(탭에 교사 열쇠를 두던 것) 정리 */
   var TGEN = "sth-exam-teacher-gen";   /* 교사 보기 표시(기기 공용, 열쇠는 넣지 않음): 켤 때 새 무작위 값을 만들고 확인, 끌 때 지운다 — 복제된 탭의 열쇠도 같이 풀린다.
                                           표시가 없으면 교사 열쇠를 인정하지 않는다(지우기는 저장 공간이 없어도 된다) */
-  function tokMark() { var t = token(), g = "", h = ""; try { g = localStorage.getItem("sth-acc-gen") || ""; h = localStorage.getItem(TGEN) || ""; } catch (e) {} return (t ? "t" + t.length + ":" + t.slice(-8) : "-") + "|" + g + "|" + h; }   /* 이 탭의 로그인 + 기기 공용 바뀜 표시(다른 탭의 '로그인 유지 끔' 로그인도 잡음) */
-  function genPart(m) { var a = String(m || "").split("|"); return a.length >= 3 ? a[a.length - 2] : "?"; }   /* tokMark 중 기기 공용 '로그인 바뀜 표시'(sth-acc-gen) */
+  var TEND = "sth-exam-teacher-end";   /* 교사 보기를 끝낸 횟수 표시(기기 공용, 지우지 않고 끝낼 때마다 새 값) — 끝낸 뒤 늦게 온 열쇠 확인 답이 교사 보기를 다시 켜지 못하게 */
+  /* 상태 표시 = 이 탭 로그인 | 기기 로그인 바뀜 표시 | 교사 보기 표시 | 끝낸 표시 */
+  function tokMark() { var t = token(), g = "", h = "", e = ""; try { g = localStorage.getItem("sth-acc-gen") || ""; h = localStorage.getItem(TGEN) || ""; e = localStorage.getItem(TEND) || ""; } catch (x) {} return [t ? "t" + t.length + ":" + t.slice(-8).replace(/\|/g, "_") : "-", g, h, e].join("|"); }   /* 이 탭의 로그인 + 기기 공용 바뀜 표시(다른 탭의 '로그인 유지 끔' 로그인도 잡음) */
+  function genPart(m) { var a = String(m || "").split("|"); return a.length === 4 ? a[1] : "?"; }   /* tokMark 중 기기 공용 '로그인 바뀜 표시'(sth-acc-gen) */
   function tKey() {   /* 지금 쓸 수 있는 교사 통행증(없으면 "") */
     var raw = null; try { raw = localStorage.getItem(PASS); } catch (e) { return ""; }
     if (!raw) return "";
@@ -123,14 +125,28 @@
   function setPass(p, mark0) {
     if (tokMark() !== mark0) return "stale";
     if (typeof p !== "string" || !/^xp1\.[A-Za-z0-9_-]{20,64}$/.test(p)) return false;
+    var m0 = String(mark0).split("|"); if (m0.length !== 4) return false;
+    var mine = "", w = "";
+    /* 실패하면 내가 쓴 것만 되돌린다(그 사이 다른 탭이 쓴 통행증·표시는 그대로) */
+    function undo() {
+      try { var o = JSON.parse(localStorage.getItem(PASS) || "null"); if (o && o.p === p && o.w === w) localStorage.removeItem(PASS); } catch (x) {}
+      try { if (mine && localStorage.getItem(TGEN) === mine) localStorage.removeItem(TGEN); } catch (x) {}
+    }
     try {
-      if (!newGen()) throw new Error("표시 저장 실패");
-      localStorage.setItem(PASS, JSON.stringify({ p: p, w: tokMark() }));
-      if (tKey() !== p) throw new Error("저장 실패");
+      mine = newGen(); if (!mine) throw new Error("표시 저장 실패");
+      w = [m0[0], m0[1], mine, m0[3]].join("|");   /* 창을 연 때의 로그인·끝낸 표시 + 내가 만든 교사 보기 표시 */
+      if (tokMark() !== w) { undo(); return "stale"; }   /* 그 사이 로그인이 바뀌었거나 끝냈거나 다른 탭이 표시를 바꿈 */
+      localStorage.setItem(PASS, JSON.stringify({ p: p, w: w }));
+      if (tokMark() !== w) { undo(); return "stale"; }
+      if (tKey() !== p) { undo(); return false; }
       return true;
-    } catch (e) { dropKey(); return false; }
+    } catch (e) { undo(); return false; }
   }
-  function dropKey() { try { localStorage.removeItem(PASS); } catch (e) {} try { localStorage.removeItem(TGEN); } catch (e) {} }
+  /* 교사 보기 끝 — 통행증·표시를 지우고 '끝낸 표시'를 새로 바꾼다(그 전에 연 열쇠 창의 답은 모두 쓰지 않게) */
+  function dropKey() {
+    try { localStorage.removeItem(PASS); } catch (e) {} try { localStorage.removeItem(TGEN); } catch (e) {}
+    try { localStorage.setItem(TEND, Math.random().toString(36).slice(2) + Date.now().toString(36)); } catch (e) {}
+  }
   function me() { return ACC.me && ACC.me(); }
   function token() { var m = me(); return m && ACC.tokFor ? ACC.tokFor("@" + m.sid) : ""; }
 
@@ -225,8 +241,8 @@
   /* 열쇠 창은 연 때의 로그인 상태(tokMark)와 묶는다 — 창이 열린 사이 로그인이 바뀌면(다른 탭 포함) 창을 닫고 입력을 버린다 */
   var keyBox = null, keyMark = "";
   function closeKeyBox() { if (keyBox) { var k = keyBox; keyBox = null; k(); } }
-  function newGen() {   /* 교사 보기 표시를 새로 만들고 저장됐는지 확인한다 */
-    try { var g = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(TGEN, g); return localStorage.getItem(TGEN) === g; } catch (e) { return false; }
+  function newGen() {   /* 교사 보기 표시를 새로 만들고 저장됐는지 확인한다 — 만든 값(실패면 "") */
+    try { var g = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem(TGEN, g); return localStorage.getItem(TGEN) === g ? g : ""; } catch (e) { return ""; }
   }
   function askKey(then) {
     closeKeyBox();
@@ -388,7 +404,7 @@
   function fresh() { closeKeyBox(); lastAuth = authNow(); paintWho(); reset(); reload(); }   /* 화면의 문항을 먼저 지우고 서버에 다시 묻는다 */
   function recheck() { if (authNow() !== lastAuth || (keyBox && keyMark !== tokMark())) fresh(); }   /* 열쇠 창이 열린 채 다른 탭에서 로그인만 바뀐 경우도 */
   window.addEventListener("sth-login", fresh);
-  window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc" || e.key === "sth-acc-gen" || e.key === TGEN || e.key === PASS) recheck(); });
+  window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc" || e.key === "sth-acc-gen" || e.key === TGEN || e.key === PASS || e.key === TEND) recheck(); });
   /* 뒤로 가기 캐시에서 되살아난 화면은 예전 문항이 그대로 있으므로 무조건 지우고 다시 받는다 */
   window.addEventListener("pageshow", function (e) { if (e.persisted) fresh(); else recheck(); });
   window.addEventListener("focus", recheck);
