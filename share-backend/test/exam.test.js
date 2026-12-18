@@ -563,22 +563,34 @@ t('[51차 A-2] 통행증 받기는 잠금 안에서 확인·세고, 잠금을 �
   const E = setup(); const ev = [];
   const realGet = E.g.LockService.getScriptLock;
   E.g.LockService.getScriptLock = () => ({ tryLock: () => { ev.push('lock'); return true; }, releaseLock: () => { ev.push('unlock'); } });
-  const realHas = E.g.CacheService.getScriptCache(); const realPut = realHas.put.bind(realHas);
-  realHas.put = (k, v, t) => { if (k === 'expassFail') ev.push('count'); return realPut(k, v, t); };
+  const realFS = E.g.examFailSheet_;
+  E.g.examFailSheet_ = () => { const sh = realFS(); return { getRange: (...a) => { const r = sh.getRange(...a); return { getValues: () => r.getValues(), setValues: (v) => { ev.push('count'); return r.setValues(v); } }; } }; };
   assert.strictEqual(E.g.examPass_({ key: '틀림' }).ok, false);
   assert.deepStrictEqual(ev, ['lock', 'count', 'unlock'], '세기는 잠금 안');
   ev.length = 0; assert.strictEqual(E.g.examPass_({ key: E.tk }).ok, true); assert.deepStrictEqual(ev, ['lock', 'unlock']);
   E.g.LockService.getScriptLock = () => ({ tryLock: () => false, releaseLock: () => { ev.push('unlock!'); } });
   ev.length = 0; const j = E.g.examPass_({ key: E.tk }); assert.strictEqual(j.ok, false); assert.ok(!j.pass); assert.deepStrictEqual(ev, [], '잠금 못 얻으면 아무것도 안 함');
-  E.g.LockService.getScriptLock = realGet; realHas.put = realPut;
+  E.g.LockService.getScriptLock = realGet; E.g.examFailSheet_ = realFS;
   assert.strictEqual(E.post({ action: 'examPass', key: ['x'] }).ok, false, '글자가 아닌 열쇠는 거절');
   assert.strictEqual(E.post({ action: 'examPass', key: [E.tk] }).ok, false, '배열에 넣은 맞는 열쇠도 거절');
 });
-t('틀린 열쇠를 자꾸 넣으면 통행증 받기를 잠시 막는다(맞는 열쇠도)', () => {
+t('틀린 열쇠를 자꾸 넣으면 통행증 받기를 잠시 막는다(맞는 열쇠도) — 캐시가 비어도 막힘은 시트에 남는다', () => {
   const E = setup();
-  for (let i = 0; i < 30; i++) assert.strictEqual(E.post({ action: 'examPass', key: '틀림' + i }).ok, false);
+  for (let i = 0; i < 29; i++) assert.strictEqual(E.post({ action: 'examPass', key: '틀림' + i }).ok, false);
+  assert.strictEqual(E.post({ action: 'examPass', key: E.tk }).ok, true, '29번까지는 맞는 열쇠 통과');
+  assert.strictEqual(E.post({ action: 'examPass', key: '틀림30' }).ok, false);
   const j = E.post({ action: 'examPass', key: E.tk });
   assert.strictEqual(j.ok, false); assert.ok(!j.pass);
+  const c = E.g.CacheService.getScriptCache(); assert.strictEqual(c.get('expassFail'), null, '실패 기록은 캐시에 두지 않음');
+  E.g.CacheService.getScriptCache = () => ({ get: () => null, put: () => {}, remove: () => {} });   // 캐시가 통째로 사라진 것처럼
+  assert.strictEqual(E.g.examPass_({ key: E.tk }).ok, false, '캐시가 비어도 막힘 유지');
+  E.g.CacheService.getScriptCache = () => c;
+  const sh = E.g.SpreadsheetApp.getActiveSpreadsheet().getSheetByName('기출열쇠기록');
+  sh.getRange(2, 2).setValue(String(Date.now() - 1));                       // 10분 지남
+  const fl = JSON.parse(sh.getRange(2, 1).getValue()).map((x) => x - 601e3); sh.getRange(2, 1).setValue(JSON.stringify(fl));
+  assert.strictEqual(E.post({ action: 'examPass', key: E.tk }).ok, true, '10분 뒤 다시 됨');
+  assert.strictEqual(E.post({ action: 'examPass', key: '틀림31' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examPass', key: E.tk }).ok, true, '10분 지난 실패는 세지 않음');
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

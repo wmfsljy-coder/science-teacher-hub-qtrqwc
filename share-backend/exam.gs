@@ -62,16 +62,27 @@ function examPassFor_(k) { k = String(k == null ? '' : k); return k ? 'xp1.' + h
 function examPassOk_(p) { return typeof p === 'string' && EXAM_PASS.test(p) && keyEq_(p, examPassFor_(teacherKey_())); }   /* 글자만(배열·숫자 등은 거절) */
 /** 교사 열쇠 → 이 기기가 기억할 기출 통행증.
  *  B1 은 한 번만 읽어 그 값으로 열쇠 확인과 통행증 만들기를 같이 한다(그 사이 B1 이 바뀌어도 옛 열쇠로 새 통행증을 받지 못하게).
- *  틀린 열쇠가 10분 안에 30번 쌓이면 맞는 열쇠도 잠시 막는다 — 확인·세기는 잠금 안에서(동시 요청에도 빠짐없이 센다) */
+ *  틀린 열쇠가 최근 10분 안에 30번이면 그때부터 10분 동안 맞는 열쇠도 막는다 — 확인·세기는 잠금 안에서(동시 요청에도 빠짐없이 센다).
+ *  기록은 캐시(중간에 사라질 수 있음)가 아니라 시트 '기출열쇠기록' 탭 2행에 둔다: A2 = 최근 틀린 시각들(ms, JSON), B2 = 막힘 끝 시각(ms) */
+var EXAM_FAIL_N = 30, EXAM_FAIL_WIN = 600e3;
+function examFailSheet_() { return accSheet_('기출열쇠기록', ['틀린 교사 열쇠 시각(최근 10분 30번이면 10분 막음)', '막힘 끝']); }
 function examPass_(d) {
   var given = d && d.key;
   var lk = LockService.getScriptLock();
   if (!lk.tryLock(8000)) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
   try {
-    var c = CacheService.getScriptCache();
-    if ((+c.get('expassFail') || 0) >= 30) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
+    var now = Date.now(), fsh = examFailSheet_(), fv = fsh.getRange(2, 1, 1, 2).getValues()[0], fl = [];
+    try { fl = JSON.parse(String(fv[0] || '[]')); } catch (e) { fl = []; }
+    if (!Array.isArray(fl)) fl = [];
+    fl = fl.map(Number).filter(function (x) { return isFinite(x) && x <= now && now - x < EXAM_FAIL_WIN; });
+    if ((+fv[1] || 0) > now) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
     var k = teacherKey_();
-    if (typeof given !== 'string' || !keyEq_(cut_(given, 40), k)) { c.put('expassFail', String((+c.get('expassFail') || 0) + 1), 600); return { ok: false, error: '교사 열쇠가 맞지 않습니다' }; }
+    if (typeof given !== 'string' || !keyEq_(cut_(given, 40), k)) {
+      fl.push(now); fl = fl.slice(-EXAM_FAIL_N);
+      fsh.getRange(2, 1, 1, 2).setValues([[JSON.stringify(fl), fl.length >= EXAM_FAIL_N ? String(now + EXAM_FAIL_WIN) : '']]);
+      if (SpreadsheetApp.flush) SpreadsheetApp.flush();
+      return { ok: false, error: '교사 열쇠가 맞지 않습니다' };
+    }
     var pass = examPassFor_(k); if (!pass) return { ok: false, error: '교사 열쇠가 맞지 않습니다' };
     return { ok: true, pass: pass };
   } finally { lk.releaseLock(); }
