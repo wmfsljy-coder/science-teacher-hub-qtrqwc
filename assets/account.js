@@ -104,7 +104,7 @@
   var GEN = "sth-acc-gen";
   /* 늦게 온 서버 답이 지금 로그인(다른 학생일 수 있음)을 바꾸거나 기록을 '보냄'으로 적지 않게: 보낼 때의 토큰이 지금도 그대로일 때만 답을 쓴다 */
   function still(A) { var c = acc(); return !OUT && !!c && !!A && c.t === A.t; }
-  var OUT = false, SEEN = null, BUSY = false;
+  var OUT = false, SEEN = null, SEQ = 0;
   function setAcc(o, remember) {
     if (OUT && o) return false;   /* 로그아웃(또는 로그인 만료) 중에는 늦게 온 로그인 답으로 다시 로그인하지 않는다 */
     var was = acc(), wt = was && was.t, ch = (o && o.t) !== wt;
@@ -235,16 +235,17 @@
           /* 기다리지 않게: 창을 바로 닫고 잠긴 탭을 연다. 서버 확인(PIN 검사, 2~4초)은 뒤에서 하고,
              틀렸으면 다시 잠그고 창을 연다 — 그사이 푼 기록은 이 기기에 남아 있다가 바르게 로그인하면 올라간다. */
           var keep = cb.checked, ns = sid, nn = name, nd = need;
-          if (BUSY || OUT) return; BUSY = true;   /* 로그인 요청은 한 번에 하나만 */
+          if (OUT) return;
+          var my = ++SEQ;   /* 다시 시도할 수 있게 막지는 않고, 나중 요청이 시작되면 앞 요청의 답은 버린다 */
           close(); unlock(); pendingChip(ns + " " + nn);
           call(body).then(function (j) {
-            BUSY = false;
-            if (OUT) { if (j && j.ok && j.t) call({ action: "accLogout", t: j.t }).then(null, function () {}); return; }   /* 그사이 로그아웃했으면 받은 토큰은 서버에서 끝낸다 */
+            /* 그사이 로그아웃했거나 더 나중 로그인 요청이 있으면: 받은 토큰은 서버에서 끝내고 아무것도 하지 않는다 */
+            if (OUT || my !== SEQ) { if (j && j.ok && j.t) call({ action: "accLogout", t: j.t }).then(null, function () {}); return; }
             if (!j.ok) { pendingChip(null); lockAll(); return dialog(then, { sid: ns, name: nn, need: j.need || nd, err: j.error || "로그인하지 못했습니다" }); }
             /* 로그인을 저장하지 못했으면(탭 전용 로그인 거절) 다시 잠그고, 받은 토큰은 서버에서 끝낸다 */
             if (setAcc({ t: j.t, me: j.me, at: Date.now() }, keep) === false) { pendingChip(null); lockAll(); call({ action: "accLogout", t: j.t }).then(null, function () {}); return; }
             pullNow(true); setTimeout(loadClass, 800); if (then) then();
-          }, function () { BUSY = false; if (OUT) return; pendingChip(null); lockAll(); dialog(then, { sid: ns, name: nn, need: nd, err: "연결하지 못했습니다. 잠시 뒤 다시 해 보세요." }); });
+          }, function () { if (OUT || my !== SEQ) return; pendingChip(null); lockAll(); dialog(then, { sid: ns, name: nn, need: nd, err: "연결하지 못했습니다. 잠시 뒤 다시 해 보세요." }); });
         };
         [p1, p2].forEach(function (x) { if (x) x.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); }); });
         /* 6자리를 다 넣으면 바로 로그인(처음이면 두 번째 칸까지 다 넣었을 때) */
