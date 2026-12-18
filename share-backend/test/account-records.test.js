@@ -380,6 +380,18 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.ok(Y.ctx.sessionStorage.getItem('sth-acc'));
   });
 
+  await t('[42차] 넘겨받지 못한 옛 형식 로그인: 단원 화면 accPull 정상 답 뒤에도 유지', async () => {
+    const L = Store();
+    const X = tab(L, { unit: 'eshs-2-1', server: (b) => (b.action === 'accPull' ? { ok: true, me: { sid: '2101', name: '학생2101', x: 2 }, data: {} } : { ok: true }) });
+    X.ctx.sessionStorage.setItem('sth-acc', acc('2101', 'tokOld'));
+    L.failAll = true;
+    await tick(); await tick(); await tick();
+    X.win.__setAcc({ t: 'tokOld', me: { sid: '2101', name: '학생2101', x: 2 }, at: 1 }, false);   // accPull 성공 뒤의 같은 토큰 정보 고침
+    L.failAll = false;
+    assert.strictEqual((X.win.sthAccount.me() || {}).sid, '2101', '유지');
+    assert.ok(X.ctx.sessionStorage.getItem('sth-acc'));
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();

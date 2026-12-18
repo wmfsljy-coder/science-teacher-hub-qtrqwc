@@ -125,7 +125,9 @@
       try { localStorage.removeItem(GEN); } catch (e) {}
       try { localStorage.setItem(GEN, mine); } catch (e) {}
     }
-    if (o && !remember) {
+    if (o && !remember && !ch && was && !was.g) {
+      /* 넘겨받지 못한 옛 형식 로그인(g 없음)의 같은 토큰 정보 고침: 예전(origin/main)과 같이 그대로 저장한다 */
+    } else if (o && !remember) {
       /* 탭 전용 로그인은 '내가 쓴 표시값'이 그대로 남아 있을 때만 인정한다(저장 실패, 그사이 다른 탭이 로그인해 표시를 바꾼 경우는 거절).
          같은 토큰으로 정보만 고칠 때는 원래 로그인의 표시값이 그대로여야 한다 */
       var g = ""; try { g = localStorage.getItem(GEN) || ""; } catch (e) {}
