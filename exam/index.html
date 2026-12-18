@@ -106,7 +106,7 @@
       return k;
     } catch (e) { return ""; }
   }
-  function setKey(v) { try { sessionStorage.setItem(KEYW, tokMark()); sessionStorage.setItem(KEYS, v); } catch (e) {} }
+  function setKey(v, mark) { try { sessionStorage.setItem(KEYW, mark || tokMark()); sessionStorage.setItem(KEYS, v); } catch (e) {} }   /* 창을 연 때의 표시로 묶는다(그사이 바뀌었으면 tKey 가 바로 버림) */
   function dropKey() { try { sessionStorage.removeItem(KEYS); sessionStorage.removeItem(KEYW); } catch (e) {} }
   function me() { return ACC.me && ACC.me(); }
   function token() { var m = me(); return m && ACC.tokFor ? ACC.tokFor("@" + m.sid) : ""; }
@@ -152,7 +152,7 @@
       w.appendChild(el("span", "msg", "단원 화면에서 로그인했다면 이 기기에서는 그대로 열립니다."));
     }
     var k = el("button", "big small", "선생님 열쇠"); k.type = "button";
-    k.onclick = function () { askKey(function (v) { setKey(v); fresh(); });   /* fresh 가 기준 상태(lastAuth)도 새로 적는다 — 그래야 다음 바뀜을 알아챈다 */ };
+    k.onclick = function () { askKey(function (v, mark) { setKey(v, mark); fresh(); });   /* fresh 가 기준 상태(lastAuth)도 새로 적는다 — 그래야 다음 바뀜을 알아챈다 */ };
     w.appendChild(k);
   }
 
@@ -185,15 +185,21 @@
   /* 화면에 남은 목록·그림을 지우고, 이미 보낸 요청의 답은 버린다(과목 바꿈·선생님 보기 끝·로그인 바뀜) */
   function reset() { seq++; $("list").innerHTML = ""; }
   /* 교사 열쇠는 화면에 보이지 않게(전자칠판·화면 공유 중에도) */
+  /* 열쇠 창은 연 때의 로그인 상태(tokMark)와 묶는다 — 창이 열린 사이 로그인이 바뀌면(다른 탭 포함) 창을 닫고 입력을 버린다 */
+  var keyBox = null, keyMark = "";
+  function closeKeyBox() { if (keyBox) { var k = keyBox; keyBox = null; k(); } }
   function askKey(then) {
+    closeKeyBox();
+    var mark0 = tokMark(); keyMark = mark0;
     var veil = el("div"); veil.style.cssText = "position:fixed;inset:0;background:rgba(18,32,58,.45);display:flex;align-items:center;justify-content:center;z-index:50";
     var d = el("div"); d.style.cssText = "background:var(--card);border-radius:16px;padding:20px;width:min(92vw,380px);box-shadow:var(--shadow-pop)";
     d.appendChild(el("h3", null, "🧑‍🏫 교사 열쇠")); d.appendChild(el("p", "msg", "이 탭을 닫으면 잊습니다."));
     var i = document.createElement("input"); i.type = "password"; i.autocomplete = "off"; i.style.cssText = "width:100%;font:inherit;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:10px;box-sizing:border-box"; d.appendChild(i);
     var row = el("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:12px";
     var c = el("button", "big small", "닫기"); c.type = "button"; var ok = el("button", "big small primary", "확인"); ok.type = "button";
-    function close() { veil.remove(); }
-    c.onclick = close; ok.onclick = function () { var v = i.value.trim(); close(); if (v) then(v); };
+    function close() { i.value = ""; veil.remove(); if (keyBox === close) keyBox = null; }
+    keyBox = close;
+    c.onclick = close; ok.onclick = function () { var v = i.value.trim(); var same = tokMark() === mark0; close(); if (v && same) then(v, mark0); else if (v) fresh(); };
     i.addEventListener("keydown", function (e) { if (e.key === "Enter") ok.onclick(); if (e.key === "Escape") close(); });
     row.appendChild(c); row.appendChild(ok); d.appendChild(row); veil.appendChild(d); document.body.appendChild(veil); setTimeout(function () { i.focus(); }, 30);
   }
@@ -337,8 +343,8 @@
   /* 누구로 보고 있나 — 학생 토큰과 교사 열쇠를 함께 본다(교사 보기 끝·로그아웃·다른 학생 로그인 모두 바뀜으로 잡는다) */
   function authNow() { return (tKey() ? "k:" + tKey().length + ":" + tKey().slice(-4) : "") + "|t:" + token(); }
   var lastAuth = authNow();
-  function fresh() { lastAuth = authNow(); paintWho(); reset(); reload(); }   /* 화면의 문항을 먼저 지우고 서버에 다시 묻는다 */
-  function recheck() { if (authNow() !== lastAuth) fresh(); }
+  function fresh() { closeKeyBox(); lastAuth = authNow(); paintWho(); reset(); reload(); }   /* 화면의 문항을 먼저 지우고 서버에 다시 묻는다 */
+  function recheck() { if (authNow() !== lastAuth || (keyBox && keyMark !== tokMark())) fresh(); }   /* 열쇠 창이 열린 채 다른 탭에서 로그인만 바뀐 경우도 */
   window.addEventListener("sth-login", fresh);
   window.addEventListener("storage", function (e) { if (!e.key || e.key === "sth-acc" || e.key === "sth-acc-gen") recheck(); });
   /* 뒤로 가기 캐시에서 되살아난 화면은 예전 문항이 그대로 있으므로 무조건 지우고 다시 받는다 */
