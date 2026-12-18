@@ -95,7 +95,19 @@
   var ACC = window.sthAccount || { me: function () { return null; }, on: false };
   var MOCK = !!window.sthAccMock;
   var KEYS = "sth-exam-key";   /* 선생님 열쇠 — 이 탭을 닫으면 잊는다 */
-  function tKey() { try { return sessionStorage.getItem(KEYS) || ""; } catch (e) { return ""; } }
+  /* 교사 열쇠는 넣을 때의 학생 로그인(없음 포함)과 묶는다 — 이 탭이나 다른 탭에서 로그인·로그아웃·다른 학생 로그인이 생기면
+     열쇠를 잊는다(공용 기기에서 다음 사람이 앞 선생님 권한으로 보지 않게). 새로 고침·뒤로 가기로 돌아와도 같은 검사를 한다 */
+  var KEYW = "sth-exam-key-who";
+  function tokMark() { var t = token(); return t ? "t" + t.length + ":" + t.slice(-8) : "-"; }
+  function tKey() {
+    try {
+      var k = sessionStorage.getItem(KEYS) || "";
+      if (k && sessionStorage.getItem(KEYW) !== tokMark()) { sessionStorage.removeItem(KEYS); sessionStorage.removeItem(KEYW); return ""; }
+      return k;
+    } catch (e) { return ""; }
+  }
+  function setKey(v) { try { sessionStorage.setItem(KEYW, tokMark()); sessionStorage.setItem(KEYS, v); } catch (e) {} }
+  function dropKey() { try { sessionStorage.removeItem(KEYS); sessionStorage.removeItem(KEYW); } catch (e) {} }
   function me() { return ACC.me && ACC.me(); }
   function token() { var m = me(); return m && ACC.tokFor ? ACC.tokFor("@" + m.sid) : ""; }
 
@@ -123,7 +135,7 @@
     var w = $("who"); w.innerHTML = "";
     if (tKey()) {
       w.appendChild(el("span", "me", "🧑‍🏫 선생님 열쇠로 보는 중 (숨긴 문항도 보임)"));
-      var x = el("button", "big small", "선생님 보기 끝내기"); x.type = "button"; x.onclick = function () { try { sessionStorage.removeItem(KEYS); } catch (e) {} paintWho(); reset(); reload(); }; w.appendChild(x);
+      var x = el("button", "big small", "선생님 보기 끝내기"); x.type = "button"; x.onclick = function () { dropKey(); paintWho(); reset(); reload(); }; w.appendChild(x);
       return;
     }
     var m = me();
@@ -140,7 +152,7 @@
       w.appendChild(el("span", "msg", "단원 화면에서 로그인했다면 이 기기에서는 그대로 열립니다."));
     }
     var k = el("button", "big small", "선생님 열쇠"); k.type = "button";
-    k.onclick = function () { askKey(function (v) { try { sessionStorage.setItem(KEYS, v); } catch (e) {} paintWho(); reset(); reload(); }); };
+    k.onclick = function () { askKey(function (v) { setKey(v); paintWho(); reset(); reload(); }); };
     w.appendChild(k);
   }
 
@@ -219,7 +231,7 @@
     reset();
     var box = $("list"); box.appendChild(el("h2", null, "기출 문항"));
     if (was !== authNow()) { fresh(); return true; }
-    if (was.indexOf("k:") === 0) { try { sessionStorage.removeItem(KEYS); } catch (e) {} lastAuth = authNow(); paintWho(); box.appendChild(el("p", "err", "교사 열쇠가 맞지 않습니다. 다시 넣어 주세요.")); paintPublic(box, ""); return true; }
+    if (was.indexOf("k:") === 0) { dropKey(); lastAuth = authNow(); paintWho(); box.appendChild(el("p", "err", "교사 열쇠가 맞지 않습니다. 다시 넣어 주세요.")); paintPublic(box, ""); return true; }
     box.appendChild(el("p", "err", "로그인이 끝났습니다. 다시 로그인해 주세요."));
     if (me()) { if (ACC.expire) ACC.expire(); else if (ACC.logout) ACC.logout(); else location.reload(); }
     else paintPublic(box, "");
