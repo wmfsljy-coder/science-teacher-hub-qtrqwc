@@ -296,6 +296,9 @@
   /* 다른 탭에서 로그인·로그아웃하면(같은 기기 localStorage) 이 화면도 맞춘다: 단원 화면은 새로 고치고(화면에 남은 앞 상태로 저장하지 않게), 다른 화면은 칩만 다시 그린다 */
   window.addEventListener("storage", function (e) {
     if (e.key != null && e.key !== KEY) return;
+    /* 다른 탭에서 다른 학생이 이 기기에 로그인했으면, 이 탭에 남은 '로그인 유지 끔' 로그인(sessionStorage)은 끝낸다 —
+       나중에 그 학생이 로그아웃했을 때 이 탭이 앞 학생으로 저절로 돌아가지 않게 */
+    try { var sa = get(sessionStorage, KEY), la = get(localStorage, KEY); if (sa && la && sa.t !== la.t) sessionStorage.removeItem(KEY); } catch (x) {}
     var c = acc(), t = (c && c.t) || null; if (t === SEEN) return; SEEN = t;
     if (OUT) return;
     clearTimeout(timer);

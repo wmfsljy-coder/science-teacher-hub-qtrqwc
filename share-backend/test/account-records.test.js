@@ -221,6 +221,17 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual(L.getItem('sth-exam-teacher-gen'), null);
   });
 
+  await t('[32차] 이 탭은 로그인 유지 끔으로 A, 다른 탭에서 B 로그인 → 이 탭의 A 로그인은 끝나고, B 가 로그아웃해도 A 로 돌아가지 않음', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    assert.ok(String(X.ctx.sessionStorage.getItem('sth-acc')).includes('tokA'));
+    const E = tab(L, {}); E.L.setItem('sth-acc', acc('2102', 'tokB')); await tick();
+    assert.strictEqual(X.ctx.sessionStorage.getItem('sth-acc'), null, 'A 탭 로그인 끝');
+    E.L.removeItem('sth-acc'); await tick();
+    assert.strictEqual(X.win.sthAccount.me(), null, 'A 로 돌아가지 않음');
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
