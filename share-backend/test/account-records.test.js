@@ -232,6 +232,36 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.strictEqual(X.win.sthAccount.me(), null, 'A 로 돌아가지 않음');
   });
 
+  await t('[33차] 다른 탭 B 로그인과 로그아웃이 알림 처리 전에 몰려 와도 이 탭의 A(로그인 유지 끔)는 끝남', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    assert.ok(X.win.sthAccount.me(), 'A 로그인');
+    const E = tab(L, {}); E.L.setItem('sth-acc', acc('2102', 'tokB')); E.L.removeItem('sth-acc'); await tick();   // 사이에 tick 없음
+    assert.strictEqual(X.win.sthAccount.me(), null, 'A 로 돌아가지 않음');
+    assert.strictEqual(X.ctx.sessionStorage.getItem('sth-acc'), null);
+  });
+
+  await t('[33차] 알림을 아예 놓쳐도(다른 탭이 sth-acc-gen 을 바꿈) 이 탭 A 로그인은 끝난 것으로 봄', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    const E = tab(L, {}); await tick();
+    BUS.forEach((b) => { if (b.map === L._m) b.closed = true; });             // 이 탭이 알림을 못 받는 상태(멈춤 등)
+    vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, true); vmSet(E, null);
+    assert.strictEqual(X.win.sthAccount.me(), null, '표시가 바뀌어 A 는 끝');
+  });
+
+  await t('[33차] 혼자 쓰는 탭 전용 로그인은 그대로 유지(표시와 같음)', async () => {
+    const L = Store();
+    const X = tab(L, {}); await tick();
+    vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    await tick();
+    assert.strictEqual(X.win.sthAccount.me().sid, '2101');
+    vmSet(X, { t: 'tokA', me: { sid: '2101', name: '학생2101', x: 1 } }, false);   // 같은 토큰으로 정보만 고침
+    assert.strictEqual(X.win.sthAccount.me().x, 1);
+  });
+
   console.log(`\n${passed} 통과, ${failed} 실패\n`);
   process.exit(failed ? 1 : 0);
 })();
