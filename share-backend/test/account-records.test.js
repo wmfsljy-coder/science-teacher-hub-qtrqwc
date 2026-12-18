@@ -10,7 +10,7 @@ const vm = require('vm');
 const assert = require('assert');
 
 const SRC = fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'account.js'), 'utf8')
-  .replace('  function acc() {', '  window.__setAcc = function (o, r) { setAcc(o, r); };\n  function acc() {');   /* 시험 때만 setAcc 를 꺼내 쓴다 */
+  .replace('  function acc() {', '  window.__setAcc = function (o, r) { return setAcc(o, r); };\n  function acc() {');   /* 시험 때만 setAcc 를 꺼내 쓴다 */
 const vmSet = (T, o, remember) => T.win.__setAcc(o, remember);
 let passed = 0, failed = 0;
 async function t(name, fn) {
@@ -269,7 +269,7 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     assert.ok(X.win.sthAccount.me());
     const E = tab(L, {}); await tick();
     L.failAll = true;
-    vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, false);
+    assert.strictEqual(vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, false), false, 'setAcc 가 거절을 알림');
     assert.strictEqual(E.win.sthAccount.me(), null, '표시를 못 쓰면 B 탭 전용 로그인 거절');
     vmSet(E, null); await tick();
     L.failAll = false;
@@ -283,6 +283,19 @@ const REC = (who) => JSON.stringify({ s: { q1: who + '의 답' }, w: { note: who
     vmSet(X, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, false);
     await tick(); await tick();
     assert.strictEqual((X.win.sthAccount.me() || {}).sid, '2102', 'B 로그인 유지');
+  });
+
+  await t('[35차] 두 탭이 거의 동시에 탭 전용 로그인(표시 쓰기 사이에 다른 탭 로그인) → 앞 탭은 거절, 둘 다 남지 않음', async () => {
+    const L = Store();
+    const X = tab(L, {}); const E = tab(L, {}); await tick();
+    const orig = X.L.setItem; let done = false;
+    X.L.setItem = function (k, v) { orig(k, v); if (k === 'sth-acc-gen' && !done) { done = true; vmSet(E, { t: 'tokB', me: { sid: '2102', name: '학생2102' } }, false); } };
+    const r = X.win.__setAcc({ t: 'tokA', me: { sid: '2101', name: '학생2101' } }, false);
+    X.L.setItem = orig; await tick(); await tick();
+    const a1 = X.win.sthAccount.me(), b1 = E.win.sthAccount.me();
+    assert.ok(!(a1 && b1), '둘 다 로그인 상태면 안 됨');
+    assert.strictEqual(a1, null, 'A 거절');
+    assert.strictEqual((b1 || {}).sid, '2102', 'B 유지');
   });
 
   console.log(`\n${passed} 통과, ${failed} 실패\n`);

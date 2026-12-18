@@ -110,19 +110,27 @@
     /* 로그인이 바뀌면(로그인 유지를 끈 탭 로그인 포함) 기기 공용 '바뀜 표시'를 새 무작위 값으로 — 다른 탭(수업용 기출의 교사 열쇠, 다른 탭의 탭 전용 로그인)이 알아채게. 개인정보 없음.
        수업용 기출의 교사 보기 표시는 지운다(지우기는 저장 공간이 없어도 된다) — 학생이 바뀐 기기에서 앞 선생님 열쇠가 남지 않게 */
     /* 바뀜 표시는 먼저 지우고(지우기는 저장 공간이 없어도 된다 — 다른 탭의 탭 전용 로그인은 이것만으로 끝난다) 새 값을 써서 다시 읽어 확인한다 */
+    var mine = "", ok = true;
     if (ch) {
+      mine = Math.random().toString(36).slice(2) + Date.now().toString(36);
       try { localStorage.removeItem("sth-exam-teacher-gen"); } catch (e) {}
       try { localStorage.removeItem(GEN); } catch (e) {}
-      try { localStorage.setItem(GEN, Math.random().toString(36).slice(2) + Date.now().toString(36)); } catch (e) {}
+      try { localStorage.setItem(GEN, mine); } catch (e) {}
     }
     if (o && !remember) {
+      /* 탭 전용 로그인은 '내가 쓴 표시값'이 그대로 남아 있을 때만 인정한다(저장 실패, 그사이 다른 탭이 로그인해 표시를 바꾼 경우는 거절).
+         같은 토큰으로 정보만 고칠 때는 원래 로그인의 표시값이 그대로여야 한다 */
       var g = ""; try { g = localStorage.getItem(GEN) || ""; } catch (e) {}
-      if (!g) { o = null; try { window.alert("이 기기에 저장 공간이 없어 '로그인 유지 끔'으로 로그인할 수 없습니다. 브라우저 저장 공간을 비운 뒤 다시 해 주세요."); } catch (e) {} }   /* 표시가 없으면 탭 전용 로그인을 인정하지 않는다 */
-      else { var c = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; c.g = g; o = c; }
+      var want = ch ? mine : (was && was.g) || "";
+      if (!want || g !== want) {
+        o = null; ok = false;
+        if (ch) { try { window.alert("이 기기에서 '로그인 유지 끔' 로그인을 마치지 못했습니다(저장 공간 부족이거나 다른 탭에서 로그인이 바뀜). 다시 로그인해 주세요."); } catch (e) {} }
+      } else { var c = {}; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k]; c.g = g; o = c; }
     }
     put(localStorage, KEY, null); put(sessionStorage, KEY, null); if (o) put(remember ? localStorage : sessionStorage, KEY, o); SEEN = (o && o.t) || null; paint();
     /* 로그인·로그아웃이 바뀌면 알린다 — 질문 게시판·돌려 읽기가 새로 고침 없이 바로 쓸 수 있게(qboard.js · peer.js) */
     if ((o && o.t) !== wt) { try { window.dispatchEvent(new CustomEvent("sth-login", { detail: !!o })); } catch (e) {} }
+    return ok;   /* 탭 전용 로그인을 거절했으면 false */
   }
   window.sthAccount = { me: function () { var a = acc(); return a && a.me; }, on: ON,
     /* 로그인한 학생을 반·이름으로 — 투표·돌려 읽기·질문 게시판이 쓴다. 이름은 '@학번', 서버는 토큰 t 로 확인한다 */
@@ -218,7 +226,9 @@
           close(); unlock(); pendingChip(ns + " " + nn);
           call(body).then(function (j) {
             if (!j.ok) { pendingChip(null); lockAll(); return dialog(then, { sid: ns, name: nn, need: j.need || nd, err: j.error || "로그인하지 못했습니다" }); }
-            setAcc({ t: j.t, me: j.me, at: Date.now() }, keep); pullNow(true); setTimeout(loadClass, 800); if (then) then();
+            /* 로그인을 저장하지 못했으면(탭 전용 로그인 거절) 다시 잠그고, 받은 토큰은 서버에서 끝낸다 */
+            if (setAcc({ t: j.t, me: j.me, at: Date.now() }, keep) === false) { pendingChip(null); lockAll(); call({ action: "accLogout", t: j.t }).then(null, function () {}); return; }
+            pullNow(true); setTimeout(loadClass, 800); if (then) then();
           }, function () { pendingChip(null); lockAll(); dialog(then, { sid: ns, name: nn, need: nd, err: "연결하지 못했습니다. 잠시 뒤 다시 해 보세요." }); });
         };
         [p1, p2].forEach(function (x) { if (x) x.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); }); });
