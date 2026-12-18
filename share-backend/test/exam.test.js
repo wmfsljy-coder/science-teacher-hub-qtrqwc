@@ -564,7 +564,7 @@ t('[51차 A-2] 통행증 받기는 잠금 안에서 확인·세고, 잠금을 �
   const realGet = E.g.LockService.getScriptLock;
   E.g.LockService.getScriptLock = () => ({ tryLock: () => { ev.push('lock'); return true; }, releaseLock: () => { ev.push('unlock'); } });
   const realFS = E.g.examFailSheet_;
-  E.g.examFailSheet_ = () => { const sh = realFS(); return { getRange: (...a) => { const r = sh.getRange(...a); return { getValues: () => r.getValues(), setValues: (v) => { ev.push('count'); return r.setValues(v); } }; } }; };
+  E.g.examFailSheet_ = () => { const sh = realFS(); return { getRange: (...a) => { const r = sh.getRange(...a); return { getValues: () => r.getValues(), setNumberFormat: (x) => r.setNumberFormat ? r.setNumberFormat(x) : r, setValues: (v) => { if (a[1] === 1) ev.push('count'); return r.setValues(v); } }; } }; };
   assert.strictEqual(E.g.examPass_({ key: '틀림' }).ok, false);
   assert.deepStrictEqual(ev, ['lock', 'count', 'unlock'], '세기는 잠금 안');
   ev.length = 0; assert.strictEqual(E.g.examPass_({ key: E.tk }).ok, true); assert.deepStrictEqual(ev, ['lock', 'unlock']);
@@ -591,6 +591,27 @@ t('틀린 열쇠를 자꾸 넣으면 통행증 받기를 잠시 막는다(맞는
   assert.strictEqual(E.post({ action: 'examPass', key: E.tk }).ok, true, '10분 뒤 다시 됨');
   assert.strictEqual(E.post({ action: 'examPass', key: '틀림31' }).ok, false);
   assert.strictEqual(E.post({ action: 'examPass', key: E.tk }).ok, true, '10분 지난 실패는 세지 않음');
+});
+t('[59차 A-1] B1 을 바꿨다가 옛 값으로 되돌려도 옛 통행증은 살아나지 않는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const B1 = (v) => E.g.SpreadsheetApp.getActiveSpreadsheet().getSheetByName('설정').getRange('B1').setValue(v);
+  const p = E.post({ action: 'examPass', key: E.tk }).pass;
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, true);
+  B1('sth-잠깐바꿈1234');
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false);
+  B1(E.tk);
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false, '되돌려도 거절');
+  const p2 = E.post({ action: 'examPass', key: E.tk }).pass;
+  assert.notStrictEqual(p2, p); assert.strictEqual(E.post({ action: 'examList', pass: p2, unit: 'eshs-2-1' }).ok, true, '열쇠를 다시 넣으면 됨');
+});
+t('[59차] 통행증 번호 칸(C2)을 지우면 모든 통행증이 끝나고, 번호 칸은 수식이 되지 않는다', () => {
+  const E = setup(); E.put(ITEMS());
+  const p = E.post({ action: 'examPass', key: E.tk }).pass;
+  const sh = E.g.SpreadsheetApp.getActiveSpreadsheet().getSheetByName('기출열쇠기록');
+  const v = sh.getRange(2, 3, 1, 2).getValues()[0];
+  assert.ok(/^s[0-9a-f]{32}$/.test(v[0])); assert.ok(/^h/.test(v[1]), '확인값은 글자로 시작(= + - @ 아님)');
+  sh.getRange(2, 3).setValue('');
+  assert.strictEqual(E.post({ action: 'examList', pass: p, unit: 'eshs-2-1' }).ok, false);
 });
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

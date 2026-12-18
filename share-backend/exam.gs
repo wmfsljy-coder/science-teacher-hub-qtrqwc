@@ -58,14 +58,31 @@ function examCan_(who, unit) {
  *  명단·PIN·반 관리 같은 다른 교사 일과 기출 넣기·지우기(관리 열쇠)에는 쓸 수 없다.
  *  교사 열쇠(설정 B1)에서 만들어지므로 B1 을 바꾸면 모든 기기의 통행증이 한꺼번에 끝난다. */
 var EXAM_PASS = /^xp1\.[A-Za-z0-9_-]{20,64}$/;
-function examPassFor_(k) { k = String(k == null ? '' : k); return k ? 'xp1.' + hmac_('examPass|' + k) : ''; }   /* k = 한 번 읽은 B1 값 */
-function examPassOk_(p) { return typeof p === 'string' && EXAM_PASS.test(p) && keyEq_(p, examPassFor_(teacherKey_())); }   /* 글자만(배열·숫자 등은 거절) */
+/** 통행증 번호(폐기용) — '기출열쇠기록' 탭 C2 = 번호, D2 = 그 번호를 만들 때의 B1 확인값.
+ *  B1 이 그때와 다르면(바꿈, 옛 값으로 되돌림 모두) 새 번호를 만든다 → 그 전 통행증은 다시 살아나지 않는다. C2 를 지우거나 고쳐도 모든 통행증이 끝난다.
+ *  locked = 부른 쪽이 이미 스크립트 잠금을 쥐고 있음. 번호를 못 정하면 '' (통행증 없음) */
+function examEpoch_(k, locked) {
+  var hk = 'h' + hmac_('examB1|' + k), sh = examFailSheet_();
+  var read = function () { var v = sh.getRange(2, 3, 1, 2).getValues()[0]; return /^s[0-9a-f]{32}$/.test(String(v[0])) && String(v[1]) === hk ? String(v[0]) : ''; };
+  var e = read(); if (e) return e;
+  var lk = null;
+  if (!locked) { lk = LockService.getScriptLock(); if (!lk.tryLock(8000)) return ''; }
+  try {
+    e = read(); if (e) return e;
+    e = 's' + Utilities.getUuid().replace(/-/g, '');
+    sh.getRange(2, 3, 1, 2).setNumberFormat('@'); sh.getRange(2, 3, 1, 2).setValues([[e, hk]]);
+    if (SpreadsheetApp.flush) SpreadsheetApp.flush();
+    return read() === e ? e : '';
+  } finally { if (lk) lk.releaseLock(); }
+}
+function examPassFor_(k, locked) { k = String(k == null ? '' : k); if (!k) return ''; var e = examEpoch_(k, locked); return e ? 'xp1.' + hmac_('examPass|' + k + '|' + e) : ''; }   /* k = 한 번 읽은 B1 값 */
+function examPassOk_(p) { if (typeof p !== 'string' || !EXAM_PASS.test(p)) return false; var want = examPassFor_(teacherKey_()); return !!want && keyEq_(p, want); }   /* 글자만(배열·숫자 등은 거절) */
 /** 교사 열쇠 → 이 기기가 기억할 기출 통행증.
  *  B1 은 한 번만 읽어 그 값으로 열쇠 확인과 통행증 만들기를 같이 한다(그 사이 B1 이 바뀌어도 옛 열쇠로 새 통행증을 받지 못하게).
  *  틀린 열쇠가 최근 10분 안에 30번이면 그때부터 10분 동안 맞는 열쇠도 막는다 — 확인·세기는 잠금 안에서(동시 요청에도 빠짐없이 센다).
  *  기록은 캐시(중간에 사라질 수 있음)가 아니라 시트 '기출열쇠기록' 탭 2행에 둔다: A2 = 최근 틀린 시각들(ms, JSON), B2 = 막힘 끝 시각(ms) */
 var EXAM_FAIL_N = 30, EXAM_FAIL_WIN = 600e3;
-function examFailSheet_() { return accSheet_('기출열쇠기록', ['틀린 교사 열쇠 시각(최근 10분 30번이면 10분 막음)', '막힘 끝']); }
+function examFailSheet_() { return accSheet_('기출열쇠기록', ['틀린 교사 열쇠 시각(최근 10분 30번이면 10분 막음)', '막힘 끝', '교사 통행증 번호(지우면 모든 기기 교사 보기 끝)', 'B1 확인값']); }
 function examPass_(d) {
   var given = d && d.key;
   var lk = LockService.getScriptLock();
@@ -83,7 +100,7 @@ function examPass_(d) {
       if (SpreadsheetApp.flush) SpreadsheetApp.flush();
       return { ok: false, error: '교사 열쇠가 맞지 않습니다' };
     }
-    var pass = examPassFor_(k); if (!pass) return { ok: false, error: '교사 열쇠가 맞지 않습니다' };
+    var pass = examPassFor_(k, true); if (!pass) return { ok: false, error: '잠시 뒤 다시 넣어 주세요' };
     return { ok: true, pass: pass };
   } finally { lk.releaseLock(); }
 }
