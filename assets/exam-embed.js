@@ -66,7 +66,7 @@
     window.addEventListener("message", function (e) {
       if (!fr || e.source !== fr.contentWindow || e.origin !== location.origin) return;
       var d = e.data; if (!d || d.sthExam !== 1) return;
-      if (typeof d.h === "number" && d.h > 0 && d.h < 200000) fr.style.height = Math.ceil(d.h) + "px";
+      if (typeof d.h === "number" && d.h > 0 && d.h < 200000) fr.style.height = (Math.ceil(d.h) + 8) + "px";   /* 몇 px 여유 */
       if (d.fs === 1) { fr.classList.add("xe-fs"); document.documentElement.classList.add("xe-lock"); }
       if (d.fs === 0) unFs();
     });

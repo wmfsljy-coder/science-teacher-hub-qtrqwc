@@ -131,7 +131,7 @@ body.fsx-on { overflow: hidden; }
   try { SAMETOP = window.top.location.origin === location.origin && window.parent.location.origin === location.origin; } catch (e) { SAMETOP = false; }
   if (FRAMED && !SAMETOP) { document.body.innerHTML = ""; return; }
   var EMBED = FRAMED && /[?&]embed=1(&|$)/.test(location.search);
-  if (EMBED) document.body.classList.add("embed");
+  if (EMBED) { document.body.classList.add("embed"); document.documentElement.style.overflowY = "hidden"; }   /* 높이는 부모가 맞추므로 안쪽 스크롤 막대는 숨김(몇 px 어긋나도 막대가 생기지 않게) */
   function tellParent(o) { if (!EMBED) return; try { window.parent.postMessage(Object.assign({ sthExam: 1 }, o), location.origin); } catch (e) {} }
   /* 교사 보기: 교사 열쇠를 한 번 넣으면 서버가 주는 '기출 교사 통행증'(기출 보기에만 통함, 교사 열쇠 자체는 저장하지 않음)을
      이 기기에 기억해 두고, '선생님 보기 끝내기'를 누를 때까지 다시 묻지 않는다(선생님 2026-12-18 "교사 기기는 계속 교사로").
