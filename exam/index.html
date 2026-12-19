@@ -62,6 +62,12 @@ body.fsx-on { overflow: hidden; }
   .pub li { margin: 6px 0; font-size: 15px; line-height: 1.6; }
   .pub a { color: var(--brand-700); font-weight: 700; }
   .noprint { display: none; }
+  /* 끼워 넣기(단원 화면 '수준별 문제' 아래, ?embed=1): 머리·과목·단원 고르기를 숨기고 소단원·문항만 */
+  body.embed { background: transparent; }
+  body.embed .hero, body.embed #modes, body.embed #search, body.embed #subjects, body.embed #units { display: none !important; }
+  body.embed .wrap { padding: 0 2px 8px; max-width: none; }
+  body.embed .warn { font-size: 13.5px; padding: 8px 12px; margin: 4px 0 8px; }
+  body.embed #secs h2 { display: none; }
   @media print { body > * { display: none !important; } body > .noprint { display: block !important; font-size: 20px; padding: 40px; } }
 </style>
 </head>
@@ -119,6 +125,14 @@ body.fsx-on { overflow: hidden; }
   var $ = function (id) { return document.getElementById(id); };
   var ACC = window.sthAccount || { me: function () { return null; }, on: false };
   var MOCK = !!window.sthAccMock;
+  /* 끼워 넣기 — 같은 주소(github.io)의 단원 화면이 iframe 으로 열 때만. 높이·전체 화면은 부모(assets/exam-embed.js)에 알린다 */
+  /* 다른 사이트가 이 화면을 iframe 으로 감싸면(맨 바깥 창까지 같은 주소가 아니면) 아무것도 그리지 않는다 — 끼워 넣기는 우리 단원 화면에서만 */
+  var FRAMED = window.top !== window, SAMETOP = false;
+  try { SAMETOP = window.top.location.origin === location.origin && window.parent.location.origin === location.origin; } catch (e) { SAMETOP = false; }
+  if (FRAMED && !SAMETOP) { document.body.innerHTML = ""; return; }
+  var EMBED = FRAMED && /[?&]embed=1(&|$)/.test(location.search);
+  if (EMBED) document.body.classList.add("embed");
+  function tellParent(o) { if (!EMBED) return; try { window.parent.postMessage(Object.assign({ sthExam: 1 }, o), location.origin); } catch (e) {} }
   /* 교사 보기: 교사 열쇠를 한 번 넣으면 서버가 주는 '기출 교사 통행증'(기출 보기에만 통함, 교사 열쇠 자체는 저장하지 않음)을
      이 기기에 기억해 두고, '선생님 보기 끝내기'를 누를 때까지 다시 묻지 않는다(선생님 2026-12-18 "교사 기기는 계속 교사로").
      통행증은 넣을 때의 학생 로그인(없음 포함)과 묶는다 — 이 기기에서 로그인·로그아웃·다른 학생 로그인이 생기면 잊는다
@@ -440,7 +454,7 @@ body.fsx-on { overflow: hidden; }
     try { $("secs").scrollIntoView({ block: "start" }); } catch (e) {}
   }
 
-  function save() { try { sessionStorage.setItem("sth-exam-cur", JSON.stringify(cur)); } catch (e) {} }
+  function save() { if (EMBED) return; try { sessionStorage.setItem("sth-exam-cur", JSON.stringify(cur)); } catch (e) {} }   /* 끼워 넣기는 같은 탭의 기출 화면 고른 자리를 덮지 않는다 */
   /* 주소에 고른 단원·소단원을 남긴다(?u=…&s=…) — 다시 열거나 같은 기기에서 돌아와도 그 자리로. 다른 꼬리(?mock=1 등)는 그대로 */
   function setUrl() {
     try {
@@ -634,8 +648,9 @@ body.fsx-on { overflow: hidden; }
     for (var i = 0; i < all.length; i++) if (all[i]._fb) all[i]._fb.textContent = all[i] === on ? "✕ 전체 화면 끝내기" : "⛶ 전체 화면";
   }
   function fsOff() {
-    var xs = document.querySelectorAll(".item.fsx"); for (var i = 0; i < xs.length; i++) xs[i].classList.remove("fsx");
+    var xs = document.querySelectorAll(".item.fsx"), was = xs.length > 0; for (var i = 0; i < xs.length; i++) xs[i].classList.remove("fsx");
     document.body.classList.remove("fsx-on");
+    if (was) tellParent({ fs: 0 });
     if (natEl()) natExit();
     FSNAT = false;
     fsLabel();
@@ -644,6 +659,7 @@ body.fsx-on { overflow: hidden; }
     if (fsEl() === c) { fsOff(); return; }
     var xs = document.querySelectorAll(".item.fsx"); for (var i = 0; i < xs.length; i++) xs[i].classList.remove("fsx");
     c.classList.add("fsx"); document.body.classList.add("fsx-on"); c.scrollTop = 0; fsLabel();
+    tellParent({ fs: 1 });   /* 끼워 넣기면 부모가 이 iframe 을 화면 가득 키운다 */
     if (!natEl()) {
       var d = document.documentElement;
       try { if (d.requestFullscreen) { quiet(d.requestFullscreen()); FSNAT = true; } else if (d.webkitRequestFullscreen) { d.webkitRequestFullscreen(); FSNAT = true; } } catch (e) { FSNAT = false; }
@@ -709,7 +725,7 @@ body.fsx-on { overflow: hidden; }
 
   /* 지난번 고른 것(이 탭)과 주소의 ?u=…&s=… — 모르는 값은 버린다 */
   try {
-    var c0 = JSON.parse(sessionStorage.getItem("sth-exam-cur") || "null");
+    var c0 = EMBED ? null : JSON.parse(sessionStorage.getItem("sth-exam-cur") || "null");
     if (c0 && typeof c0 === "object") {
       cur.mode = c0.mode === "topic" ? "topic" : "unit";
       if (SUBJ.some(function (s) { return s.k === c0.subj; })) cur.subj = c0.subj;
@@ -721,8 +737,16 @@ body.fsx-on { overflow: hidden; }
   } catch (e) {}
   var qu = null, qsec = null; try { var sp = new URLSearchParams(location.search); qu = sp.get("u"); qsec = sp.get("s"); } catch (e) {}
   if (isUnit(qu)) { cur.mode = "unit"; cur.unit = qu; cur.subj = subjOf(qu).k; cur.sec = isSec(qu, qsec) ? qsec : ""; }
+  else if (EMBED) { cur.mode = "unit"; cur.unit = null; }
+  if (EMBED) cur.mode = "unit";
   setUrl();   /* 모르는 u·s 값은 주소에서도 지운다 */
   paintWho(); show();
+  if (EMBED) {   /* 내 높이를 부모에게 알린다(부모가 iframe 높이를 맞춤) */
+    /* 문서 전체 높이(scrollHeight)는 iframe 보다 작아지지 않으므로, 내용(main) 끝 위치로 잰다 — 문항이 줄면 iframe 도 줄어든다 */
+    var MAIN = document.querySelector("main"), lastH = 0, sendH = function () { var h = Math.ceil(MAIN.offsetTop + MAIN.offsetHeight + 12); if (h !== lastH) { lastH = h; tellParent({ h: h }); } };
+    if (window.ResizeObserver) new ResizeObserver(sendH).observe(MAIN); else setInterval(sendH, 700);
+    window.addEventListener("load", sendH); sendH();
+  }
   pubIndex();   /* 받으면 pubIndex 가 단원 화면 문항 수를 채운다 */
   /* 로그인이 바뀌면(이 탭·다른 탭에서 로그아웃·다른 학생 로그인) 화면의 문항 그림·학번을 바로 지우고 다시 연다.
      다른 탭의 변화는 storage 이벤트로, 잠자던 탭·뒤로 가기로 돌아온 화면은 pageshow·visibilitychange·focus 에서 다시 확인한다. */

@@ -5,7 +5,7 @@ import Counts from "@/components/Counts";
 import Markdown from "@/components/Markdown";
 import QrProjector from "@/components/QrProjector";
 import Thumb from "@/components/Thumb";
-import { assetUrl, BASE, getCourses, getUnit, GITHUB, OPEN, OWNER, teacherUnitTargets } from "@/lib/content";
+import { assetUrl, BASE, getCourses, getUnit, GITHUB, OPEN, OWNER } from "@/lib/content";
 import { btnPrimary, btnSecondary, card, tone } from "@/lib/ui";
 
 export const dynamicParams = false;
@@ -160,7 +160,7 @@ export default async function UnitPage({ params }: PageProps<"/u/[repo]/[unit]/p
 
         {/* 옆 칸: QR · 성취기준 · 링크 */}
         <aside className="order-first space-y-6 lg:sticky lg:top-24 lg:order-none lg:self-start">
-          {/* 🎒 학생 QR 과 🧑‍🏫 교사 QR 은 칸을 따로 — 학생 칸에는 교사용 주소를 두지 않음 */}
+          {/* 🎒 학생 QR (교사 QR 은 2026-12-19 뺌) */}
           <section className={`${card} no-print border-green-600 p-5 dark:border-green-700`} aria-labelledby="qr-h" data-qr-section="s">
             <h2 id="qr-h" className="mb-3 text-lg font-extrabold text-green-800 dark:text-green-300">
               🎒 학생 QR
@@ -174,19 +174,6 @@ export default async function UnitPage({ params }: PageProps<"/u/[repo]/[unit]/p
                 🎒 소단원 학생 QR 모음·인쇄
               </a>
             )}
-          </section>
-          <section className={`${card} no-print border-blue-900 p-5 dark:border-blue-700`} aria-labelledby="qr-t-h" data-qr-section="t">
-            <h2 id="qr-t-h" className="mb-1 text-lg font-extrabold text-blue-900 dark:text-blue-200">
-              🧑‍🏫 교사 QR
-            </h2>
-            <p className="mb-3 text-xs font-semibold text-slate-500 dark:text-slate-400">교사 휴대폰으로만 찍으세요. 학생에게 보여 주지 마세요.</p>
-            <QrProjector kind="t" head={{ ...qrHead, sec: "단원 전체" }} targets={teacherUnitTargets(course, unit)} />
-            <a
-              href={`${BASE}/qr/?k=t&u=${encodeURIComponent(`${course.repo}/${unit.slug}`)}`}
-              className="mt-2 flex min-h-11 items-center justify-center rounded-xl border-2 border-blue-900 px-3 text-sm font-bold text-blue-900 hover:bg-orange-50 dark:text-blue-200"
-            >
-              🧑‍🏫 교사 QR 모음·인쇄
-            </a>
           </section>
 
           {unit.standards.length > 0 && (

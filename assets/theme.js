@@ -982,7 +982,7 @@
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
   })();
-  /* ---------- 입장 QR: 🎒 학생 QR 과 🧑‍🏫 교사 QR (버튼은 교사 기기에서만) ----------
+  /* ---------- 입장 QR: 🎒 학생 QR (버튼은 교사 기기에서만) — 🧑‍🏫 교사 QR 은 2026-12-19 선생님 말씀으로 뺐다(아래 설명의 교사 QR 줄은 예전 기록) ----------
      두 갈래를 색·꼬리표·말로 확실히 나눈다. 화면 가득 띄우는 창 맨 위에 늘 [갈래 꼬리표 · 과목 · 단원 · 소단원].
      · 🎒 학생 QR(초록): 단원 = 단원 주소 · 소단원 = 단원 주소?sec=02 · 과목 = 과목 첫 화면?all=1.
        교사용 꼬리(open·mode·key·show·teacher …)는 늘 뺀다 — 주소를 처음부터 다시 만들고 sec·all 만 남긴다.
@@ -1050,7 +1050,7 @@
     var pickCls = "";   /* 학생 QR 에 넣을 반(이 화면을 닫을 때까지 기억) */
     /* 화면 가득 QR 창 — set.kind 가 "teacher" 라도 교사 기기가 아니면 학생 QR 만 */
     window.sthQRSet = function (set) {
-      var canT = !!(TEACHER && set.teacher && set.teacher.length);
+      var canT = false;   /* 교사 QR 은 뺐다(선생님 2026-12-19 "교사 qr은 지우자, 어차피 링크만 있으면 전부 가능") — 늘 학생 QR 만 */
       var kind = set.kind === "teacher" && canT ? "teacher" : "student", ti = 0;
       load(function () {
         var o = document.createElement("div"); o.className = "qr-full"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
@@ -1115,9 +1115,9 @@
       var t = unitTitle(), w = here(), base = unitBase();
       window.sthQRSet({ kind: kind === "teacher" ? "teacher" : "student", subj: t.subj, unit: t.unit, sec: "소단원 " + name, student: { url: base + "?sec=" + sec }, teacher: teacherUnit(base, w.repo, w.slug, sec) });
     };
-    function pair(stuText, tchText, onStu, onTch) {
+    function pair(stuText, tchText, onStu, onTch) {   /* 예전에는 학생·교사 두 단추 — 교사 QR 을 뺀 뒤로 학생 단추만(부르는 곳은 그대로) */
       var g = document.createElement("span"); g.className = "qr-pair";
-      [[stuText, "qr-stu", onStu], [tchText, "qr-tch", onTch]].forEach(function (x) {
+      [[stuText, "qr-stu", onStu]].forEach(function (x) {
         var b = document.createElement("button"); b.type = "button"; b.className = "qr-btn " + x[1]; b.textContent = x[0];
         b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); x[2](); });
         g.appendChild(b);
@@ -1146,12 +1146,10 @@
         box.innerHTML = "<div class='sq-code'></div><div class='sq-txt'><span class='sq-kind'>🎒 학생용</span><b>" + esc(subj) + " 전체 QR</b>"
           + "<span>학생이 찍으면 " + esc(subj) + "의 모든 단원 목록이 열리고, 골라서 들어갑니다. 한 단원만 열려면 단원 카드의 ‘🎒 학생 QR’을 쓰세요.</span>"
           + "<div class='sq-row'><button type='button' class='btn primary sq-big'>🎒 학생 QR 크게 띄우기</button>"
-          + "<button type='button' class='btn sq-teacher'>🧑‍🏫 교사 QR</button>"
           + "<a class='btn' href='https://wmfsljy-coder.github.io/science-teacher-hub-qtrqwc/qr/?s=" + encodeURIComponent(subj) + "'>🖨 과목 QR 모음·인쇄</a></div>"
           + "<div class='sq-url'>" + esc(surl.replace(/^https?:\/\//, "")) + "</div></div>";
         hero.appendChild(box);
         box.querySelector(".sq-big").addEventListener("click", function () { window.sthQRSet(sset("student")); });
-        box.querySelector(".sq-teacher").addEventListener("click", function () { window.sthQRSet(sset("teacher")); });
         load(function () { var q = window.qrcode(0, "M"); q.addData(surl); q.make(); box.querySelector(".sq-code").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: subj + " 전체 학생 QR" }); });
       }
     }

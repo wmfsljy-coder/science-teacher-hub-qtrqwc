@@ -4,14 +4,11 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { KIND_BORDER, KIND_TAG, KIND_TAG_CLS, QrSvg, type QrKind } from "@/components/Qr";
 import { useClassConn, withConn } from "@/components/useClassConn";
 
-type Target = { label: string; url: string; note: string };
 export type QrCourse = {
   repo: string;
   name: string;
   allUrl: string;
-  /** 교사 QR(허브 과목 화면 · 과목 첫 화면 교사 보기) */
-  teacher: Target[];
-  units: { slug: string; chapter: string; title: string; url: string; sections: [string, string][]; teacher: Target[] }[];
+  units: { slug: string; chapter: string; title: string; url: string; sections: [string, string][] }[];
 };
 /* 카드 한 장 — 갈래(kind)마다 따로 만들어 섞이지 않음 */
 type CardData = { key: string; kind: QrKind; level: "subject" | "unit" | "section"; subj: string; unit: string; sec: string; label: string; url: string; note: string };
@@ -33,40 +30,27 @@ const chip = (on: boolean) =>
       ? "border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-400 dark:text-slate-950"
       : "border-slate-300 bg-white text-slate-700 hover:border-teal-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
   }`;
-const kindBtn = (k: QrKind, on: boolean) =>
-  `min-h-16 flex-1 rounded-2xl border-4 px-5 text-xl font-extrabold transition focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-teal-500 sm:text-2xl ${
-    on
-      ? k === "s"
-        ? "border-green-600 bg-green-600 text-white"
-        : "border-blue-900 bg-blue-900 text-white"
-      : k === "s"
-        ? "border-green-600 bg-white text-green-800 hover:bg-green-50 dark:bg-slate-900 dark:text-green-300"
-        : "border-blue-900 bg-white text-blue-900 hover:bg-orange-50 dark:border-blue-400 dark:bg-slate-900 dark:text-blue-200"
-  }`;
 
-/* 과목·단원·소단원 입장 QR 모음(인쇄하면 A4 한 장에 6개). 맨 위에서 🎒 학생 QR | 🧑‍🏫 교사 QR 을 고르면 그 갈래만 보이고 그 갈래만 인쇄됨.
- * 주소 ?k=t(교사) · ?s=과목이름 · ?u=저장소/단원 으로 바로 고를 수 있음 */
+/* 과목·단원·소단원 학생 입장 QR 모음(인쇄하면 A4 한 장에 6개). 교사 QR 은 2026-12-19 선생님 말씀으로 뺐다("어차피 링크만 있으면 전부 가능").
+ * 주소 ?s=과목이름 · ?u=저장소/단원 으로 바로 고를 수 있음(예전 ?k=t 는 무시) */
 export default function QrSheet({ courses, open = false, base = "" }: { courses: QrCourse[]; open?: boolean; base?: string }) {
   /* 처음 한 번 주소의 ?s= · ?u= · ?k= 를 읽음(서버 그림에서는 빈값) */
   const initS = useSyncExternalStore(subscribeNone, () => param("s"), () => "");
   const initU = useSyncExternalStore(subscribeNone, () => param("u"), () => "");
-  const initK = useSyncExternalStore(subscribeNone, () => param("k"), () => "");
   const [pickS, setPickS] = useState<string | null>(null);
   const [pickU, setPickU] = useState<string | null>(null);
-  const [pickK, setPickK] = useState<QrKind | null>(null);
   const [cls, setCls] = useState("");
   const [big, setBig] = useState<CardData | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const conn = useClassConn(open, base);
 
-  const k: QrKind = pickK ?? (initK === "t" ? "t" : "s");
+  const k = "s" as QrKind;   /* 학생 QR 만 */
   const s = pickS ?? (initS ? courses.find((c) => c.name.startsWith(initS) || c.repo === initS)?.repo || "" : initU ? initU.split("/")[0] : "");
   const u = pickU ?? (initU && (!pickS || pickS === initU.split("/")[0]) ? initU : "");
 
-  const remember = (ns: string, nu: string, nk: QrKind) => {
+  const remember = (ns: string, nu: string) => {
     const a = new URLSearchParams();
     const c = courses.find((x) => x.repo === ns);
-    if (nk === "t") a.set("k", "t");
     if (c) a.set("s", c.name);
     if (nu) a.set("u", nu);
     history.replaceState(null, "", a.toString() ? `?${a}` : location.pathname);
@@ -82,26 +66,20 @@ export default function QrSheet({ courses, open = false, base = "" }: { courses:
         cards.push({
           head: `${c.name} — 과목 전체`,
           items:
-            k === "s"
-              ? [{ key: `${c.repo}-all-s`, kind: "s", level: "subject", subj: c.name, unit: "과목 전체 · 단원 목록", sec: "", label: "", url: stu(c.allUrl), note: "" }]
-              : c.teacher.map((t, i) => ({ key: `${c.repo}-all-t${i}`, kind: "t" as const, level: "subject" as const, subj: c.name, unit: "과목 전체", sec: "", label: t.label, url: t.url, note: t.note })),
+            [{ key: `${c.repo}-all-s`, kind: "s", level: "subject", subj: c.name, unit: "과목 전체 · 단원 목록", sec: "", label: "", url: stu(c.allUrl), note: "" }],
         });
       for (const x of units) {
         const unitName = `${x.chapter} ${x.title}`;
         const whole: CardData[] =
-          k === "s"
-            ? [{ key: `${c.repo}-${x.slug}-s`, kind: "s", level: "unit", subj: c.name, unit: unitName, sec: "단원 전체 · 00 들어가기부터", label: "", url: stu(x.url), note: "" }]
-            : x.teacher.map((t, i) => ({ key: `${c.repo}-${x.slug}-t${i}`, kind: "t" as const, level: "unit" as const, subj: c.name, unit: unitName, sec: "단원 전체", label: t.label, url: t.url, note: t.note }));
-        const secs: CardData[] = x.sections.map(([no, nm]) =>
-          k === "s"
-            ? { key: `${c.repo}-${x.slug}-${no}-s`, kind: "s", level: "section", subj: c.name, unit: unitName, sec: `소단원 ${no} ${nm}`, label: "", url: stu(`${x.url}?sec=${no}`), note: "" }
-            : { key: `${c.repo}-${x.slug}-${no}-t`, kind: "t", level: "section", subj: c.name, unit: unitName, sec: `소단원 ${no} ${nm}`, label: "소단원 교사 미리 보기", url: `${x.url}?sec=${no}&open=1`, note: x.teacher[0]?.note || "" },
-        );
+          [{ key: `${c.repo}-${x.slug}-s`, kind: "s", level: "unit", subj: c.name, unit: unitName, sec: "단원 전체 · 00 들어가기부터", label: "", url: stu(x.url), note: "" }];
+        const secs: CardData[] = x.sections.map(([no, nm]) => ({
+          key: `${c.repo}-${x.slug}-${no}-s`, kind: "s", level: "section", subj: c.name, unit: unitName, sec: `소단원 ${no} ${nm}`, label: "", url: stu(`${x.url}?sec=${no}`), note: "",
+        }));
         cards.push({ head: `${c.name} · ${unitName}`, items: [...whole, ...secs] });
       }
       return { repo: c.repo, cards };
     });
-  }, [courses, s, u, k, conn, cls]);
+  }, [courses, s, u, conn, cls]);
 
   const openBig = (c: CardData) => {
     setBig(c);
@@ -113,39 +91,28 @@ export default function QrSheet({ courses, open = false, base = "" }: { courses:
   return (
     <div data-qr-kind={k}>
       <div className="no-print space-y-4 rounded-3xl border-2 border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 sm:p-5">
-        <div role="group" aria-label="QR 갈래" className="flex flex-wrap gap-3">
-          {(["s", "t"] as const).map((x) => (
-            <button key={x} type="button" aria-pressed={k === x} className={kindBtn(x, k === x)} onClick={() => { setPickK(x); remember(s === "*" ? "" : s, u, x); }}>
-              {x === "s" ? "🎒 학생 QR" : "🧑‍🏫 교사 QR"}
-            </button>
-          ))}
-          <p className="w-full text-sm font-semibold text-slate-600 dark:text-slate-300">
-            {k === "s"
-              ? "학생 QR: 학생이 찍어 단원·소단원·과목 단원 목록으로 들어갑니다. 교사용 주소(교사 미리 보기·지도안)는 하나도 들어가지 않습니다."
-              : "교사 QR: 교사 휴대폰으로 찍어 교사 미리 보기(교사 안내·시연 모드)·허브 지도안을 엽니다. 학생에게 보여 주거나 나눠 주지 마세요."}
-          </p>
-        </div>
+        <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">🎒 학생 QR: 학생이 찍어 단원·소단원·과목 단원 목록으로 들어갑니다.</p>
         <div role="group" aria-label="과목" className="flex flex-wrap gap-2">
           <span className="w-full text-sm font-bold text-slate-500 dark:text-slate-400">과목</span>
           {courses.map((c) => (
-            <button key={c.repo} type="button" aria-pressed={s === c.repo} className={chip(s === c.repo)} onClick={() => { setPickS(c.repo); setPickU(""); remember(c.repo, "", k); }}>
+            <button key={c.repo} type="button" aria-pressed={s === c.repo} className={chip(s === c.repo)} onClick={() => { setPickS(c.repo); setPickU(""); remember(c.repo, ""); }}>
               {c.name}
             </button>
           ))}
-          <button type="button" aria-pressed={s === "*"} className={chip(s === "*")} onClick={() => { setPickS("*"); setPickU(""); remember("", "", k); }}>
+          <button type="button" aria-pressed={s === "*"} className={chip(s === "*")} onClick={() => { setPickS("*"); setPickU(""); remember("", ""); }}>
             모든 과목
           </button>
         </div>
         {course && (
           <div role="group" aria-label="단원" className="flex flex-wrap gap-2">
             <span className="w-full text-sm font-bold text-slate-500 dark:text-slate-400">단원 (고르면 그 단원만 인쇄)</span>
-            <button type="button" aria-pressed={!u} className={chip(!u)} onClick={() => { setPickU(""); remember(s, "", k); }}>
+            <button type="button" aria-pressed={!u} className={chip(!u)} onClick={() => { setPickU(""); remember(s, ""); }}>
               전체 단원
             </button>
             {course.units.map((x) => {
               const id = `${course.repo}/${x.slug}`;
               return (
-                <button key={id} type="button" aria-pressed={u === id} className={chip(u === id)} onClick={() => { setPickU(id); remember(s, id, k); }}>
+                <button key={id} type="button" aria-pressed={u === id} className={chip(u === id)} onClick={() => { setPickU(id); remember(s, id); }}>
                   {x.chapter} {x.title}
                 </button>
               );
