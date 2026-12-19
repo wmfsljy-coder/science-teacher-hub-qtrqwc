@@ -49,7 +49,7 @@ t('로그인 안 하면 목록도 그림도 없다', () => {
   const c = E.post({ action: 'examList', unit: 'eshs-2-1', key: '틀린열쇠' });
   assert.strictEqual(c.ok, false);
 });
-t('지구과학 수업 반 학생은 지구과학 단원을 받고, 다른 과목 단원은 못 받는다', () => {
+t('[2026-12-19] 명단에 있는 학생은 반·학년과 상관없이 모든 과목 단원을 받는다', () => {
   const E = setup(); E.put(ITEMS());
   const t1 = E.login('20101', '차카타');
   const l = E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' });
@@ -58,9 +58,10 @@ t('지구과학 수업 반 학생은 지구과학 단원을 받고, 다른 과�
   const im = E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' });
   assert.strictEqual(im.ok, true); assert.ok(im.img.startsWith('data:image/webp;base64,'));
   assert.strictEqual(im.img.slice(23), B64(3000));
-  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'esys-1-2' }).ok, false, '지구시스템 수업 반이 아님');
-  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'is2-1-1' }).ok, false, '2학년은 통합과학 아님');
-  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'g2025-09-is-12' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'esys-1-2' }).ok, true, '다른 선택 과목도');
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'is2-1-1' }).ok, true, '2학년도 통합과학');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'g2025-09-is-12' }).ok, true);
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'zz-1-1' }).ok, false, '없는 단원은 거절');
 });
 t('여러 단원에 걸친 문항은 그 중 한 과목만 들어도 받는다', () => {
   const E = setup(); E.put(ITEMS());
@@ -69,7 +70,7 @@ t('여러 단원에 걸친 문항은 그 중 한 과목만 들어도 받는다',
   assert.deepStrictEqual(l.items.map((x) => x.id), ['k2026-11-es1-03']);
   const im = E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-03' });
   assert.strictEqual(im.ok, true); assert.strictEqual(im.img.slice(23), B64(120000), '나눠 담은 큰 그림이 그대로 돌아온다');
-  assert.strictEqual(E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-07' }).ok, false, '지구과학만 있는 문항');
+  assert.strictEqual(E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-07' }).ok, true, '반 구분 없음 — 다른 과목 문항도');
 });
 t('1학년은 통합과학 단원을 받는다', () => {
   const E = setup(); E.put(ITEMS());
@@ -77,53 +78,26 @@ t('1학년은 통합과학 단원을 받는다', () => {
   const l = E.post({ action: 'examList', t: t3, unit: 'is2-1-1' });
   assert.strictEqual(l.ok, true); assert.strictEqual(l.items.length, 1); assert.ok(!('ans' in l.items[0]), '정답은 목록에 없음');
   assert.strictEqual(E.post({ action: 'examAns', t: t3, id: 'g2025-09-is-12' }).ans, '2');
-  assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'eshs-2-1' }).ok, false);
+  assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'eshs-2-1' }).ok, true, '1학년도 지구과학(반 구분 없음)');
 });
-t('[46차] 학년과 반이 서로 어긋나면(2학년인데 반 칸이 1-1 등) 통합과학 목록·그림·정답을 모두 거절', () => {
+t('[2026-12-19] 학년·반·수업 반 칸이 비었거나 어떤 값이어도, 명단에 학번·이름만 있으면 PIN 을 정해 로그인하고 모두 받는다', () => {
   const E = setup(); E.put(ITEMS());
   const rs = E.g.rosterSheet_();
-  rs.appendRow(['20199', '어긋남', '2', '1-1', '', '', 0, '', '', '', '']);
-  rs.appendRow(['10199', '어긋남둘', '1', '2-1', '', '', 0, '', '', '', '']);
-  for (const [sid, name] of [['20199', '어긋남'], ['10199', '어긋남둘']]) {
-    const tk = E.login(sid, name);
-    assert.ok(tk, '로그인은 됨');
-    assert.strictEqual(E.post({ action: 'examList', t: tk, unit: 'is2-1-1' }).ok, false, sid + ' 목록');
-    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'g2025-09-is-12' }).ok, false, sid + ' 그림');
-    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'g2025-09-is-12' }).ok, false, sid + ' 정답');
-  }
-});
-t('[47차] 학년·반 칸의 숫자 0·FALSE 는 빈칸이 아니라 어긋난 값으로 보고 통합과학 거절', () => {
-  const E = setup(); E.put(ITEMS());
-  const rs = E.g.rosterSheet_();
-  const rows = [['20201', '영학년', 0, '1-1'], ['20202', '영반', 1, 0], ['20203', '거짓학년', false, '1-1'],
-    ['20210', '영반번호', 1, '1-0'], ['20211', '영영반', 1, '1-00'],
-    ['20204', '반만', '', '1-'], ['20205', '반글자', '', '1-abc'], ['20206', '공백학년', ' ', '1-1'], ['20207', '공백반', 1, ' '], ['20208', '학년없음', '', '1-1'], ['20209', '반없음', 1, '']];   /* [48차] 불완전한 값도 거절 */
-  for (const r of rows) rs.appendRow([r[0], r[1], r[2], r[3], '', '', 0, '', '', '', '']);
+  const rows = [['30101', '이름만', '', '', ''], ['20199', '어긋남', '2', '1-1', ''], ['20201', '영학년', 0, '1-1', ''], ['20301', '코드만', '2', '2-1', '2-지구과학']];
+  for (const r of rows) rs.appendRow([r[0], r[1], r[2], r[3], r[4], '', 0, '', '', '', '']);
   for (const r of rows) {
     const tk = E.login(r[0], r[1]);
-    assert.ok(tk, '로그인은 됨');
-    assert.strictEqual(E.post({ action: 'examList', t: tk, unit: 'is2-1-1' }).ok, false, r[0] + ' 목록');
-    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'g2025-09-is-12' }).ok, false, r[0] + ' 그림');
-    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'g2025-09-is-12' }).ok, false, r[0] + ' 정답');
+    assert.ok(tk, r[0] + ' 로그인(처음 PIN 정하기)');
+    for (const u of ['is2-1-1', 'eshs-2-1', 'esys-1-2']) assert.strictEqual(E.post({ action: 'examList', t: tk, unit: u }).ok, true, r[0] + ' ' + u);
+    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'g2025-09-is-12' }).ok, true, r[0] + ' 그림');
+    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'k2026-11-es1-07' }).ok, true, r[0] + ' 정답');
   }
-  /* 숫자 1·반 1-3 처럼 정상인 숫자 학년은 그대로 받는다 */
-  rs.appendRow(['10302', '숫자학년', 1, '1-3', '', '', 0, '', '', '', '']);
-  const ok = E.login('10302', '숫자학년');
-  assert.strictEqual(E.post({ action: 'examList', t: ok, unit: 'is2-1-1' }).ok, true);
 });
-t('[49차] 선택 과목: 수업 반 코드가 통째로 맞고 2학년·2-반번호일 때만(불완전한 코드·1학년은 거절)', () => {
+t('[2026-12-19] 명단에 없는 학번·이름은 로그인도, 기출도 안 된다', () => {
   const E = setup(); E.put(ITEMS());
-  const rs = E.g.rosterSheet_();
-  const bad = [['20301', '코드만', '2', '2-1', '2-지구과학'], ['20302', '코드이상', '2', '2-1', '2-지구과학???'], ['10303', '일학년', '1', '1-3', '2-지구과학A'], ['20303', '본반이상', '2', '1-3', '2-지구과학A'], ['20304', '학년없음', '', '2-1', '2-지구과학A']];
-  for (const r of bad) rs.appendRow([r[0], r[1], r[2], r[3], r[4], '', 0, '', '', '', '']);
-  for (const r of bad) {
-    const tk = E.login(r[0], r[1]);
-    assert.strictEqual(E.post({ action: 'examList', t: tk, unit: 'eshs-2-1' }).ok, false, r[0] + ' 목록');
-    assert.strictEqual(E.post({ action: 'examImg', t: tk, id: 'k2026-11-es1-07' }).ok, false, r[0] + ' 그림');
-    assert.strictEqual(E.post({ action: 'examAns', t: tk, id: 'k2026-11-es1-07' }).ok, false, r[0] + ' 정답');
-  }
-  rs.appendRow(['20305', '번호반', '2', '2-5', '2-지구시스템201', '', 0, '', '', '', '']);
-  assert.strictEqual(E.post({ action: 'examList', t: E.login('20305', '번호반'), unit: 'esys-1-2' }).ok, true, '번호로 된 수업 반(201)은 받음');
+  const r = E.post({ action: 'accLogin', sid: '39999', name: '없는사람', newPin: '482915', ua: 'test' });
+  assert.ok(!r.t, '토큰 없음');
+  assert.strictEqual(E.post({ action: 'examList', t: 'x'.repeat(64), unit: 'is2-1-1' }).ok, false);
 });
 t('숨김 칸이 차 있으면 학생에게는 안 보이고 선생님에게는 보인다', () => {
   const E = setup(); E.put(ITEMS());
@@ -167,14 +141,15 @@ t('[검수 1] 그림 없이 보내면 받지 않는다(옛 그림에 새 단원 
   const r = E.put([{ id: 'k2026-11-es1-07', unit: 'esys-1-2', sec: '01', src: 'x', no: 7 }]);
   assert.strictEqual(r.ok, false);
   const t2 = E.login('20102', '파하가');
-  assert.strictEqual(E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-07' }).ok, false, '단원이 바뀌지 않았어야 함');
+  assert.ok(!E.post({ action: 'examList', t: t2, unit: 'esys-1-2' }).items.some((x) => x.id === 'k2026-11-es1-07'), '단원이 바뀌지 않았어야 함');
+  assert.ok(E.post({ action: 'examList', t: t2, unit: 'eshs-2-1' }).items.some((x) => x.id === 'k2026-11-es1-07'), '원래 단원 그대로');
 });
 t('[검수 1·3] 단원과 그림을 함께 바꾸면 새 그림만 나가고, 캐시에 남은 옛 그림은 쓰이지 않는다', () => {
   const E = setup(); E.put(ITEMS());
   const t1 = E.login('20101', '차카타');
   assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).img.slice(23), B64(3000));   // 캐시에 옛 판이 들어감
   E.put([{ ...ITEMS()[0], unit: 'esys-1-2', data: B64(1500) }]);
-  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, '지구과학 학생은 이제 못 봄');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).img.slice(23), B64(1500), '같은 학생도 캐시의 옛 그림이 아니라 새 그림');
   const t2 = E.login('20102', '파하가');
   assert.strictEqual(E.post({ action: 'examImg', t: t2, id: 'k2026-11-es1-07' }).img.slice(23), B64(1500), '새 그림');
 });
@@ -212,7 +187,7 @@ t('[재검수 A-2] 숨김 칸이 숫자 0·FALSE 여도 숨김으로 본다(빈�
     assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, '그림 ' + JSON.stringify(val));
   }
 });
-t('[해설] 해설은 목록에 싣지 않고(있다는 표시만), 누를 때 examAns 로 그 과목 학생에게만 준다', () => {
+t('[해설] 해설은 목록에 싣지 않고(있다는 표시만), 누를 때 examAns 로 로그인한 명단 학생에게만 준다', () => {
   const E = setup();
   const it = { ...ITEMS()[0], aim: '방사성 동위 원소의 반감기 이해하기', expl: '첫 문단 설명이다.\n\n둘째   문단 ㄱ. 옳다.\nㄴ. 틀리다.', explSrc: 'EBS 정답 및 해설', explUrl: 'https://www.ebsi.co.kr/ebs/xip/xipc/previousPaperList.ebs' };
   assert.strictEqual(E.put([it, ITEMS()[2]]).ok, true);
@@ -223,7 +198,7 @@ t('[해설] 해설은 목록에 싣지 않고(있다는 표시만), 누를 때 e
   assert.strictEqual(a.ok, true); assert.strictEqual(a.aim, it.aim); assert.strictEqual(a.expl, '첫 문단 설명이다.\n\n둘째 문단 ㄱ. 옳다.\nㄴ. 틀리다.', '문단은 남고 겹친 공백만 줄어듦');
   assert.strictEqual(a.explSrc, 'EBS 정답 및 해설'); assert.strictEqual(a.explUrl, it.explUrl); assert.strictEqual(a.ans, '3');
   assert.strictEqual(E.post({ action: 'examAns', id: 'k2026-11-es1-07' }).ok, false, '로그인 안 함');
-  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'g2025-09-is-12' }).ok, false, '다른 과목');
+  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'g2025-09-is-12' }).ok, true, '다른 과목도(반 구분 없음, 2026-12-19)');
   const t3 = E.login('10301', '가나다');
   const l3 = E.post({ action: 'examList', t: t3, unit: 'is2-1-1' });
   assert.ok(!l3.items[0].ex, '해설 없는 문항은 표시 없음');
@@ -278,12 +253,12 @@ t('[15차 A-2] 숨김 칸의 수식 모양 글자는 다시 넣어도 다시 쓰
   assert.strictEqual(E.g.__ss.formulas.length, before);
   assert.strictEqual(sh.rows[r][10], '=1+1');
 });
-t('[16차 A-1] 다른 과목으로 다시 넣다가 중간에 멈춰도 새 과목 학생에게 옛 그림(캐시 포함)·해설을 주지 않는다', () => {
+t('[16차 A-1] 다른 과목으로 다시 넣다가 중간에 멈춰도 옛 그림(캐시 포함)·해설을 주지 않는다', () => {
   const E = setup();
   E.put([{ ...ITEMS()[0], expl: '옛 지구과학 해설' }]);
   const t1 = E.login('20101', '차카타'), t3 = E.login('10301', '가나다');
   assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, true, '옛 그림 캐시 생김');
-  assert.strictEqual(E.post({ action: 'examImg', t: t3, id: 'k2026-11-es1-07' }).ok, false, '바꾸기 전 통합과학 학생은 거절');
+  assert.strictEqual(E.post({ action: 'examImg', t: t3, id: 'k2026-11-es1-07' }).ok, true, '반 구분 없음 — 다른 학생도 봄');
   const sh = E.g.examSheet_(); const orig = sh.getRange.bind(sh);
   sh.getRange = function (r, c, nr, nc) { const rg = orig(r, c, nr, nc); if (c === 12 && nc > 1) rg.setValues = () => { throw new Error('쓰기 실패'); }; return rg; };
   const res = E.put([{ ...ITEMS()[0], unit: 'is2-1-1', expl: '새 해설' }]);
@@ -296,7 +271,7 @@ t('[16차 A-1] 다른 과목으로 다시 넣다가 중간에 멈춰도 새 과�
   assert.strictEqual(E.post({ action: 'examList', t: t3, unit: 'is2-1-1' }).items.length, 0, '목록에도 없음');
   assert.strictEqual(E.put([{ ...ITEMS()[0], unit: 'is2-1-1', expl: '새 해설' }]).ok, true, '다시 넣으면 됨');
   assert.strictEqual(E.post({ action: 'examAns', t: t3, id: 'k2026-11-es1-07' }).expl, '새 해설');
-  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false, '옛 과목 학생은 이제 거절');
+  assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, true, '다시 넣은 뒤에는 다시 봄');
 });
 t('[16차 A-2] 넣는 도중 줄이 없어지면 성공으로 세지 않고 못 쓴 문항으로 알린다', () => {
   const E = setup(); E.put([ITEMS()[0], ITEMS()[2]]);
@@ -483,17 +458,17 @@ t('[23차 A-1] RIFF 가 아니거나, 첫 조각이 없거나, 길이가 안 맞
   for (const b of bad) { const r = E.put([{ ...ITEMS()[0], data: b.toString('base64') }]); assert.strictEqual(r.ok, false, b.slice(0, 16).toString('latin1')); }
   assert.strictEqual(E.put([{ ...ITEMS()[0], data: WEBP(201).toString('base64') }]).ok, true, '길이 맞는 WebP 는 받음(덧붙임 = 포함)');
 });
-t('[24차 A-1] 명단에서 수업 반이 바뀌면(캐시가 남아 있어도) 같은 토큰으로 목록·그림·정답을 바로 못 받는다', () => {
+t('[24차 A-1 → 2026-12-19] 명단에서 지우면(캐시가 남아 있어도) 같은 토큰으로 목록·그림·정답을 바로 못 받는다(수업 반 칸은 상관없음)', () => {
   const E = setup(); E.put([ITEMS()[0]]);
   const t1 = E.login('20101', '차카타');
   assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).items.length, 1);
   assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, true);
   const rs = E.g.rosterSheet_(); const r = rs.getDataRange().getValues().findIndex((x) => String(x[0]) === '20101');
-  rs.rows[r][4] = '2-과학사B';                                        // 지구과학 수업에서 빠짐
+  rs.rows[r][4] = '2-과학사B';                                        // 수업 반이 바뀌어도
+  assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).ok, true, '수업 반은 보지 않음');
+  rs.deleteRow(r + 1);                                                // 명단에서 빠짐
   assert.strictEqual(E.post({ action: 'examList', t: t1, unit: 'eshs-2-1' }).ok, false);
   assert.strictEqual(E.post({ action: 'examImg', t: t1, id: 'k2026-11-es1-07' }).ok, false);
-  assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
-  rs.deleteRow(r + 1);                                                // 명단에서 빠짐
   assert.strictEqual(E.post({ action: 'examAns', t: t1, id: 'k2026-11-es1-07' }).ok, false);
 });
 t('[24차 A-2] base64 끝의 = 가 잘못 붙은 것은 받지 않는다', () => {

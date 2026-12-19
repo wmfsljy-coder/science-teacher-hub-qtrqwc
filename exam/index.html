@@ -32,11 +32,16 @@
   .item .head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin-bottom: 8px; }
   .item .head b { font-size: 17px; }
   .item .head span { color: var(--mist); font-size: 14px; }
-  .item canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #fff; pointer-events: none; }
+  /* 문항 그림은 시험지 한 단 크기에 가깝게(선생님 2026-12-19 "문제가 너무 크게 보이니까 크기 줄이고") — 크게 볼 때는 '전체 화면' */
+.item canvas { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; border-radius: 8px; background: #fff; pointer-events: none; }
+/* 전체 화면: 그림이 화면 높이에 맞게 최대한 크게, 정답·해설은 아래로 내려 보며 */
+.item.fsx { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; margin: 0; border: 0; border-radius: 0; box-shadow: none; padding: 14px 22px; overflow: auto; background: #fff; }
+.item.fsx canvas { width: 100%; max-width: none; height: calc(100vh - 150px); object-fit: contain; }
+.item .fsb { margin-left: auto; }
+body.fsx-on { overflow: hidden; }
   .item .foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
   .item .ans { font-size: 17px; font-weight: 800; color: var(--teal-700); }
 .item .expl { position: relative; overflow: hidden; margin: 10px 0 4px; padding: 12px 14px; border-radius: 12px; background: #f4f9fb; border: 1px solid var(--line); }
-.item .expl .wm { position: absolute; inset: -40% -20%; transform: rotate(-18deg); pointer-events: none; user-select: none; color: #12203a; opacity: .08; font-weight: 800; font-size: 18px; line-height: 3.2; word-spacing: 6px; overflow: hidden; }
 .item .expl .aim { margin: 0 0 6px; font-weight: 800; color: #12203a; }
 .item .expl .body { margin: 0 0 6px; white-space: pre-line; line-height: 1.7; font-size: 16px; }
   .item .src { font-size: 13px; color: var(--mist); line-height: 1.6; margin-top: 8px; }
@@ -65,7 +70,7 @@
 <header class="hero">
   <a class="back" href="../">← 과학 허브</a>
   <h1>📘 수업용 기출</h1>
-  <p>우리 학교 과학 수업을 듣는 학생만 볼 수 있는 수능·모의평가·학력평가 문항입니다. 과목 → 단원 → 소단원으로 고르거나, 주제어(예: 엘니뇨, 충격량)로 찾을 수 있어요.</p>
+  <p>선생님이 명단에 넣은 학생만 로그인해서 볼 수 있는 수능·모의평가·학력평가 문항입니다. 과목 → 단원 → 소단원으로 고르거나, 주제어(예: 엘니뇨, 충격량)로 찾을 수 있어요.</p>
 </header>
 <main class="wrap">
   <div class="warn" id="warn">
@@ -204,7 +209,7 @@
     if (b.action === "examPass") return b.key ? { ok: true, pass: "xp1.mock-teacher-pass-0000000000" } : { ok: false, error: "교사 열쇠가 맞지 않습니다" };
     if (!b.pass && !b.t) return { ok: false, need: "login", error: "로그인해야 볼 수 있습니다" };
     if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.pass ? "선생님" : (me() || {}).sid, items: mockRows(b.unit) };
-    if (b.action === "examAns") return /-1$/.test(b.id) ? { ok: true, id: b.id, ans: "2", pts: 2, aim: "연습용 출제 의도", expl: "연습용 해설입니다.\n둘째 문단: 실제 해설은 로그인한 수업 반 학생에게만 보입니다.", explSrc: "연습용 출처", explUrl: "https://www.ebsi.co.kr/" } : { ok: true, id: b.id, ans: "3", pts: 2, aim: "", expl: "" };
+    if (b.action === "examAns") return /-1$/.test(b.id) ? { ok: true, id: b.id, ans: "2", pts: 2, aim: "연습용 출제 의도", expl: "연습용 해설입니다.\n둘째 문단: 실제 해설은 선생님이 명단에 넣은 학생에게만 보입니다.", explSrc: "연습용 출처", explUrl: "https://www.ebsi.co.kr/" } : { ok: true, id: b.id, ans: "3", pts: 2, aim: "", expl: "" };
     if (b.action === "examImg") { var c = document.createElement("canvas"); c.width = 900; c.height = 420; var g = c.getContext("2d");
       g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 420); g.fillStyle = "#12203a"; g.font = "bold 34px sans-serif"; g.fillText("연습용 문항 그림", 40, 80);
       g.font = "24px sans-serif"; g.fillText("미리보기에서는 실제 기출을 보여 주지 않습니다.", 40, 140); g.strokeStyle = "#3db7e8"; g.lineWidth = 4; g.strokeRect(40, 180, 820, 200);
@@ -361,7 +366,7 @@
     clearTimeout(qTimer);
     var s = $("search"); s.innerHTML = "";
     s.appendChild(el("h2", null, "주제어로 찾기"));
-    s.appendChild(el("p", "msg", "핵심어나 시험 이름(예: 엘니뇨, 충격량, 수능, 2025)을 넣거나 아래 단추를 누르세요. 목록은 누구나 보이고, 문항 그림·정답은 로그인한 수업 반 학생만 볼 수 있어요."));
+    s.appendChild(el("p", "msg", "핵심어나 시험 이름(예: 엘니뇨, 충격량, 수능, 2025)을 넣거나 아래 단추를 누르세요. 목록은 누구나 보이고, 문항 그림·정답은 선생님이 명단에 넣은 학생만 로그인해서 볼 수 있어요."));
     var sc = el("div", "chips"); sc.style.margin = "0 0 10px";
     [{ k: "", name: "전체 과목" }].concat(SUBJ).forEach(function (x) {
       var b = el("button", "chip" + (cur.qs === x.k ? " on" : ""), x.name); b.type = "button";
@@ -446,7 +451,7 @@
   }
   function reload() { if (cur.unit && cur.mode === "unit") loadList(); }
   /* 화면에 남은 목록·그림을 지우고, 이미 보낸 요청의 답은 버린다(과목 바꿈·선생님 보기 끝·로그인 바뀜) */
-  function reset() { seq++; PEND = []; RUNSEQ = -1; LAST = null; $("list").innerHTML = ""; }
+  function reset() { fsOff(); seq++; PEND = []; RUNSEQ = -1; LAST = null; $("list").innerHTML = ""; }
   /* 교사 열쇠는 화면에 보이지 않게(전자칠판·화면 공유 중에도) */
   /* 열쇠 창은 연 때의 로그인 상태(tokMark)와 묶는다 — 창이 열린 사이 로그인이 바뀌면(다른 탭 포함) 창을 닫고 입력을 버린다 */
   var keyBox = null, keyMark = "";
@@ -552,8 +557,8 @@
   function listTitle() { return "기출 문항 — " + unitName(cur.unit) + (cur.sec ? " · 소단원 " + cur.sec + " " + secName(cur.unit, cur.sec) : ""); }
   function loadList() {
     if (!cur.unit) return;
-    var box = $("list"), my = ++seq, was = authNow(); PEND = []; RUNSEQ = -1; LAST = null; box.innerHTML = ""; box.appendChild(el("h2", null, listTitle()));
-    if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 로그인한 수업 반 학생만 볼 수 있어요. 아래 단추로 로그인해 주세요.", true); return; }
+    fsOff(); var box = $("list"), my = ++seq, was = authNow(); PEND = []; RUNSEQ = -1; LAST = null; box.innerHTML = ""; box.appendChild(el("h2", null, listTitle()));
+    if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 선생님이 명단에 넣은 학생만 로그인해서 볼 수 있어요. 아래 단추로 로그인해 주세요.", true); return; }
     var wait = el("p", "msg", "⏳ 불러오는 중…"); box.appendChild(wait);
     call({ action: "examList", unit: cur.unit }).then(function (j) {
       if (my !== seq) return; wait.remove();
@@ -568,7 +573,7 @@
   /* 받은 목록(LAST)을 고른 소단원으로 걸러 PAGE 개씩 그린다. 주제어 '보기'로 온 문항(focus)은 그 문항까지 그리고 먼저 그림을 받는다 */
   function render() {
     var L = LAST; if (!L) return;
-    var box = $("list"), my = ++seq; PEND = []; RUNSEQ = -1; box.innerHTML = ""; box.appendChild(el("h2", null, listTitle()));
+    fsOff(); var box = $("list"), my = ++seq; PEND = []; RUNSEQ = -1; box.innerHTML = ""; box.appendChild(el("h2", null, listTitle()));
     var items = L.items.filter(function (it) { return !cur.sec || it.sec === cur.sec; });
     if (!items.length) {
       if (cur.focus) { box.appendChild(el("p", "msg", "찾으신 문항은 지금 볼 수 없어요(선생님이 아직 열지 않은 문항일 수 있어요).")); cur.focus = ""; save(); }
@@ -608,11 +613,50 @@
     var f = el("div", "foot");
     var b = el("button", "big small", it.ex ? "정답·해설 보기" : "정답 보기"); b.type = "button"; var a = el("span", "ans");
     b.onclick = function () { b.disabled = true; explain(c, it.id, a, b, mark); };
-    f.appendChild(b); f.appendChild(a); c.appendChild(f);
+    var fb = el("button", "big small fsb", "⛶ 전체 화면"); fb.type = "button";
+    fb.onclick = function () { toggleFs(c); };
+    f.appendChild(b); f.appendChild(a); f.appendChild(fb); c.appendChild(f);
+    c._fb = fb;
     c.appendChild(el("p", "src", "출처: " + it.src + " " + it.no + "번 · 학교 수업 목적(저작권법 제25조)으로만 제공 · 복제·배포·게시 금지 · 보는 사람: " + mark));
     c._cv = cv;
     return c;
   }
+  /* 문항 하나를 전체 화면으로(수업 중 전자칠판·TV). 브라우저 전체 화면이 안 되는 기기(아이폰 등)는 화면을 덮는 방식으로.
+     Esc 나 같은 단추로 끝낸다. 출처 줄은 그대로 함께 보인다 */
+  /* 방식: 문항 카드는 늘 화면을 덮는 표시(.fsx, 바로 적용)로 키우고, 브라우저 전체 화면(주소창 숨김)은 문서 전체에 '되면 좋고' 로만 요청한다.
+     — 전체 화면이 거절·지연돼도 카드 표시는 이미 끝나 있어 상태가 엇갈리지 않는다. Esc 로 브라우저 전체 화면이 끝나면 카드 표시도 함께 끝낸다 */
+  var FSNAT = false;   /* 이 화면이 브라우저 전체 화면을 켰는가 */
+  function fsEl() { return document.querySelector(".item.fsx"); }
+  function natEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function quiet(p) { if (p && typeof p.catch === "function") p.catch(function () {}); }
+  function fsLabel() {
+    var on = fsEl(), all = document.querySelectorAll("#list .item");
+    for (var i = 0; i < all.length; i++) if (all[i]._fb) all[i]._fb.textContent = all[i] === on ? "✕ 전체 화면 끝내기" : "⛶ 전체 화면";
+  }
+  function fsOff() {
+    var xs = document.querySelectorAll(".item.fsx"); for (var i = 0; i < xs.length; i++) xs[i].classList.remove("fsx");
+    document.body.classList.remove("fsx-on");
+    if (natEl()) natExit();
+    FSNAT = false;
+    fsLabel();
+  }
+  function toggleFs(c) {
+    if (fsEl() === c) { fsOff(); return; }
+    var xs = document.querySelectorAll(".item.fsx"); for (var i = 0; i < xs.length; i++) xs[i].classList.remove("fsx");
+    c.classList.add("fsx"); document.body.classList.add("fsx-on"); c.scrollTop = 0; fsLabel();
+    if (!natEl()) {
+      var d = document.documentElement;
+      try { if (d.requestFullscreen) { quiet(d.requestFullscreen()); FSNAT = true; } else if (d.webkitRequestFullscreen) { d.webkitRequestFullscreen(); FSNAT = true; } } catch (e) { FSNAT = false; }
+    }
+  }
+  function natExit() { try { quiet(document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen()); } catch (e) {} }
+  function natChange() {
+    if (natEl()) { if (!fsEl()) natExit(); return; }   /* 카드를 이미 닫은 뒤에 늦게 켜진 전체 화면 → 바로 끈다(이 화면은 카드를 볼 때만 전체 화면을 쓴다) */
+    if (FSNAT) { FSNAT = false; if (fsEl()) fsOff(); }   /* Esc 등으로 브라우저 전체 화면이 끝나면 카드 표시도 끝낸다 */
+  }
+  document.addEventListener("fullscreenchange", natChange);
+  document.addEventListener("webkitfullscreenchange", natChange);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && fsEl()) fsOff(); });
   /* 해설은 누를 때 한 문항씩 받는다(목록에는 해설이 있는지만 온다). 서버 글은 모두 textContent 로만 넣는다 */
   function explain(c, id, a, b, mark) {
     var my = seq, was = authNow(); a.textContent = "⏳ 불러오는 중…";
@@ -626,9 +670,6 @@
       if (j.aim) d.appendChild(el("p", "aim", "출제 의도 · " + j.aim));
       if (j.expl) d.appendChild(el("p", "body", j.expl));
       if (j.explSrc) { var s = el("p", "msg", "해설 출처: " + j.explSrc + " "); if (official(j.explUrl)) { var l = el("a", null, "원문"); l.href = j.explUrl; l.target = "_blank"; l.rel = "noopener"; s.appendChild(l); } d.appendChild(s); }
-      /* 해설에도 보는 사람 표시(옅게, 여러 번) — 그림과 같은 복제 억제 */
-      var wm = el("div", "wm"); wm.setAttribute("aria-hidden", "true"); var t = "수업용 · " + mark + " · 공유 금지   ";
-      wm.textContent = new Array(40).join(t); d.appendChild(wm);
       c.insertBefore(d, c.querySelector(".src"));
     }, function () { if (my !== seq) return; a.textContent = "연결하지 못했습니다"; b.disabled = false; });
   }
@@ -656,13 +697,7 @@
     var g = cv.getContext("2d");
     if (im) { cv.width = im.naturalWidth; cv.height = im.naturalHeight; g.drawImage(im, 0, 0); }
     else { g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#c23864"; g.font = "bold 26px sans-serif"; g.fillText(err || "", 30, 60); return; }
-    /* 학번 워터마크 — 사진·캡처가 밖으로 나가면 누구 화면인지 알 수 있게(옅게, 비스듬히, 여러 번) */
-    var txt = "수업용 · " + mark + " · 공유 금지", W = cv.width, H = cv.height;
-    g.save(); g.globalAlpha = 0.10; g.fillStyle = "#12203a"; g.font = "bold " + Math.max(18, Math.round(W / 34)) + "px sans-serif";
-    g.translate(W / 2, H / 2); g.rotate(-Math.PI / 9);
-    var step = Math.max(160, Math.round(W / 4.2));
-    for (var y = -H; y < H; y += step * 0.7) for (var x = -W; x < W; x += step * 2.2) g.fillText(txt, x, y);
-    g.restore();
+    /* 그림 위 학번 워터마크는 넣지 않는다(선생님 2026-12-19 "워터마크 전체 삭제해") — 출처·보는 사람은 카드 아래 출처 줄에 글로만 */
   }
 
   /* 캡처·저장·인쇄 단축키 막기(완벽하지 않음 — 함부로 퍼 가지 않게 하는 장치) */

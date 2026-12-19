@@ -2,13 +2,12 @@
  *
  *  법이 요구하는 조치(시행령 제9조)와 이 파일의 대응:
  *   · 접근제한  : 문항 그림은 공개 저장소·Pages 에 두지 않고 이 시트에만 둔다. 학생 토큰(accounts.gs whoAmI_)이 맞고
- *                 그 단원 과목을 듣는 학생이어야(examCan_) 보낸다. 선생님은 교사 열쇠로 본다.
- *   · 복제방지  : 화면(exam/index.html)이 그림을 캔버스에 학번 워터마크와 함께 그리고, 오른쪽 클릭·끌기·인쇄를 막는다.
- *                 (Apps Script 에는 그림 합성 도구가 없어 서버에서 워터마크를 넣지는 못한다 — 화면 쪽 조치다.)
+ *                 '명단' 탭에 학번·이름이 있는 학생이면(반 구분 없음, examCan_) 보낸다. 선생님은 교사 열쇠로 본다.
+ *   · 복제방지  : 화면(exam/index.html)이 그림을 캔버스에 그리고, 오른쪽 클릭·끌기·인쇄를 막는다(워터마크는 2026-12-19 선생님 지시로 뺌).
  *   · 경고문구  : 화면 맨 위와 문항마다 표시한다.
  *
- *  받는 과목(EXAM_UNIT): 통합과학1·2(is1·is2, 명단의 1학년 = 이 선생님 수업을 듣는 1학년), 지구과학(eshs)·지구시스템과학(esys)
- *  (2학년 수업 반 '2-지구과학…'·'2-지구시스템…' 으로 확인, accounts.gs classOfUnit_). 다른 과목은 넣지도 보내지도 않는다.
+ *  받는 과목(EXAM_UNIT): 통합과학1·2(is1·is2), 지구과학(eshs)·지구시스템과학(esys). 다른 과목은 넣지도 보내지도 않는다.
+ *  누가 보나: 명단에 있는 학생 누구나(학년·반·수업 반 칸은 보지 않음 — 2026-12-19 선생님 결정).
  *
  *  시트 '기출'     : id | 단원(공백으로 여러 개) | 소단원 | 출처 | 번호 | 정답 | 배점 | 핵심 | 너비 | 높이 | 숨김 | 넣은 날 | 판
  *                    | 출제 의도 | 해설 | 해설 출처 | 해설 주소   (해설은 시험 기관·EBS 의 공식 정답 및 해설을 그대로 옮긴 것)
@@ -26,7 +25,7 @@
  */
 var EXAM = '기출', EXAMIMG = '기출그림', EXAM_CHUNK = 40000, EXAM_MAXCHUNK = 8, EXAM_COLS = 17, EXAM_MAXUNITS = 6, EXAM_EXPL = 3000, EXAMIMG_COLS = 3 + EXAM_MAXCHUNK;
 var EXAM_ID = /^[a-z0-9][a-z0-9-]{2,39}$/, EXAM_UNIT = /^(is[12]-[1-3]-[1-3]|eshs-[1-3]-[1-2]|esys-[12]-[12])$/;
-var EXAM_DENY = '이 단원 기출은 이 과목 수업을 듣는 학생만 볼 수 있습니다.';
+var EXAM_DENY = '선생님이 명단에 넣은 학생만 볼 수 있습니다.';
 
 function examSheet_() { return accSheet_(EXAM, ['id', '단원', '소단원', '출처', '번호', '정답', '배점', '핵심', '너비', '높이', '숨김', '넣은 날', '판', '출제 의도', '해설', '해설 출처', '해설 주소']); }
 function examImgSheet_() {
@@ -40,19 +39,11 @@ function examImgSheet_() {
   return sh;
 }
 function examPre_(unit) { return String(unit || '').replace(/[0-9]*-.*$/, '').replace(/[0-9]+$/, ''); }
-/** 이 학생이 이 단원 수업을 듣는가 */
+/** 이 학생이 이 단원을 볼 수 있는가 — 반·학년·수업 반으로 나누지 않는다(선생님 2026-12-19 "반을 명단에 넣지 말고, 구글 시트에 내가
+ *  학생의 학번과 이름을 넣고 그 학생들이 로그인을 하면 … 굳이 반 별로 구분하지 말자").
+ *  선생님이 '명단' 탭에 학번·이름을 넣은 학생이 PIN 으로 로그인했으면 모든 과목·단원을 본다. 명단에서 지우면 바로 막힌다(examWho_ 가 요청마다 명단을 다시 읽음) */
 function examCan_(who, unit) {
-  if (!who || !EXAM_UNIT.test(String(unit || ''))) return false;
-  if (examPre_(unit) === 'is') {
-    /* 통합과학 = 1학년. 학년 칸이 정확히 '1' 이고 반 칸이 '1-반번호' 형식일 때만 — 둘 중 하나라도 비었거나 어긋나면(명단 입력 실수) 거절 */
-    return String(who.grade) === '1' && /^1-[1-9][0-9]?$/.test(String(who.cls));
-  }
-  /* 2학년 선택 과목: 학년 '2', 본반 '2-반번호', 수업 반 코드가 '2-과목코드' + 반 표시(A~Z 한 글자 또는 1~3자리 번호)와 통째로 같을 때만.
-     공용 classOfUnit_(앞부분만 비교)은 바꾸지 않고, 기출 열람에서만 더 엄격하게 본다 */
-  var code = UNIT_CLASS_[examPre_(unit)]; if (!code) return false;
-  if (String(who.grade) !== '2' || !/^2-[1-9][0-9]?$/.test(String(who.cls))) return false;
-  var re = new RegExp('^2-' + code + '(?:[A-Z]|[1-9][0-9]{0,2})$');
-  return (who.classes || []).some(function (c) { return re.test(String(c)); });
+  return !!(who && who.sid) && EXAM_UNIT.test(String(unit || ''));
 }
 /** 기출 교사 통행증 — 교사 기기가 교사 열쇠 대신 기억해 두는 값. 기출 보기(목록·그림·정답)에만 통하고,
  *  명단·PIN·반 관리 같은 다른 교사 일과 기출 넣기·지우기(관리 열쇠)에는 쓸 수 없다.
@@ -129,7 +120,7 @@ function examWho_(d) {
   if (d && d.key && isTeacher_(d)) return { teacher: true };
   if (d && d.pass && examPassOk_(d.pass)) return { teacher: true };
   var me = whoAmI_(d && d.t); if (!me || !me.sid) return null;
-  /* whoAmI_ 는 학생 정보를 최대 1시간 캐시한다 — 기출은 요청마다 지금 명단에서 학년·반·수업 반을 다시 읽어 판단한다(명단에서 빠졌거나 수업 반이 바뀌면 바로 막힘) */
+  /* whoAmI_ 는 학생 정보를 최대 1시간 캐시한다 — 기출은 요청마다 지금 명단을 다시 읽어 판단한다(명단에서 빠지면 바로 막힘) */
   var rs = rosterSheet_(), rr = findRow_(rs, 1, String(me.sid));
   if (!rr) return null;
   var v = rs.getRange(rr, 1, 1, 11).getValues()[0];
