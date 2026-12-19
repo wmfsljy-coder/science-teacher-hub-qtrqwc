@@ -230,12 +230,12 @@
 
       w.appendChild(o);
     } else {
-      var b = el("button", "big primary", "👤 학번·이름·PIN 으로 로그인"); b.type = "button";
-      b.onclick = function () { if (ACC.login) ACC.login(function () { recheck(); }); };   /* 새로 받기는 sth-login(fresh) 한 곳에서 — 여기서는 바뀐 게 남았을 때만 */
+      var b = el("button", "big primary", "👤 학번·이름·PIN 으로 로그인"); b.type = "button"; b.id = "whoLogin";
+      b.onclick = function () { if (ACC.login) ACC.login(function () { recheck(); }); else { try { window.alert("로그인 기능을 불러오지 못했습니다. 화면을 새로고침해 주세요."); } catch (e) {} } };   /* 새로 받기는 sth-login(fresh) 한 곳에서 — 여기서는 바뀐 게 남았을 때만 */
       w.appendChild(b);
       w.appendChild(el("span", "msg", "단원 화면에서 로그인했다면 이 기기에서는 그대로 열립니다."));
     }
-    var k = el("button", "big small", "선생님 열쇠"); k.type = "button";
+    var k = el("button", "big small", "선생님 열쇠"); k.type = "button"; k.id = "whoKey";
     k.onclick = function () { askKey(function (v, mark0) {
       /* 교사 열쇠는 통행증을 받는 데 한 번만 쓰고 버린다. fresh 가 기준 상태(lastAuth)도 새로 적는다 — 그래야 다음 바뀜을 알아챈다 */
       var say = function (m) { try { window.alert(m); } catch (e) {} };
@@ -491,13 +491,29 @@
     });
     return PUBP;
   }
-  function paintPublic(box, why) {
+  /* 잠금 안내 바로 아래에도 로그인·선생님 열쇠 단추를 둔다(선생님 2026-12-19 "문제가 바로 안보여" — 위쪽 작은 단추를 지나치기 쉬움).
+     새 기능 없이 위쪽(#who) 단추를 그대로 누른다 */
+  function lockBar(box) {
+    var bar = el("div", "chips"); bar.style.margin = "6px 0 12px";
+    [["👤 학생 로그인", "whoLogin"], ["🧑‍🏫 선생님 열쇠 넣기", "whoKey"]].forEach(function (x) {
+      var b = el("button", "big small" + (x[1] === "whoKey" ? " primary" : ""), x[0]); b.type = "button";
+      b.onclick = function () {
+        var t = $(x[1]);
+        if (t && !t.disabled) { t.click(); return; }
+        try { window.alert(t ? "확인하는 중입니다. 잠시 뒤 다시 눌러 주세요." : "화면 맨 위의 단추를 눌러 주세요."); } catch (e) {}
+      };
+      bar.appendChild(b);
+    });
+    box.appendChild(bar);
+    box.appendChild(el("p", "msg", "선생님은 이 기기에서 교사 열쇠(구글 시트 '설정' 탭 B1)를 한 번 넣으면, 끝내기 전까지 모든 문항이 바로 보입니다."));
+  }
+  function paintPublic(box, why, lock) {
     var my = seq;
     pubIndex().then(function (all) {
       if (my !== seq) return;   /* 그사이 다른 단원을 골랐으면 지난 목록을 붙이지 않는다 */
-      if (!PUB && PUBFAIL) { if (why) box.appendChild(el("p", "msg", why)); box.appendChild(el("p", "err", "기출 목록을 불러오지 못했습니다. 잠시 뒤 다른 단원을 눌렀다가 돌아오거나 화면을 다시 열어 보세요.")); return; }
+      if (!PUB && PUBFAIL) { if (why) box.appendChild(el("p", "msg", why)); if (lock) lockBar(box); box.appendChild(el("p", "err", "기출 목록을 불러오지 못했습니다. 잠시 뒤 다른 단원을 눌렀다가 돌아오거나 화면을 다시 열어 보세요.")); return; }
       var rows = all.filter(function (r) { return r && r.unit === cur.unit && (!cur.sec || r.sec === cur.sec); });
-      box.appendChild(el("p", "msg", why));
+      box.appendChild(el("p", "msg", why)); if (lock) lockBar(box);
       if (!rows.length) { box.appendChild(el("p", "msg", "이 단원에 정리된 기출 목록이 아직 없습니다.")); return; }
       box.appendChild(el("p", "msg", "이 단원 관련 기출 목록 (원문은 공식 사이트에서 볼 수 있습니다):"));
       /* 주제어 '보기'로 온 문항은 맨 위에 굵게(cur.focus 는 로그인 뒤 그 문항을 열 수 있게 남긴다) */
@@ -537,7 +553,7 @@
   function loadList() {
     if (!cur.unit) return;
     var box = $("list"), my = ++seq, was = authNow(); PEND = []; RUNSEQ = -1; LAST = null; box.innerHTML = ""; box.appendChild(el("h2", null, listTitle()));
-    if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 로그인한 수업 반 학생만 볼 수 있어요. 위의 '학번·이름·PIN 으로 로그인'을 눌러 주세요."); return; }
+    if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 로그인한 수업 반 학생만 볼 수 있어요. 아래 단추로 로그인해 주세요.", true); return; }
     var wait = el("p", "msg", "⏳ 불러오는 중…"); box.appendChild(wait);
     call({ action: "examList", unit: cur.unit }).then(function (j) {
       if (my !== seq) return; wait.remove();
