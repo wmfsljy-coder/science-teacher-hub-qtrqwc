@@ -41,6 +41,19 @@
 .item .expl .body { margin: 0 0 6px; white-space: pre-line; line-height: 1.7; font-size: 16px; }
   .item .src { font-size: 13px; color: var(--mist); line-height: 1.6; margin-top: 8px; }
   .item.hid { opacity: .6; }
+  .item.focus { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-100); }
+  .modes { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 2px solid var(--line); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 15px; font-weight: 700; background: var(--card); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .chip.on { border-color: var(--brand); background: var(--brand-100); color: var(--brand-700); }
+  .chip small { color: var(--mist); font-weight: 600; margin-left: 4px; }
+  .qbox input { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px; min-height: 52px; background: var(--card); color: var(--ink); }
+  .res h3 { font-size: 16px; margin: 18px 0 4px; color: var(--brand-700); }
+  .res ul { list-style: none; padding: 0; margin: 0; }
+  .res li { display: flex; gap: 10px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 8px 2px; font-size: 15px; line-height: 1.5; }
+  .res li small { display: block; color: var(--mist); font-size: 13px; }
+  .res li .chip { flex: none; }
+  [hidden] { display: none !important; }
   .pub li { margin: 6px 0; font-size: 15px; line-height: 1.6; }
   .pub a { color: var(--brand-700); font-weight: 700; }
   .noprint { display: none; }
@@ -52,7 +65,7 @@
 <header class="hero">
   <a class="back" href="../">← 과학 허브</a>
   <h1>📘 수업용 기출</h1>
-  <p>우리 학교 과학 수업을 듣는 학생만 볼 수 있는 수능·모의평가·학력평가 문항입니다. 단원을 고르면 그 단원에 맞는 문항이 나옵니다.</p>
+  <p>우리 학교 과학 수업을 듣는 학생만 볼 수 있는 수능·모의평가·학력평가 문항입니다. 과목 → 단원 → 소단원으로 고르거나, 주제어(예: 엘니뇨, 충격량)로 찾을 수 있어요.</p>
 </header>
 <main class="wrap">
   <div class="warn" id="warn">
@@ -60,8 +73,11 @@
     화면 캡처·사진·저장·인쇄·단체방 공유·인터넷 게시를 하지 마세요. 문항에는 보는 사람의 학번이 표시됩니다.
   </div>
   <div class="who" id="who"></div>
+  <section id="modes" class="modes"></section>
+  <section id="search" hidden></section>
   <section id="subjects"></section>
   <section id="units"></section>
+  <section id="secs"></section>
   <section id="list"></section>
 </main>
 
@@ -85,8 +101,12 @@
     Object.keys(SECS).forEach(function (p) { var m = s.dir.exec(p); if (m) out.push({ id: s.id(m), label: m[1] + "-" + m[2], secs: SECS[p] }); });
     return out;
   }
+  /* 단원 표는 한 번만 만든다(주제어 찾기가 문항마다 부르므로) */
+  var UMAP = null;
+  function umap() { if (!UMAP) { UMAP = {}; SUBJ.forEach(function (s) { unitsOf(s).forEach(function (u) { UMAP[u.id] = u; }); }); } return UMAP; }
+  function unitRec(unit) { return typeof unit === "string" && Object.prototype.hasOwnProperty.call(umap(), unit) ? UMAP[unit] : null; }
   function secName(unit, sec) {
-    var hit = null; SUBJ.forEach(function (s) { unitsOf(s).forEach(function (u) { if (u.id === unit) hit = u; }); });
+    var hit = unitRec(unit);
     var x = hit && hit.secs.filter(function (r) { return r[0] === sec; })[0]; return x ? x[1] : "";
   }
 
@@ -168,15 +188,22 @@
   /* ---- 서버 부르기(연습용이면 가짜 자료) ---- */
   function call(body) {
     var p = tKey(); if (p) body.pass = p; else body.t = token();
-    if (MOCK) return Promise.resolve(fake(body));
+    if (MOCK) return body.action === "examList" ? pubIndex().then(function () { return fake(body); }) : Promise.resolve(fake(body));   /* 연습 목록은 공개 색인을 받은 뒤에 만든다 */
     if (!window.sthAccCall) return Promise.resolve({ ok: false, error: "공유 주소가 꺼져 있습니다" });
     return window.sthAccCall(body);
+  }
+  /* 연습 모드 목록: 공개 색인(출처·번호·핵심어, 그림·정답 없음)의 같은 단원 줄을 그대로 쓴다 — 주제어 찾기 → 보기가 연습에서도 같은 문항을 연다. 색인이 없으면 연습 문항 20개 */
+  function mockRows(unit) {
+    var seen = {}, rows = (PUB || []).filter(function (r) { if (!r || r.unit !== unit) return false; var k = r.src + "#" + r.no; if (seen[k]) return false; seen[k] = 1; return true; });
+    var secs = []; SUBJ.forEach(function (s) { unitsOf(s).forEach(function (u) { if (u.id === unit) secs = u.secs.map(function (r) { return r[0]; }); }); }); if (!secs.length) secs = ["01"];
+    if (!rows.length && !PUB) rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(function (n) { return { sec: secs[(n - 1) % secs.length], src: "연습용 시험지 (실제 문항 아님)", no: n, topic: "연습 문항 " + n }; });
+    return rows.map(function (r, k) { return { id: "mock-" + unit + "-" + (k + 1), sec: r.sec, src: r.src, no: r.no, pts: 2, topic: r.topic, w: 900, h: 420, ex: k === 0 }; })
+      .sort(function (x, y) { return x.sec < y.sec ? -1 : x.sec > y.sec ? 1 : 0; });
   }
   function fake(b) {
     if (b.action === "examPass") return b.key ? { ok: true, pass: "xp1.mock-teacher-pass-0000000000" } : { ok: false, error: "교사 열쇠가 맞지 않습니다" };
     if (!b.pass && !b.t) return { ok: false, need: "login", error: "로그인해야 볼 수 있습니다" };
-    if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.pass ? "선생님" : (me() || {}).sid, items: [1, 2].map(function (n) {
-      return { id: "mock-" + b.unit + "-" + n, sec: "0" + n, src: "연습용 시험지 (실제 문항 아님)", no: n, pts: 2, topic: "연습 문항 " + n, w: 900, h: 420, ex: n === 1 }; }) };
+    if (b.action === "examList") return { ok: true, unit: b.unit, mark: b.pass ? "선생님" : (me() || {}).sid, items: mockRows(b.unit) };
     if (b.action === "examAns") return /-1$/.test(b.id) ? { ok: true, id: b.id, ans: "2", pts: 2, aim: "연습용 출제 의도", expl: "연습용 해설입니다.\n둘째 문단: 실제 해설은 로그인한 수업 반 학생에게만 보입니다.", explSrc: "연습용 출처", explUrl: "https://www.ebsi.co.kr/" } : { ok: true, id: b.id, ans: "3", pts: 2, aim: "", expl: "" };
     if (b.action === "examImg") { var c = document.createElement("canvas"); c.width = 900; c.height = 420; var g = c.getContext("2d");
       g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 420); g.fillStyle = "#12203a"; g.font = "bold 34px sans-serif"; g.fillText("연습용 문항 그림", 40, 80);
@@ -225,34 +252,201 @@
     w.appendChild(k);
   }
 
-  /* ---- 과목 · 단원 고르기 ---- */
-  var cur = { subj: null, unit: null }, seq = 0;
+  /* ---- 찾는 길 두 가지: ① 과목 → 단원 → 소단원  ② 주제어(공개 색인의 핵심어·시험 이름) ----
+     문항 수와 주제어 목록은 공개 색인(index.json — 출처·번호·핵심어만, 그림·정답 없음)으로 센다. 학생에게 숨긴 문항이 있으면 실제 목록은 조금 적을 수 있다 */
+  var UT = { "is1-1-1": "과학의 기본량", "is1-1-2": "과학의 측정과 우리 사회", "is1-2-1": "자연의 구성 원소", "is1-2-2": "물질의 규칙성과 성질",
+    "is1-3-1": "지구시스템", "is1-3-2": "역학 시스템", "is1-3-3": "생명 시스템", "is2-1-1": "지구 환경 변화와 생물다양성", "is2-1-2": "화학 변화",
+    "is2-2-1": "생태계와 환경 변화", "is2-2-2": "에너지 전환과 활용", "is2-3-1": "과학 기술의 활용", "is2-3-2": "과학 기술의 발전과 쟁점",
+    "eshs-1-1": "해수의 순환과 대기의 변화", "eshs-1-2": "대기와 해양의 상호작용과 기후 변화", "eshs-2-1": "지구의 역사", "eshs-2-2": "한반도의 암석",
+    "eshs-3-1": "태양계 행성의 겉보기 운동", "eshs-3-2": "별과 우주의 진화", "esys-1-1": "지구의 탄생과 진화", "esys-1-2": "판 구조 운동과 지구 내부 구조",
+    "esys-2-1": "해수의 운동", "esys-2-2": "강수 과정과 대기의 운동" };
+  var PAGE = 15;   /* 한 번에 그리는 문항 수(그림은 하나씩 받으므로, 큰 단원도 첫 화면이 빨리 뜨게) */
+  var cur = { mode: "unit", subj: null, unit: null, sec: "", focus: "", q: "", qs: "" }, seq = 0, LAST = null;
+  function subjOf(u) { return SUBJ.filter(function (s) { return String(u || "").indexOf(s.k + "-") === 0; })[0] || null; }
+  function isUnit(u) { return !!unitRec(u); }
+  /* 그 단원에 실제로 있는 소단원 번호인지(주소·저장 값 검사) */
+  function isSec(u, s) { if (typeof s !== "string" || !isUnit(u)) return false; var ok = false; unitsOf(subjOf(u)).forEach(function (x) { if (x.id === u) ok = x.secs.some(function (r) { return r[0] === s; }); }); return ok; }
+  function unitName(u) { var s = subjOf(u); return (s ? s.name + " " : "") + String(u).replace(/^[a-z0-9]+-/, "") + " " + (UT[u] || ""); }
+  /* 공개 색인에서 문항 수 세기 — 한 문항이 두 단원에 걸리면 줄이 둘이므로 (출처·번호)로 한 번만 센다 */
+  function count(f) { var seen = {}, n = 0; (PUB || []).forEach(function (r) { if (r && f(r)) { var k = r.src + "#" + r.no; if (!seen[k]) { seen[k] = 1; n++; } } }); return n; }
+  function small(n) { return PUB ? n + "문항" : ""; }
+
+  function paintModes() {
+    var s = $("modes"); s.innerHTML = "";
+    [["unit", "📚 과목·단원으로 찾기"], ["topic", "🔎 주제어로 찾기"]].forEach(function (m) {
+      var b = el("button", "big" + (cur.mode === m[0] ? " on" : ""), m[1]); b.type = "button"; b.setAttribute("aria-pressed", cur.mode === m[0] ? "true" : "false");
+      b.onclick = function () { if (cur.mode === m[0]) return; cur.mode = m[0]; save(); setUrl(); show(); };
+      s.appendChild(b);
+    });
+  }
+  function show() {
+    var t = cur.mode === "topic";
+    ["subjects", "units", "secs", "list"].forEach(function (id) { $(id).hidden = t; });
+    $("search").hidden = !t;
+    paintModes();
+    if (t) { reset(); paintSearch(); }
+    else { paintSubjects(); paintUnits(); paintSecs(); if (cur.unit && !$("list").firstChild) loadList(); }
+  }
   function paintSubjects() {
-    var s = $("subjects"); s.innerHTML = ""; s.appendChild(el("h2", null, "과목"));
+    var s = $("subjects"); s.innerHTML = ""; s.appendChild(el("h2", null, "① 과목"));
     var g = el("div", "grid");
     SUBJ.forEach(function (x) {
       var b = el("button", "big" + (cur.subj === x.k ? " on" : ""), x.name); b.type = "button";
-      b.onclick = function () { cur.subj = x.k; cur.unit = null; save(); reset(); paintSubjects(); paintUnits(); };
+      b.appendChild(el("small", null, small(count(function (r) { return subjOf(r.unit) === x; }))));
+      b.onclick = function () { cur.subj = x.k; cur.unit = null; cur.sec = ""; save(); setUrl(); reset(); paintSubjects(); paintUnits(); paintSecs(); };
       g.appendChild(b);
     });
     s.appendChild(g);
   }
   function paintUnits() {
     var s = $("units"); s.innerHTML = ""; var x = SUBJ.filter(function (q) { return q.k === cur.subj; })[0]; if (!x) return;
-    s.appendChild(el("h2", null, x.name + " — 단원"));
+    s.appendChild(el("h2", null, "② " + x.name + " 단원"));
     var g = el("div", "grid");
     unitsOf(x).forEach(function (u) {
+      var n = count(function (r) { return r.unit === u.id; });
       var b = el("button", "big" + (cur.unit === u.id ? " on" : "")); b.type = "button";
-      b.appendChild(document.createTextNode(u.label)); b.appendChild(el("small", null, u.secs.map(function (r) { return r[1]; }).join(" · ")));
-      b.onclick = function () { cur.unit = u.id; save(); paintUnits(); loadList(); };
+      b.appendChild(document.createTextNode(u.label + " " + (UT[u.id] || ""))); b.appendChild(el("small", null, PUB ? (n ? n + "문항" : "아직 없음") : ""));
+      b.onclick = function () { cur.unit = u.id; cur.sec = ""; cur.focus = ""; save(); setUrl(); paintUnits(); paintSecs(); loadList(); };
       g.appendChild(b);
     });
     s.appendChild(g);
   }
+  /* 소단원 고르기 — 이미 받은 목록이 같은 로그인·같은 단원이면 서버에 다시 묻지 않고 걸러서 다시 그린다 */
+  function paintSecs() {
+    var s = $("secs"); s.innerHTML = ""; if (!cur.unit || !isUnit(cur.unit)) return;
+    var u = null; unitsOf(subjOf(cur.unit)).forEach(function (x) { if (x.id === cur.unit) u = x; });
+    s.appendChild(el("h2", null, "③ 소단원"));
+    var g = el("div", "chips");
+    [["", "전체"]].concat(u.secs).forEach(function (r) {
+      var n = count(function (x) { return x.unit === cur.unit && (!r[0] || x.sec === r[0]); });
+      var b = el("button", "chip" + (cur.sec === r[0] ? " on" : ""), (r[0] ? r[0] + " " : "") + r[1]); b.type = "button";
+      if (PUB) b.appendChild(el("small", null, String(n)));
+      b.onclick = function () { cur.sec = r[0]; cur.focus = ""; save(); setUrl(); paintSecs(); if (LAST && LAST.unit === cur.unit && LAST.auth === authNow()) render(); else loadList(); };
+      g.appendChild(b);
+    });
+    s.appendChild(g);
+  }
+
+  /* ---- 주제어로 찾기(공개 색인만 쓴다 — 로그인 없이도 목록은 보이고, 그림·정답은 '보기'를 눌러 단원 화면에서) ---- */
+  /* 과목별 주제 단추(교과서 핵심 개념, 단원 순서). 공개 색인 핵심어에 한 문항도 없는 말은 단추를 그리지 않는다 */
+  var TOPICS = {
+    is1: "기본량,측정,표준,디지털,센서,빅뱅,스펙트럼,원소,주기율표,이온,이온 결합,공유 결합,전도성,규산염,단백질,DNA,반도체,지구시스템,권역,물의 순환,탄소 순환,판 경계,화산,지진,자유 낙하,수평,중력,관성,운동량,충격량,충돌,세포막,확산,삼투,효소,물질대사,유전자,전사,번역",
+    is2: "지질 시대,화석,대멸종,변이,자연선택,진화,생물다양성,산화,환원,염기,중화,발열,흡열,생태계,먹이,평형,온난화,온실,엘니뇨,사막화,에너지 전환,발전기,전자기 유도,핵발전,핵융합,태양 전지,연료 전지,효율,센서,빅데이터",
+    eshs: "해수,수온,염분,해수의 층상 구조,심층 순환,대기 대순환,표층 해류,용승,엘니뇨,라니냐,기후 변화,온난화,지질 시대,화석,지층,부정합,절대 연령,반감기,암석,퇴적,화성암,변성암,행성,역행,별,H-R,스펙트럼,주계열,핵융합,우주,은하",
+    esys: "원시 지구,대기 진화,생명체,판 구조,맨틀,플룸,지진파,내부 구조,지자기,해류,에크만,지형류,조석,해파,구름,강수,단열,기압,바람,전선,태풍,기단"
+  };
+  /* 띄어쓰기를 없애고 맞춘다('공유 결합' = '공유결합'). 두 말 이상 단추는 한 덩어리로 본다 */
+  function norm(s) { return String(s || "").toLowerCase().replace(/\s+/g, ""); }
+  function hay(x) { if (typeof x._h !== "string") x._h = norm(x.topic + " " + x.src + " " + (UT[x.unit] || "") + " " + secName(x.unit, x.sec)); return x._h; }   /* 문항마다 한 번만 만든다 */
+  var TW = {};   /* 과목 범위별 주제 단추(색인은 한 번만 받으므로 한 번만 센다) */
+  function inScope(r) { return r && (!cur.qs || (subjOf(r.unit) || {}).k === cur.qs); }
+  function topWords() {
+    var tk = "s:" + (cur.qs || "*"); if (PUB && TW[tk]) return TW[tk];
+    var list = [], seen = {};
+    SUBJ.forEach(function (s) {
+      if (cur.qs && s.k !== cur.qs) return;
+      TOPICS[s.k].split(",").forEach(function (w) { if (w && !seen[w]) { seen[w] = 1; list.push(w); } });
+    });
+    var out = [];
+    list.forEach(function (w) {
+      var k = norm(w), n = count(function (x) { return inScope(x) && isUnit(x.unit) && hay(x).indexOf(k) >= 0; });   /* 찾기(paintResults)와 같은 기준 */
+      if (n) out.push([w, n]);
+    });
+    if (PUB) TW[tk] = out;
+    return out;
+  }
+  var qTimer = 0, SRCH = 0;   /* SRCH: 검색 화면을 그린 차례 — 색인이 늦게 와도 마지막 화면만 다시 그린다 */
+  /* 검색창은 과목을 바꾸거나 단추를 누를 때만 새로 만든다. 글자를 넣으면 cur.q 는 바로 바꾸고 결과 그리기만 늦춘다(새로 만들 때 남은 타이머는 끈다) */
+  function paintSearch() {
+    clearTimeout(qTimer);
+    var s = $("search"); s.innerHTML = "";
+    s.appendChild(el("h2", null, "주제어로 찾기"));
+    s.appendChild(el("p", "msg", "핵심어나 시험 이름(예: 엘니뇨, 충격량, 수능, 2025)을 넣거나 아래 단추를 누르세요. 목록은 누구나 보이고, 문항 그림·정답은 로그인한 수업 반 학생만 볼 수 있어요."));
+    var sc = el("div", "chips"); sc.style.margin = "0 0 10px";
+    [{ k: "", name: "전체 과목" }].concat(SUBJ).forEach(function (x) {
+      var b = el("button", "chip" + (cur.qs === x.k ? " on" : ""), x.name); b.type = "button";
+      b.onclick = function () { cur.qs = x.k; save(); paintSearch(); };
+      sc.appendChild(b);
+    });
+    s.appendChild(sc);
+    var box = el("div", "qbox"), i = document.createElement("input");
+    i.type = "search"; i.placeholder = "주제어 넣기 (띄어 쓰면 모두 들어간 것만)"; i.value = cur.q; i.maxLength = 40; i.setAttribute("aria-label", "주제어");
+    i.addEventListener("input", function () { cur.q = i.value.slice(0, 40); save(); clearTimeout(qTimer); qTimer = setTimeout(function () { markChips(); paintResults(); }, 200); });
+    box.appendChild(i); s.appendChild(box);
+    var kw = el("div", "chips"); kw.style.margin = "10px 0 0"; kw.id = "qkw";
+    s.appendChild(kw);
+    paintChips();
+    var st = ++SRCH; if (!PUB) pubIndex().then(function () { if (st === SRCH && cur.mode === "topic") { paintChips(); paintResults(); } });   /* 처음 받기가 실패했으면 이 화면을 열 때 다시 받는다(진행 중이면 같은 요청을 나눔) */
+    var r = el("div", "res"); r.id = "qres"; s.appendChild(r);
+    paintResults();
+  }
+  /* 글자를 넣을 때는 단추를 다시 만들지 않고 선택 표시만 바꾼다 */
+  function markChips() {
+    var kw = $("qkw"); if (!kw) return; var q = chipQ();
+    Array.prototype.forEach.call(kw.querySelectorAll("button.chip"), function (b) { b.classList.toggle("on", norm(b.getAttribute("data-w")) === q); });
+  }
+  /* 단추가 '선택됨'이 되는 것은 검색어가 한 덩어리(띄어쓰기 없음)일 때뿐 — 단추 수는 붙여 쓴 말 하나로 센 것이고, 띄어 쓴 검색은 말마다 따로 찾으므로 */
+  function chipQ() { var t = String(cur.q || "").trim(); return !t || /\s/.test(t) ? null : norm(t); }
+  function paintChips() {
+    var kw = $("qkw"); if (!kw) return; kw.innerHTML = "";
+    if (!PUB) { kw.appendChild(el("span", "msg", PUBFAIL ? "주제어 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 보세요." : "⏳ 주제어 목록을 불러오는 중…")); return; }
+    topWords().forEach(function (p) {
+      var w = p[0], b = el("button", "chip" + (chipQ() === norm(w) ? " on" : ""), w); b.type = "button"; b.setAttribute("data-w", w);
+      b.appendChild(el("small", null, String(p[1])));
+      b.onclick = function () { cur.q = w.replace(/\s+/g, ""); save(); paintSearch(); };
+      kw.appendChild(b);
+    });
+  }
+  function paintResults() {
+    var r = $("qres"); if (!r) return; r.innerHTML = "";
+    if (!PUB) return;
+    var ws = String(cur.q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!ws.length) { r.appendChild(el("p", "msg", "주제어를 넣으면 여기에 단원별로 모아 보여 드려요.")); return; }
+    var hit = PUB.filter(function (x) {
+      if (!inScope(x) || !isUnit(x.unit)) return false;
+      var t = hay(x);
+      return ws.every(function (w) { return t.indexOf(w) >= 0; });
+    });
+    var n = count(function (x) { return hit.indexOf(x) >= 0; });
+    r.appendChild(el("p", "msg", n ? "🔎 " + n + "문항 · 단원별로 모았어요(두 단원에 걸친 문항은 양쪽에 보여요). '보기'를 누르면 그 소단원 문항 화면으로 가요." : "찾은 문항이 없어요. 다른 말로 찾아보세요."));
+    var order = []; SUBJ.forEach(function (s) { unitsOf(s).forEach(function (u) { order.push(u.id); }); });
+    var MAX = 200, shown = 0;
+    order.forEach(function (u) {
+      var rows = hit.filter(function (x) { return x.unit === u; }).sort(function (a, b) { return a.sec < b.sec ? -1 : a.sec > b.sec ? 1 : 0; });
+      if (!rows.length || shown >= MAX) return;
+      r.appendChild(el("h3", null, unitName(u) + " · " + rows.length + "문항"));
+      var ul = el("ul");
+      rows.forEach(function (x) {
+        if (shown >= MAX) return; shown++;
+        var li = el("li"), t = el("div");
+        t.appendChild(document.createTextNode(x.src + " " + x.no + "번" + (x.topic ? " — " + x.topic : "")));
+        var sn = secName(x.unit, x.sec); t.appendChild(el("small", null, "소단원 " + x.sec + (sn ? " " + sn : "")));
+        var b = el("button", "chip", "보기"); b.type = "button"; b.onclick = function () { goUnit(x.unit, x.sec, x.src + "#" + x.no); };
+        li.appendChild(t); li.appendChild(b); ul.appendChild(li);
+      });
+      r.appendChild(ul);
+    });
+    if (shown >= MAX) r.appendChild(el("p", "msg", "앞의 " + MAX + "줄만 보여요. 주제어를 더 넣어 좁혀 보세요."));
+  }
+  function goUnit(u, sec, focus) {
+    if (!isUnit(u)) return;
+    cur.mode = "unit"; cur.subj = subjOf(u).k; cur.unit = u; cur.sec = isSec(u, sec) ? sec : ""; cur.focus = typeof focus === "string" ? focus : "";
+    save(); setUrl(); reset(); show();   /* show() 가 빈 목록을 보고 loadList 를 부른다 */
+    try { $("secs").scrollIntoView({ block: "start" }); } catch (e) {}
+  }
+
   function save() { try { sessionStorage.setItem("sth-exam-cur", JSON.stringify(cur)); } catch (e) {} }
-  function reload() { if (cur.unit) loadList(); }
+  /* 주소에 고른 단원·소단원을 남긴다(?u=…&s=…) — 다시 열거나 같은 기기에서 돌아와도 그 자리로. 다른 꼬리(?mock=1 등)는 그대로 */
+  function setUrl() {
+    try {
+      var u = new URL(location.href); u.searchParams.delete("u"); u.searchParams.delete("s");
+      if (cur.mode === "unit" && cur.unit) { u.searchParams.set("u", cur.unit); if (cur.sec) u.searchParams.set("s", cur.sec); }
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function reload() { if (cur.unit && cur.mode === "unit") loadList(); }
   /* 화면에 남은 목록·그림을 지우고, 이미 보낸 요청의 답은 버린다(과목 바꿈·선생님 보기 끝·로그인 바뀜) */
-  function reset() { seq++; $("list").innerHTML = ""; }
+  function reset() { seq++; PEND = []; RUNSEQ = -1; LAST = null; $("list").innerHTML = ""; }
   /* 교사 열쇠는 화면에 보이지 않게(전자칠판·화면 공유 중에도) */
   /* 열쇠 창은 연 때의 로그인 상태(tokMark)와 묶는다 — 창이 열린 사이 로그인이 바뀌면(다른 탭 포함) 창을 닫고 입력을 버린다 */
   var keyBox = null, keyMark = "";
@@ -281,20 +475,38 @@
   }
 
   /* ---- 공개 색인(로그인 없이): 몇 년 몇 월 몇 번 + 공식 원문 주소. 문항 그림·정답은 없다 ---- */
-  var PUB = null;
+  /* 한 번만 받는다(동시에 부르면 같은 약속을 나눠 씀). 실패하면 PUB 는 비운 채 두고 빈 배열을 돌려준다 — 받은 색인을 실패 응답이 덮지 않게 */
+  var PUB = null, PUBP = null, PUBFAIL = false;
   function pubIndex() {
     if (PUB) return Promise.resolve(PUB);
-    return fetch("index.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (j) { PUB = Array.isArray(j) ? j : []; return PUB; });
+    if (PUBP) return PUBP;
+    PUBP = fetch("index.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) {
+      PUBP = null;
+      if (Array.isArray(j)) {
+        var first = !PUB; PUB = j; PUBFAIL = false;
+        /* 처음 받았을 때(실패 뒤 다시 받은 때 포함) 단원 화면의 문항 수를 채운다. 주제어 화면은 paintSearch 가 다시 그린다 */
+        if (first) setTimeout(function () { if (cur.mode !== "topic") { paintSubjects(); paintUnits(); paintSecs(); } }, 0);
+      } else if (!PUB) PUBFAIL = true;
+      return PUB || [];
+    });
+    return PUBP;
   }
   function paintPublic(box, why) {
+    var my = seq;
     pubIndex().then(function (all) {
-      var rows = all.filter(function (r) { return r && r.unit === cur.unit; });
+      if (my !== seq) return;   /* 그사이 다른 단원을 골랐으면 지난 목록을 붙이지 않는다 */
+      if (!PUB && PUBFAIL) { if (why) box.appendChild(el("p", "msg", why)); box.appendChild(el("p", "err", "기출 목록을 불러오지 못했습니다. 잠시 뒤 다른 단원을 눌렀다가 돌아오거나 화면을 다시 열어 보세요.")); return; }
+      var rows = all.filter(function (r) { return r && r.unit === cur.unit && (!cur.sec || r.sec === cur.sec); });
       box.appendChild(el("p", "msg", why));
       if (!rows.length) { box.appendChild(el("p", "msg", "이 단원에 정리된 기출 목록이 아직 없습니다.")); return; }
       box.appendChild(el("p", "msg", "이 단원 관련 기출 목록 (원문은 공식 사이트에서 볼 수 있습니다):"));
+      /* 주제어 '보기'로 온 문항은 맨 위에 굵게(cur.focus 는 로그인 뒤 그 문항을 열 수 있게 남긴다) */
+      var fk = cur.focus, fr = null;
+      if (fk) rows = rows.filter(function (r) { if (!fr && r.src + "#" + r.no === fk) { fr = r; return false; } return true; });
+      if (fr) rows = [fr].concat(rows);
       var ul = el("ul", "pub");
       rows.forEach(function (r) {
-        var li = el("li"); li.appendChild(document.createTextNode(r.src + " " + r.no + "번" + (r.topic ? " — " + r.topic : "") + " "));
+        var li = el("li"); if (r === fr) { li.style.fontWeight = "800"; li.appendChild(document.createTextNode("🔎 찾은 문항: ")); } li.appendChild(document.createTextNode(r.src + " " + r.no + "번" + (r.topic ? " — " + r.topic : "") + " "));
         if (official(r.url)) { var a = el("a", null, "원문"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); }
         ul.appendChild(li);
       });
@@ -321,26 +533,55 @@
   }
 
   /* ---- 문항 목록 ---- */
+  function listTitle() { return "기출 문항 — " + unitName(cur.unit) + (cur.sec ? " · 소단원 " + cur.sec + " " + secName(cur.unit, cur.sec) : ""); }
   function loadList() {
-    var box = $("list"), my = ++seq, was = authNow(); box.innerHTML = ""; box.appendChild(el("h2", null, "기출 문항"));
-    if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 로그인한 수업 반 학생만 볼 수 있어요."); return; }
+    if (!cur.unit) return;
+    var box = $("list"), my = ++seq, was = authNow(); PEND = []; RUNSEQ = -1; LAST = null; box.innerHTML = ""; box.appendChild(el("h2", null, listTitle()));
+    if (!tKey() && !me()) { paintPublic(box, "🔒 문항 그림은 로그인한 수업 반 학생만 볼 수 있어요. 위의 '학번·이름·PIN 으로 로그인'을 눌러 주세요."); return; }
     var wait = el("p", "msg", "⏳ 불러오는 중…"); box.appendChild(wait);
-    var byKey = !!tKey();
     call({ action: "examList", unit: cur.unit }).then(function (j) {
       if (my !== seq) return; wait.remove();
       if (gone(j, was)) return;
       if (!j || !j.ok) {
         box.appendChild(el("p", "err", (j && j.error) || "불러오지 못했습니다")); paintPublic(box, ""); return;
       }
-      if (!j.items.length) { box.appendChild(el("p", "msg", "이 단원에 넣은 문항이 아직 없습니다.")); return; }
-      box.appendChild(el("p", "msg", j.items.length + "문항 · 소단원 순서"));
-      j.items.forEach(function (it) { box.appendChild(card(it, j.mark)); });
-      queue(j.mark);
+      LAST = { unit: cur.unit, mark: j.mark, items: Array.isArray(j.items) ? j.items : [], auth: was };
+      render();
     }, function () { if (my !== seq) return; wait.textContent = "연결하지 못했습니다. 잠시 뒤 다시 해 보세요."; });
+  }
+  /* 받은 목록(LAST)을 고른 소단원으로 걸러 PAGE 개씩 그린다. 주제어 '보기'로 온 문항(focus)은 그 문항까지 그리고 먼저 그림을 받는다 */
+  function render() {
+    var L = LAST; if (!L) return;
+    var box = $("list"), my = ++seq; PEND = []; RUNSEQ = -1; box.innerHTML = ""; box.appendChild(el("h2", null, listTitle()));
+    var items = L.items.filter(function (it) { return !cur.sec || it.sec === cur.sec; });
+    if (!items.length) {
+      if (cur.focus) { box.appendChild(el("p", "msg", "찾으신 문항은 지금 볼 수 없어요(선생님이 아직 열지 않은 문항일 수 있어요).")); cur.focus = ""; save(); }
+      box.appendChild(el("p", "msg", L.items.length ? "이 소단원에 넣은 문항이 아직 없습니다. 다른 소단원이나 '전체'를 눌러 보세요." : "이 단원에 넣은 문항이 아직 없습니다.")); return; }
+    box.appendChild(el("p", "msg", items.length + "문항 · 소단원 순서" + (items.length > PAGE ? " · " + PAGE + "문항씩 보여요" : "")));
+    /* 주제어 '보기'로 온 문항은 맨 위에 따로 올린다(쪽 크기는 그대로 15문항 — 뒤쪽 문항이어도 앞 문항 그림을 다 받지 않게) */
+    var fi = -1; if (cur.focus) items.forEach(function (it, k) { if (fi < 0 && it.src + "#" + it.no === cur.focus) fi = k; });
+    if (fi > 0) items = [items[fi]].concat(items.slice(0, fi), items.slice(fi + 1));
+    if (cur.focus && fi < 0) box.appendChild(el("p", "msg", "찾으신 문항은 지금 볼 수 없어요(선생님이 아직 열지 않은 문항일 수 있어요). 같은 소단원의 다른 문항을 보여 드려요."));
+    var holder = el("div"), more = el("button", "big"), shown = 0; more.type = "button"; box.appendChild(holder);
+    function step(n) {
+      var part = items.slice(shown, shown + n), cards = part.map(function (it) { return card(it, L.mark); });
+      shown += part.length; cards.forEach(function (c) { holder.appendChild(c); });
+      if (shown < items.length) { more.textContent = "다음 " + Math.min(PAGE, items.length - shown) + "문항 더 보기 (" + shown + "/" + items.length + ")"; if (!more.parentNode) box.appendChild(more); }
+      else if (more.parentNode) more.remove();
+      return cards;
+    }
+    more.onclick = function () { if (my !== seq) return; enqueue(step(PAGE), L.mark); };
+    var first = step(PAGE);
+    if (fi >= 0) {
+      var fc = first[0]; fc.classList.add("focus"); fc.insertBefore(el("p", "msg", "🔎 찾은 문항"), fc.firstChild);
+      setTimeout(function () { try { fc.scrollIntoView({ block: "start" }); } catch (e) {} }, 60);
+    }
+    cur.focus = ""; save();
+    enqueue(first, L.mark);
   }
   function card(it, mark) {
     var c = el("div", "item" + (it.hidden ? " hid" : "")); c.setAttribute("data-id", it.id);
-    var h = el("div", "head"); h.appendChild(el("b", null, it.src + " " + it.no + "번"));
+    var h = el("div", "head"); h.appendChild(el("b", null, (MOCK ? "[연습용] " : "") + it.src + " " + it.no + "번"));
     var sn = secName(cur.unit, it.sec); if (sn) h.appendChild(el("span", null, "소단원 " + it.sec + " " + sn));
     if (it.topic) h.appendChild(el("span", null, "· " + it.topic));
     if (it.hidden) h.appendChild(el("span", "err", "· 학생에게 숨김"));
@@ -363,7 +604,7 @@
       if (my !== seq) return;
       if (gone(j, was)) return;
       if (!j || !j.ok) { a.textContent = ""; b.disabled = false; a.appendChild(el("span", "err", (j && j.error) || "받지 못했습니다")); return; }
-      a.textContent = j.ans == null ? "정답 정보 없음" : "정답 " + circ(j.ans) + (j.pts ? " (" + j.pts + "점)" : ""); b.remove();
+      a.textContent = j.ans == null ? "정답 정보 없음" : (MOCK ? "연습용 예시 정답 " + circ(j.ans) + " (실제 정답 아님)" : "정답 " + circ(j.ans) + (j.pts ? " (" + j.pts + "점)" : "")); b.remove();
       if (!j.aim && !j.expl) return;
       var d = el("div", "expl");
       if (j.aim) d.appendChild(el("p", "aim", "출제 의도 · " + j.aim));
@@ -376,20 +617,24 @@
     }, function () { if (my !== seq) return; a.textContent = "연결하지 못했습니다"; b.disabled = false; });
   }
   function circ(x) { var n = +x; return n >= 1 && n <= 5 ? "①②③④⑤".charAt(n - 1) : String(x); }
-  /* 그림은 하나씩 차례로(반 전체가 한꺼번에 열어도 서버가 밀리지 않게), 받자마자 캔버스에 그리고 원본 글자는 버린다 */
-  function queue(mark) {
-    var my = seq, was = authNow(), cards = Array.prototype.slice.call(document.querySelectorAll("#list .item"));
-    (function next(i) {
-      if (my !== seq || i >= cards.length) return;
-      var c = cards[i], id = c.getAttribute("data-id");
-      call({ action: "examImg", id: id }).then(function (j) {
-        if (my !== seq) return;
-        if (gone(j, was)) return;   /* 로그인이 끝났으면 지우고 다음 그림은 받지 않는다 */
-        if (!j || !j.ok || !/^data:image\/(webp|png);base64,/.test(j.img || "")) { draw(c._cv, null, mark, (j && j.error) || "그림을 받지 못했습니다"); return next(i + 1); }
-        var im = new Image(); im.onload = function () { im.onerror = null; draw(c._cv, im, mark); next(i + 1); }; im.onerror = function () { draw(c._cv, null, mark, "그림을 열지 못했습니다"); next(i + 1); };
-        im.src = j.img; j.img = null;
-      }, function () { draw(c._cv, null, mark, "연결하지 못했습니다"); next(i + 1); });
-    })(0);
+  /* 그림은 하나씩 차례로(반 전체가 한꺼번에 열어도 서버가 밀리지 않게), 받자마자 캔버스에 그리고 원본 글자는 버린다.
+     '더 보기'로 늘어난 문항은 같은 줄(PEND)에 이어 붙인다 — 받는 일은 늘 한 줄로만. 화면을 새로 그리면(seq 바뀜) 남은 줄은 버린다 */
+  var PEND = [], RUNSEQ = -1;
+  function enqueue(cards, mark) {
+    Array.prototype.push.apply(PEND, cards);
+    if (RUNSEQ !== seq) { RUNSEQ = seq; run(seq, mark, authNow()); }
+  }
+  function run(my, mark, was) {
+    if (my !== seq) return;
+    var c = PEND.shift(); if (!c) { RUNSEQ = -1; return; }
+    var id = c.getAttribute("data-id"), next = function () { run(my, mark, was); };
+    call({ action: "examImg", id: id }).then(function (j) {
+      if (my !== seq) return;
+      if (gone(j, was)) return;   /* 로그인이 끝났으면 지우고 다음 그림은 받지 않는다 */
+      if (!j || !j.ok || !/^data:image\/(webp|png);base64,/.test(j.img || "")) { draw(c._cv, null, mark, (j && j.error) || "그림을 받지 못했습니다"); return next(); }
+      var im = new Image(); im.onload = function () { im.onerror = null; if (my !== seq) return; draw(c._cv, im, mark); next(); }; im.onerror = function () { if (my !== seq) return; draw(c._cv, null, mark, "그림을 열지 못했습니다"); next(); };
+      im.src = j.img; j.img = null;
+    }, function () { if (my !== seq) return; draw(c._cv, null, mark, "연결하지 못했습니다"); next(); });
   }
   function draw(cv, im, mark, err) {
     var g = cv.getContext("2d");
@@ -411,9 +656,23 @@
   });
   /* 인쇄는 인쇄용 CSS 가 문항 화면 전체를 숨긴다(화면의 그림은 지우지 않는다) */
 
-  try { var c0 = JSON.parse(sessionStorage.getItem("sth-exam-cur") || "null"); if (c0 && c0.subj) cur = c0; } catch (e) {}
-  var q = /[?&]u=([a-z0-9-]{3,20})/.exec(location.search); if (q) { cur.unit = q[1]; SUBJ.forEach(function (s) { if (unitsOf(s).some(function (u) { return u.id === q[1]; })) cur.subj = s.k; }); }
-  paintWho(); paintSubjects(); paintUnits(); if (cur.unit) loadList();
+  /* 지난번 고른 것(이 탭)과 주소의 ?u=…&s=… — 모르는 값은 버린다 */
+  try {
+    var c0 = JSON.parse(sessionStorage.getItem("sth-exam-cur") || "null");
+    if (c0 && typeof c0 === "object") {
+      cur.mode = c0.mode === "topic" ? "topic" : "unit";
+      if (SUBJ.some(function (s) { return s.k === c0.subj; })) cur.subj = c0.subj;
+      if (isUnit(c0.unit)) { cur.unit = c0.unit; cur.subj = subjOf(c0.unit).k; }
+      if (cur.unit && isSec(cur.unit, c0.sec)) cur.sec = c0.sec;
+      if (typeof c0.q === "string") cur.q = c0.q.slice(0, 40);
+      if (SUBJ.some(function (s) { return s.k === c0.qs; })) cur.qs = c0.qs;
+    }
+  } catch (e) {}
+  var qu = null, qsec = null; try { var sp = new URLSearchParams(location.search); qu = sp.get("u"); qsec = sp.get("s"); } catch (e) {}
+  if (isUnit(qu)) { cur.mode = "unit"; cur.unit = qu; cur.subj = subjOf(qu).k; cur.sec = isSec(qu, qsec) ? qsec : ""; }
+  setUrl();   /* 모르는 u·s 값은 주소에서도 지운다 */
+  paintWho(); show();
+  pubIndex();   /* 받으면 pubIndex 가 단원 화면 문항 수를 채운다 */
   /* 로그인이 바뀌면(이 탭·다른 탭에서 로그아웃·다른 학생 로그인) 화면의 문항 그림·학번을 바로 지우고 다시 연다.
      다른 탭의 변화는 storage 이벤트로, 잠자던 탭·뒤로 가기로 돌아온 화면은 pageshow·visibilitychange·focus 에서 다시 확인한다. */
   /* 누구로 보고 있나 — 학생 토큰과 교사 열쇠를 함께 본다(교사 보기 끝·로그아웃·다른 학생 로그인 모두 바뀜으로 잡는다) */
