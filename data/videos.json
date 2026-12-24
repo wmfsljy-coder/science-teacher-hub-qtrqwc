@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10",
+ "updated": "2026-12-24",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다. role: 핵심(성취기준과 바로 맞음)·도입(흥미 끌기·적용). 영상당 최대 3곳. beyond: 교육과정 밖 내용 안내(있을 때만).",
  "videos": [
   {
@@ -1178,6 +1178,38 @@
      "role": "도입"
     }
    ]
+  },
+  {
+   "id": "cbQU2FEUAWY",
+   "url": "https://youtube.com/shorts/cbQU2FEUAWY",
+   "title": "똑같은 눈송이는 없다? 실험실에서 태어난 쌍둥이 #shorts",
+   "label": "쌍둥이 눈송이(눈 결정의 육각형과 온도·습도) 영상",
+   "dur": "39초",
+   "note": "실험실에서 온도와 습도를 똑같이 맞춰 거의 같은 눈 결정 두 개를 키운 실험입니다. 물 분자가 육각형으로 늘어서 팔이 여섯 개가 되고, 온도와 습도가 결정 모양(기둥·별)을 정한다는 점을 다룹니다. 조건을 같게 하면 결과도 같아진다는 변인 통제의 예로도 쓸 수 있습니다.",
+   "targets": [
+    {
+     "repo": "science-inquiry-1",
+     "pages": "science-inquiry-1-ha7iz5",
+     "unit": "1-2",
+     "n": "02",
+     "role": "핵심"
+    },
+    {
+     "repo": "earth-system-2",
+     "pages": "earth-system-2-yd8mc7",
+     "unit": "2-2",
+     "n": "02",
+     "role": "도입"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "2-2",
+     "n": "02",
+     "role": "도입"
+    }
+   ],
+   "beyond": "눈 결정의 모양 변화는 교육과정 밖 이야기예요. '화학 결합'과 '구름' 단원은 도입용으로만 써요."
   }
  ]
 }
