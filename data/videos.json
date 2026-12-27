@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24",
+ "updated": "2026-12-27",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다. role: 핵심(성취기준과 바로 맞음)·도입(흥미 끌기·적용). 영상당 최대 3곳. beyond: 교육과정 밖 내용 안내(있을 때만).",
  "videos": [
   {
@@ -1210,6 +1210,38 @@
     }
    ],
    "beyond": "눈 결정의 모양 변화는 교육과정 밖 이야기예요. '화학 결합'과 '구름' 단원은 도입용으로만 써요."
+  },
+  {
+   "id": "ZZciA2X-zpM",
+   "url": "https://youtube.com/shorts/ZZciA2X-zpM",
+   "title": "핸들을 꺾었는데 차가 직진한다? 빙판길 마찰력의 비밀 #shorts",
+   "label": "빙판길 핸들(마찰력과 관성) 영상",
+   "dur": "57초",
+   "note": "빙판길에서 핸들을 꺾어도 차가 직진하는 까닭을 마찰력과 관성으로 설명합니다. 타이어의 마찰력을 멈출 때와 방향을 바꿀 때 나눠 쓴다는 것, 차 뒤가 밀릴 때 핸들을 돌리는 방향, 속도가 2배면 같은 커브를 도는 데 필요한 힘이 4배가 된다는 것을 다룹니다.",
+   "targets": [
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-2",
+     "n": "02",
+     "role": "핵심"
+    },
+    {
+     "repo": "science-inquiry-2",
+     "pages": "science-inquiry-2-wc25wp",
+     "unit": "2-1",
+     "n": "01",
+     "role": "도입"
+    },
+    {
+     "repo": "science-inquiry-2",
+     "pages": "science-inquiry-2-wc25wp",
+     "unit": "2-3",
+     "n": "02",
+     "role": "도입"
+    }
+   ],
+   "beyond": "커브에 필요한 힘을 질량 × 속도² ÷ 반지름으로 계산하는 부분은 통합과학보다 한 걸음 더 나간 내용이에요."
   }
  ]
 }
