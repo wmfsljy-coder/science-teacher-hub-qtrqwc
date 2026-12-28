@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다. role: 핵심(성취기준과 바로 맞음)·도입(흥미 끌기·적용). 영상당 최대 3곳. beyond: 교육과정 밖 내용 안내(있을 때만).",
  "videos": [
   {
@@ -1235,6 +1235,38 @@
     }
    ],
    "beyond": "커브에 필요한 힘을 질량 × 속도² ÷ 반지름으로 계산하는 부분은 통합과학보다 한 걸음 더 나간 내용이에요."
+  },
+  {
+   "id": "t5J5N36IG7k",
+   "url": "https://youtube.com/shorts/t5J5N36IG7k",
+   "title": "사람은 20년을 파고도 못 간 곳, 그 돌이 백령도에 있습니다 #shorts",
+   "label": "백령도 맨틀 조각(감람암 포획암과 지구 내부) 영상",
+   "dur": "1분 32초",
+   "note": "백령도 현무암에 박힌 초록색 감람암이 맨틀에서 올라온 조각임을 보여 줍니다. 땅속을 잘라 내려가며 지각과 맨틀의 깊이를 비교하고, 12km 시추공이 더 내려가지 못한 까닭, 마그마가 맨틀 조각을 품고 올라와 현무암으로 굳는 과정, 맨틀이 용암 바다가 아니라 고체라는 점을 다룹니다.",
+   "targets": [
+    {
+     "repo": "earth-science-2",
+     "pages": "earth-science-2-vm2vds",
+     "unit": "2-2",
+     "n": "01",
+     "role": "핵심"
+    },
+    {
+     "repo": "earth-system-1",
+     "pages": "earth-system-1-n87d3q",
+     "unit": "1-2",
+     "n": "04",
+     "role": "핵심"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-1",
+     "n": "01",
+     "role": "도입"
+    }
+   ],
+   "beyond": "포획암과 초심도 시추 이야기는 통합과학보다 한 걸음 더 나간 내용이에요."
   }
  ]
 }
