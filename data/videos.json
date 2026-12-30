@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28",
+ "updated": "2026-12-30",
  "note": "유튜브 「교실 너머 과학」(옛 이름 와이랩) 영상 ↔ 단원 소단원 연결. targets: repo(과목 키)·pages(저장소 이름)·unit(단원 폴더)·n(소단원 번호). 단원 화면은 assets/video-links.js 가, 허브 칠판모드는 fetch-content 가 읽습니다. role: 핵심(성취기준과 바로 맞음)·도입(흥미 끌기·적용). 영상당 최대 3곳. beyond: 교육과정 밖 내용 안내(있을 때만).",
  "videos": [
   {
@@ -1267,6 +1267,38 @@
     }
    ],
    "beyond": "포획암과 초심도 시추 이야기는 통합과학보다 한 걸음 더 나간 내용이에요."
+  },
+  {
+   "id": "9xr-_UkkBVs",
+   "url": "https://youtube.com/shorts/9xr-_UkkBVs",
+   "title": "1년 치 비를 똑같이 나누면, 한 사람 몫은 5층 높이입니다 #shorts",
+   "label": "한 사람 몫의 비(물의 순환과 수자원) 영상",
+   "dur": "1분 21초",
+   "note": "우리나라에 1년 동안 내린 비를 인구로 나눈 한 사람 몫 2,457톤을 5층 높이 물통으로 보여 줍니다. 그중 약 41%가 증발산으로 하늘로 돌아가는 과정, 하천 유출의 3분의 2가 6~9월에 몰리는 까닭, 비가 많은데도 봄에 물이 모자라기 쉬운 까닭을 다룹니다.",
+   "targets": [
+    {
+     "repo": "earth-system-1",
+     "pages": "earth-system-1-n87d3q",
+     "unit": "1-1",
+     "n": "03",
+     "role": "핵심"
+    },
+    {
+     "repo": "climate-change-ecology",
+     "pages": "climate-change-ecology-ux3gtk",
+     "unit": "3",
+     "n": "02",
+     "role": "도입"
+    },
+    {
+     "repo": "integrated-science-1",
+     "pages": "integrated-science-1-m5s9xt",
+     "unit": "3-1",
+     "n": "01",
+     "role": "도입"
+    }
+   ],
+   "beyond": "한 사람 몫의 물과 유량 변동 이야기는 통합과학보다 한 걸음 더 나간 내용이에요."
   }
  ]
 }
